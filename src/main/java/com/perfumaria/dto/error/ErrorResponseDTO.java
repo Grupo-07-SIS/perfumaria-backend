@@ -5,10 +5,19 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(description = "Resposta padrao de erro")
 public class ErrorResponseDTO {
 
+    @Schema(description = "Data e hora do erro", example = "2026-04-08T10:30:00")
     private String timestamp;
+
+    @Schema(description = "Código HTTP do erro", example = "404")
     private Integer status;
+
+    @Schema(description = "Tipo do erro", example = "Not Found")
     private String error;
+
+    @Schema(description = "Mensagem detalhada do erro", example = "Recurso não encontrado")
     private String message;
+
+    @Schema(description = "Caminho da requisição", example = "/clientes/99")
     private String path;
 
     public String getTimestamp() {

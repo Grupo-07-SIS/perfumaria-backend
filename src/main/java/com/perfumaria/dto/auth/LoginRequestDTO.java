@@ -5,7 +5,10 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(description = "Payload de login")
 public class LoginRequestDTO {
 
+    @Schema(description = "Email do usuário", example = "usuario@email.com")
     private String email;
+
+    @Schema(description = "Senha do usuário", example = "senha123")
     private String senha;
 
     public String getEmail() {

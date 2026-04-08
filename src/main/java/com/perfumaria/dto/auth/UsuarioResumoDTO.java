@@ -1,10 +1,20 @@
 package com.perfumaria.dto.auth;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
+@Schema(description = "Resumo do usuário autenticado")
 public class UsuarioResumoDTO {
 
+    @Schema(description = "ID do usuário", example = "1")
     private Long id;
+
+    @Schema(description = "Nome do usuário", example = "João Silva")
     private String nome;
+
+    @Schema(description = "Email do usuário", example = "joao@email.com")
     private String email;
+
+    @Schema(description = "Tipo/função do usuário", example = "ADMIN")
     private String tipoUsuario;
 
     public Long getId() {

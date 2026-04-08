@@ -22,18 +22,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     @PostMapping("/login")
-    @Operation(summary = "Login do usuario")
+    @Operation(summary = "Login do usuario", description = "Autentica o usuario com email e senha e retorna um token JWT para uso nas demais requisicoes.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Login realizado", content = @Content(schema = @Schema(implementation = AuthTokenResponseDTO.class))),
             @ApiResponse(responseCode = "400", description = "Requisicao invalida", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
-            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+            @ApiResponse(responseCode = "401", description = "Credenciais incorretas", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
     public ResponseEntity<AuthTokenResponseDTO> login(@RequestBody LoginRequestDTO request) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @PostMapping("/logout")
-    @Operation(summary = "Logout do usuario")
+    @Operation(summary = "Logout do usuario", description = "Invalida o token JWT do usuario autenticado, encerrando a sessao.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Logout realizado"),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
