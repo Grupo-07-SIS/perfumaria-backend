@@ -1,14 +1,27 @@
 package com.perfumaria.dto.fornecedor;
 
 import com.perfumaria.dto.endereco.EnderecoResponseDTO;
+import io.swagger.v3.oas.annotations.media.Schema;
 
+@Schema(description = "Fornecedor retornado pela API")
 public class FornecedorResponseDTO {
 
+    @Schema(description = "ID do fornecedor", example = "1")
     private Long id;
+
+    @Schema(description = "Nome do fornecedor", example = "Natura Cosméticos")
     private String nome;
+
+    @Schema(description = "Email do fornecedor", example = "contato@natura.com")
     private String email;
+
+    @Schema(description = "ID da organização", example = "1")
     private Long fkOrganizacao;
+
+    @Schema(description = "Nome da organização", example = "Perfumaria Central")
     private String organizacaoNome;
+
+    @Schema(description = "Endereço do fornecedor")
     private EnderecoResponseDTO endereco;
 
     public Long getId() {
