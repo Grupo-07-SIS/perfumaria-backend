@@ -1,18 +1,44 @@
 package com.perfumaria.dto.produto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
+@Schema(description = "Produto retornado pela API")
 public class ProdutoResponseDTO {
 
+    @Schema(description = "ID do produto", example = "1")
     private Long id;
+
+    @Schema(description = "Nome do produto", example = "Sauvage Dior")
     private String nome;
+
+    @Schema(description = "Marca do produto", example = "Dior")
     private String marca;
+
+    @Schema(description = "Preço unitário", example = "350.00")
     private Double preco;
+
+    @Schema(description = "Volume em ml", example = "100.0")
     private Double volume;
+
+    @Schema(description = "Código do produto", example = "DIOR-SAU-100")
     private String codigo;
+
+    @Schema(description = "Status (1=ativo, 0=inativo)", example = "1")
     private Integer status;
+
+    @Schema(description = "Data de cadastro", example = "2026-01-15")
     private String dataCadastro;
+
+    @Schema(description = "ID da categoria", example = "1")
     private Long fkCategoria;
+
+    @Schema(description = "Nome da categoria", example = "Masculino")
     private String categoriaNome;
+
+    @Schema(description = "ID da organização", example = "1")
     private Long fkOrganizacao;
+
+    @Schema(description = "Nome da organização", example = "Perfumaria Central")
     private String organizacaoNome;
 
     public Long getId() {

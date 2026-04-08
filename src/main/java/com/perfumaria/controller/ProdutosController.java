@@ -1,5 +1,6 @@
 package com.perfumaria.controller;
 
+import com.perfumaria.dto.error.ErrorResponseDTO;
 import com.perfumaria.dto.produto.ProdutoRequestDTO;
 import com.perfumaria.dto.produto.ProdutoResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -8,6 +9,7 @@ import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,51 +23,83 @@ import java.util.List;
 public class ProdutosController {
 
     @GetMapping
-    @Operation(summary = "Listar todos os produtos")
-    @ApiResponse(responseCode = "200", description = "Lista de produtos", content = @Content(array = @ArraySchema(schema = @Schema(implementation = ProdutoResponseDTO.class))))
+    @Operation(summary = "Listar todos os produtos", description = "Retorna a lista completa de produtos cadastrados, com dados de categoria e organizacao.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Lista de produtos retornada com sucesso", content = @Content(array = @ArraySchema(schema = @Schema(implementation = ProdutoResponseDTO.class)))),
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
     public ResponseEntity<List<ProdutoResponseDTO>> listar() {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Buscar produto por ID")
-    @ApiResponse(responseCode = "200", description = "Produto encontrado", content = @Content(schema = @Schema(implementation = ProdutoResponseDTO.class)))
-    public ResponseEntity<ProdutoResponseDTO> buscarPorId(@PathVariable Long id) {
+    @Operation(summary = "Buscar produto por ID", description = "Busca um produto especifico pelo seu identificador unico.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Produto encontrado", content = @Content(schema = @Schema(implementation = ProdutoResponseDTO.class))),
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Produto nao encontrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    public ResponseEntity<ProdutoResponseDTO> buscarPorId(
+            @PathVariable @Parameter(description = "ID do produto", example = "1") Long id) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @PostMapping
-    @Operation(summary = "Criar novo produto")
-    @ApiResponse(responseCode = "201", description = "Produto criado", content = @Content(schema = @Schema(implementation = ProdutoResponseDTO.class)))
+    @Operation(summary = "Criar novo produto", description = "Cadastra um novo produto no sistema com nome, marca, preco, volume, categoria e organizacao.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Produto criado com sucesso", content = @Content(schema = @Schema(implementation = ProdutoResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Dados invalidos", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
     public ResponseEntity<ProdutoResponseDTO> criar(@RequestBody ProdutoRequestDTO request) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Atualizar produto")
-    @ApiResponse(responseCode = "200", description = "Produto atualizado", content = @Content(schema = @Schema(implementation = ProdutoResponseDTO.class)))
-    public ResponseEntity<ProdutoResponseDTO> atualizar(@PathVariable Long id, @RequestBody ProdutoRequestDTO request) {
+    @Operation(summary = "Atualizar produto", description = "Atualiza os dados de um produto existente.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Produto atualizado com sucesso", content = @Content(schema = @Schema(implementation = ProdutoResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Dados invalidos", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Produto nao encontrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    public ResponseEntity<ProdutoResponseDTO> atualizar(
+            @PathVariable @Parameter(description = "ID do produto", example = "1") Long id,
+            @RequestBody ProdutoRequestDTO request) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Remover produto")
-    @ApiResponse(responseCode = "204", description = "Produto removido")
-    public ResponseEntity<Void> remover(@PathVariable Long id) {
+    @Operation(summary = "Remover produto", description = "Remove um produto do sistema pelo seu ID.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Produto removido com sucesso"),
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Produto nao encontrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    public ResponseEntity<Void> remover(
+            @PathVariable @Parameter(description = "ID do produto", example = "1") Long id) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @GetMapping("/busca")
-    @Operation(summary = "Buscar produtos por nome")
-    @ApiResponse(responseCode = "200", description = "Lista filtrada", content = @Content(array = @ArraySchema(schema = @Schema(implementation = ProdutoResponseDTO.class))))
-    public ResponseEntity<List<ProdutoResponseDTO>> buscarPorNome(@RequestParam @Parameter(description = "Nome do produto") String nome) {
+    @Operation(summary = "Buscar produtos por nome", description = "Filtra produtos cujo nome contenha o termo informado (busca parcial).")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Produtos encontrados", content = @Content(array = @ArraySchema(schema = @Schema(implementation = ProdutoResponseDTO.class)))),
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    public ResponseEntity<List<ProdutoResponseDTO>> buscarPorNome(
+            @RequestParam @Parameter(description = "Termo de busca pelo nome do produto", example = "Sauvage") String nome) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @GetMapping("/categoria/{categoriaId}")
-    @Operation(summary = "Filtrar produtos por categoria")
-    @ApiResponse(responseCode = "200", description = "Lista por categoria", content = @Content(array = @ArraySchema(schema = @Schema(implementation = ProdutoResponseDTO.class))))
-    public ResponseEntity<List<ProdutoResponseDTO>> buscarPorCategoria(@PathVariable Long categoriaId) {
+    @Operation(summary = "Filtrar produtos por categoria", description = "Retorna todos os produtos que pertencem a uma categoria especifica.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Produtos da categoria", content = @Content(array = @ArraySchema(schema = @Schema(implementation = ProdutoResponseDTO.class)))),
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    public ResponseEntity<List<ProdutoResponseDTO>> buscarPorCategoria(
+            @PathVariable @Parameter(description = "ID da categoria", example = "1") Long categoriaId) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 }
