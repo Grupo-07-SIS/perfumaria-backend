@@ -1,8 +1,8 @@
 package com.perfumaria.controller;
 
-import com.perfumaria.dto.AuthTokenResponseDTO;
-import com.perfumaria.dto.ErrorResponseDTO;
-import com.perfumaria.dto.LoginRequestDTO;
+import com.perfumaria.dto.auth.AuthTokenResponseDTO;
+import com.perfumaria.dto.error.ErrorResponseDTO;
+import com.perfumaria.dto.auth.LoginRequestDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;

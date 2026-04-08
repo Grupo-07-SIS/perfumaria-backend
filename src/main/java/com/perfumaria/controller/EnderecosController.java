@@ -1,7 +1,7 @@
 package com.perfumaria.controller;
 
-import com.perfumaria.dto.EnderecoRequestDTO;
-import com.perfumaria.dto.EnderecoResponseDTO;
+import com.perfumaria.dto.endereco.EnderecoRequestDTO;
+import com.perfumaria.dto.endereco.EnderecoResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;

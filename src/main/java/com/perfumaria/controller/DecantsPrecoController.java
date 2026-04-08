@@ -1,7 +1,7 @@
 package com.perfumaria.controller;
 
-import com.perfumaria.dto.DecantsPrecoRequestDTO;
-import com.perfumaria.dto.DecantsPrecoResponseDTO;
+import com.perfumaria.dto.decantspreco.DecantsPrecoRequestDTO;
+import com.perfumaria.dto.decantspreco.DecantsPrecoResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;

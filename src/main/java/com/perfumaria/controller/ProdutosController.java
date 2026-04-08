@@ -1,7 +1,7 @@
 package com.perfumaria.controller;
 
-import com.perfumaria.dto.ProdutoRequestDTO;
-import com.perfumaria.dto.ProdutoResponseDTO;
+import com.perfumaria.dto.produto.ProdutoRequestDTO;
+import com.perfumaria.dto.produto.ProdutoResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;

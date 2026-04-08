@@ -1,8 +1,8 @@
 package com.perfumaria.controller;
 
-import com.perfumaria.dto.AtualizarItensVendaRequestDTO;
-import com.perfumaria.dto.ItensVendaRequestDTO;
-import com.perfumaria.dto.VendaResponseDTO;
+import com.perfumaria.dto.venda.AtualizarItensVendaRequestDTO;
+import com.perfumaria.dto.venda.ItensVendaRequestDTO;
+import com.perfumaria.dto.venda.VendaResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;

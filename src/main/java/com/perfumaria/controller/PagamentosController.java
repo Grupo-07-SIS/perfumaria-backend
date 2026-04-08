@@ -1,8 +1,8 @@
 package com.perfumaria.controller;
 
-import com.perfumaria.dto.PagamentoRequestDTO;
-import com.perfumaria.dto.PagamentoResponseDTO;
-import com.perfumaria.dto.PagamentoStatusResponseDTO;
+import com.perfumaria.dto.pagamento.PagamentoRequestDTO;
+import com.perfumaria.dto.pagamento.PagamentoResponseDTO;
+import com.perfumaria.dto.pagamento.PagamentoStatusResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
