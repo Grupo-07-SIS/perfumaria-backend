@@ -18,11 +18,12 @@ tags:
   - name: Fornecedores
   - name: Produtos
   - name: Categorias
-  - name: Carrinho
-  - name: Pedidos
-  - name: Pagamentos
   - name: Enderecos
+  - name: Vendas
   - name: Decants Preço
+  - name: Organizações
+  - name: Dashboard
+  - name: Relatórios
 
 security:
   - bearerAuth: []
@@ -498,138 +499,56 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
-  /carrinho:
+  /vendas:
     get:
-      tags: [Carrinho]
-      summary: Obter carrinho do usuario logado
+      tags: [Vendas]
+      summary: Listar todas as vendas
       responses:
         '200':
-          description: Carrinho encontrado
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CarrinhoResponseDTO'
-    delete:
-      tags: [Carrinho]
-      summary: Limpar carrinho
-      responses:
-        '204':
-          description: Carrinho limpo com sucesso
-
-  /carrinho/itens:
-    post:
-      tags: [Carrinho]
-      summary: Adicionar item ao carrinho
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CarrinhoItemRequestDTO'
-      responses:
-        '200':
-          description: Item adicionado com sucesso
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CarrinhoResponseDTO'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-
-  /carrinho/itens/{itemId}:
-    put:
-      tags: [Carrinho]
-      summary: Atualizar quantidade do item
-      parameters:
-        - name: itemId
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int64
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AtualizarCarrinhoItemRequestDTO'
-      responses:
-        '200':
-          description: Item atualizado com sucesso
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CarrinhoResponseDTO'
-        '404':
-          $ref: '#/components/responses/NotFound'
-    delete:
-      tags: [Carrinho]
-      summary: Remover item do carrinho
-      parameters:
-        - name: itemId
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int64
-      responses:
-        '204':
-          description: Item removido com sucesso
-        '404':
-          $ref: '#/components/responses/NotFound'
-
-  /pedidos:
-    get:
-      tags: [Pedidos]
-      summary: Listar pedidos do usuario logado
-      responses:
-        '200':
-          description: Lista de pedidos
+          description: Lista de vendas
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/PedidoResponseDTO'
+                  $ref: '#/components/schemas/VendaResponseDTO'
     post:
-      tags: [Pedidos]
-      summary: Criar novo pedido (finalizar compra)
+      tags: [Vendas]
+      summary: Registrar nova venda
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/FinalizarPedidoRequestDTO'
+              $ref: '#/components/schemas/VendaRequestDTO'
       responses:
         '201':
-          description: Pedido criado com sucesso
+          description: Venda registrada
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PedidoResponseDTO'
+                $ref: '#/components/schemas/VendaResponseDTO'
         '400':
           $ref: '#/components/responses/BadRequest'
 
-  /pedidos/{id}:
+  /vendas/{id}:
     get:
-      tags: [Pedidos]
-      summary: Buscar pedido por ID
+      tags: [Vendas]
+      summary: Buscar venda por ID
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
         '200':
-          description: Pedido encontrado
+          description: Venda encontrada
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PedidoResponseDTO'
+                $ref: '#/components/schemas/VendaResponseDTO'
         '404':
           $ref: '#/components/responses/NotFound'
-
-  /pedidos/{id}/status:
     put:
-      tags: [Pedidos]
-      summary: Atualizar status do pedido
+      tags: [Vendas]
+      summary: Atualizar venda
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       requestBody:
@@ -637,61 +556,33 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AtualizarStatusPedidoRequestDTO'
+              $ref: '#/components/schemas/VendaRequestDTO'
       responses:
         '200':
-          description: Status atualizado com sucesso
+          description: Venda atualizada
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PedidoResponseDTO'
-        '400':
-          $ref: '#/components/responses/BadRequest'
+                $ref: '#/components/schemas/VendaResponseDTO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Vendas]
+      summary: Remover venda
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '204':
+          description: Venda removida
         '404':
           $ref: '#/components/responses/NotFound'
 
-  /pedidos/todos:
+  /vendas/cliente/{clienteId}:
     get:
-      tags: [Pedidos]
-      summary: Listar todos os pedidos (admin)
-      responses:
-        '200':
-          description: Lista completa de pedidos
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/PedidoResponseDTO'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-
-  /pagamentos:
-    post:
-      tags: [Pagamentos]
-      summary: Processar pagamento
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PagamentoRequestDTO'
-      responses:
-        '201':
-          description: Pagamento processado
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PagamentoResponseDTO'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-
-  /pagamentos/{pedidoId}:
-    get:
-      tags: [Pagamentos]
-      summary: Consultar status do pagamento
+      tags: [Vendas]
+      summary: Listar vendas de um cliente
       parameters:
-        - name: pedidoId
+        - name: clienteId
           in: path
           required: true
           schema:
@@ -699,13 +590,13 @@ paths:
             format: int64
       responses:
         '200':
-          description: Status do pagamento
+          description: Vendas do cliente
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PagamentoStatusResponseDTO'
-        '404':
-          $ref: '#/components/responses/NotFound'
+                type: array
+                items:
+                  $ref: '#/components/schemas/VendaResponseDTO'
 
   /enderecos:
     get:
@@ -869,6 +760,500 @@ paths:
                 $ref: '#/components/schemas/DecantsPrecoResponseDTO'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  # --------------------
+  # Organizações
+  # --------------------
+  /organizacoes:
+    get:
+      tags: [Organizações]
+      summary: Listar todas as organizações
+      responses:
+        '200':
+          description: Lista de organizações
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrganizacaoResponseDTO'
+    post:
+      tags: [Organizações]
+      summary: Criar nova organização
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizacaoRequestDTO'
+      responses:
+        '201':
+          description: Organização criada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizacaoResponseDTO'
+
+  /organizacoes/{id}:
+    get:
+      tags: [Organizações]
+      summary: Buscar organização por ID
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200':
+          description: Organização encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizacaoResponseDTO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Organizações]
+      summary: Atualizar organização
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizacaoRequestDTO'
+      responses:
+        '200':
+          description: Organização atualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizacaoResponseDTO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Organizações]
+      summary: Remover organização
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '204':
+          description: Organização removida
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # --------------------
+  # Dashboard
+  # --------------------
+  /dashboard/kpis:
+    get:
+      tags: [Dashboard]
+      summary: KPIs consolidados do período
+      parameters:
+        - name: periodo
+          in: query
+          required: true
+          schema:
+            type: string
+          description: "Período: diario, 7dias, 30dias, semestre"
+      responses:
+        '200':
+          description: KPIs calculados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardKpisDTO'
+
+  /dashboard/faturamento:
+    get:
+      tags: [Dashboard]
+      summary: Evolução do faturamento ao longo do tempo
+      parameters:
+        - name: dataInicio
+          in: query
+          required: true
+          schema:
+            type: string
+          description: "Data início (yyyy-MM-dd)"
+        - name: dataFim
+          in: query
+          required: true
+          schema:
+            type: string
+          description: "Data fim (yyyy-MM-dd)"
+        - name: intervalo
+          in: query
+          required: true
+          schema:
+            type: string
+          description: "Intervalo: diario, semanal, mensal"
+      responses:
+        '200':
+          description: Série temporal de faturamento
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TimeSeriesDataPointDTO'
+
+  /dashboard/vendas:
+    get:
+      tags: [Dashboard]
+      summary: Volume de vendas ao longo do tempo
+      parameters:
+        - name: dataInicio
+          in: query
+          required: true
+          schema:
+            type: string
+          description: "Data início (yyyy-MM-dd)"
+        - name: dataFim
+          in: query
+          required: true
+          schema:
+            type: string
+          description: "Data fim (yyyy-MM-dd)"
+        - name: intervalo
+          in: query
+          required: true
+          schema:
+            type: string
+          description: "Intervalo: diario, semanal, mensal"
+      responses:
+        '200':
+          description: Série temporal de vendas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TimeSeriesDataPointDTO'
+
+  /dashboard/top-produtos:
+    get:
+      tags: [Dashboard]
+      summary: Ranking dos produtos mais vendidos
+      parameters:
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 5
+          description: Quantidade no ranking
+        - name: periodo
+          in: query
+          required: true
+          schema:
+            type: string
+          description: "Período: diario, 7dias, 30dias, semestre"
+      responses:
+        '200':
+          description: Top produtos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TopProdutoDTO'
+
+  /dashboard/receita-marca:
+    get:
+      tags: [Dashboard]
+      summary: Faturamento agrupado por marca
+      parameters:
+        - name: periodo
+          in: query
+          required: true
+          schema:
+            type: string
+          description: "Período: diario, 7dias, 30dias, semestre"
+      responses:
+        '200':
+          description: Receita por marca
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReceitaMarcaDTO'
+
+  /dashboard/distribuicao-categoria:
+    get:
+      tags: [Dashboard]
+      summary: Distribuição percentual de vendas por categoria
+      parameters:
+        - name: periodo
+          in: query
+          required: true
+          schema:
+            type: string
+          description: "Período: diario, 7dias, 30dias, semestre"
+      responses:
+        '200':
+          description: Distribuição por categoria
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DistribuicaoCategoriaDTO'
+
+  /dashboard/evolucao-clientes:
+    get:
+      tags: [Dashboard]
+      summary: Crescimento da base de clientes ao longo do tempo
+      parameters:
+        - name: dataInicio
+          in: query
+          required: true
+          schema:
+            type: string
+          description: "Data início (yyyy-MM-dd)"
+        - name: dataFim
+          in: query
+          required: true
+          schema:
+            type: string
+          description: "Data fim (yyyy-MM-dd)"
+        - name: intervalo
+          in: query
+          required: true
+          schema:
+            type: string
+          description: "Intervalo: diario, semanal, mensal"
+      responses:
+        '200':
+          description: Série temporal de clientes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TimeSeriesDataPointDTO'
+
+  /dashboard/volume-produtos:
+    get:
+      tags: [Dashboard]
+      summary: Distribuição de vendas por volume de produto
+      parameters:
+        - name: dataInicio
+          in: query
+          required: true
+          schema:
+            type: string
+          description: "Data início (yyyy-MM-dd)"
+        - name: dataFim
+          in: query
+          required: true
+          schema:
+            type: string
+          description: "Data fim (yyyy-MM-dd)"
+      responses:
+        '200':
+          description: Distribuição por volume
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DistribuicaoCategoriaDTO'
+
+  /dashboard/estoque-critico:
+    get:
+      tags: [Dashboard]
+      summary: Produtos com estoque abaixo do mínimo
+      responses:
+        '200':
+          description: Produtos em estoque crítico
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProdutoResponseDTO'
+
+  /dashboard/produtos-parados:
+    get:
+      tags: [Dashboard]
+      summary: Produtos sem vendas no período
+      parameters:
+        - name: diasSemVenda
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 30
+          description: Dias sem venda
+      responses:
+        '200':
+          description: Produtos parados
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProdutoParadoDTO'
+
+  /dashboard/clientes-ativos:
+    get:
+      tags: [Dashboard]
+      summary: Quantidade de clientes ativos no período
+      parameters:
+        - name: periodo
+          in: query
+          required: true
+          schema:
+            type: string
+          description: "Período: diario, 7dias, 30dias, semestre"
+      responses:
+        '200':
+          description: Clientes ativos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientesAtivosDTO'
+
+  /dashboard/margem-lucro:
+    get:
+      tags: [Dashboard]
+      summary: Margem de lucro no período
+      parameters:
+        - name: periodo
+          in: query
+          required: true
+          schema:
+            type: string
+          description: "Período: diario, 7dias, 30dias, semestre"
+      responses:
+        '200':
+          description: Margem de lucro
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MargemLucroDTO'
+
+  /dashboard/giro-estoque:
+    get:
+      tags: [Dashboard]
+      summary: Giro de estoque por produto
+      responses:
+        '200':
+          description: Giro de estoque
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GiroEstoqueDTO'
+
+  /dashboard/funil-vendas:
+    get:
+      tags: [Dashboard]
+      summary: Métricas do funil de vendas
+      parameters:
+        - name: periodo
+          in: query
+          required: true
+          schema:
+            type: string
+          description: "Período: diario, 7dias, 30dias, semestre"
+      responses:
+        '200':
+          description: Funil de vendas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FunilVendasDTO'
+
+  # --------------------
+  # Relatórios
+  # --------------------
+  /relatorios/vendas:
+    get:
+      tags: [Relatórios]
+      summary: Relatório de vendas do período
+      parameters:
+        - name: dataInicio
+          in: query
+          required: true
+          schema:
+            type: string
+          description: "Data início (yyyy-MM-dd)"
+        - name: dataFim
+          in: query
+          required: true
+          schema:
+            type: string
+          description: "Data fim (yyyy-MM-dd)"
+      responses:
+        '200':
+          description: Relatório gerado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RelatorioVendasDTO'
+
+  /relatorios/estoque:
+    get:
+      tags: [Relatórios]
+      summary: Relatório de estoque
+      responses:
+        '200':
+          description: Relatório gerado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RelatorioEstoqueDTO'
+
+  /relatorios/clientes:
+    get:
+      tags: [Relatórios]
+      summary: Relatório de clientes do período
+      parameters:
+        - name: dataInicio
+          in: query
+          required: true
+          schema:
+            type: string
+          description: "Data início (yyyy-MM-dd)"
+        - name: dataFim
+          in: query
+          required: true
+          schema:
+            type: string
+          description: "Data fim (yyyy-MM-dd)"
+      responses:
+        '200':
+          description: Relatório gerado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RelatorioClientesDTO'
+
+  /relatorios/financeiro:
+    get:
+      tags: [Relatórios]
+      summary: Relatório financeiro do período
+      parameters:
+        - name: dataInicio
+          in: query
+          required: true
+          schema:
+            type: string
+          description: "Data início (yyyy-MM-dd)"
+        - name: dataFim
+          in: query
+          required: true
+          schema:
+            type: string
+          description: "Data fim (yyyy-MM-dd)"
+      responses:
+        '200':
+          description: Relatório gerado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RelatorioFinanceiroDTO'
 
 components:
   securitySchemes:
@@ -1252,17 +1637,28 @@ components:
           type: string
         status:
           type: integer
+        endereco:
+          $ref: '#/components/schemas/EnderecoRequestDTO'
 
     ClienteResponseDTO:
-      allOf:
-        - $ref: '#/components/schemas/ClienteRequestDTO'
-        - type: object
-          properties:
-            id:
-              type: integer
-            dataCadastro:
-              type: string
-              format: date
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        nome:
+          type: string
+        genero:
+          type: string
+        telefone:
+          type: string
+        status:
+          type: integer
+        dataCadastro:
+          type: string
+          format: date
+        endereco:
+          $ref: '#/components/schemas/EnderecoResponseDTO'
 
     FuncionarioRequestDTO:
       type: object
@@ -1278,18 +1674,39 @@ components:
           format: password
         fkTipoUsuario:
           type: integer
+          format: int64
         fkOrganizacao:
           type: integer
+          format: int64
         status:
           type: integer
+        endereco:
+          $ref: '#/components/schemas/EnderecoRequestDTO'
 
     FuncionarioResponseDTO:
-      allOf:
-        - $ref: '#/components/schemas/FuncionarioRequestDTO'
-        - type: object
-          properties:
-            id:
-              type: integer
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        nome:
+          type: string
+        email:
+          type: string
+        status:
+          type: integer
+        fkTipoUsuario:
+          type: integer
+          format: int64
+        tipoUsuarioNome:
+          type: string
+        fkOrganizacao:
+          type: integer
+          format: int64
+        organizacaoNome:
+          type: string
+        endereco:
+          $ref: '#/components/schemas/EnderecoResponseDTO'
 
     FornecedorRequestDTO:
       type: object
@@ -1302,14 +1719,27 @@ components:
           format: email
         fkOrganizacao:
           type: integer
+          format: int64
+        endereco:
+          $ref: '#/components/schemas/EnderecoRequestDTO'
 
     FornecedorResponseDTO:
-      allOf:
-        - $ref: '#/components/schemas/FornecedorRequestDTO'
-        - type: object
-          properties:
-            id:
-              type: integer
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        nome:
+          type: string
+        email:
+          type: string
+        fkOrganizacao:
+          type: integer
+          format: int64
+        organizacaoNome:
+          type: string
+        endereco:
+          $ref: '#/components/schemas/EnderecoResponseDTO'
 
     CategoriaRequestDTO:
       type: object
@@ -1321,12 +1751,15 @@ components:
           type: integer
 
     CategoriaResponseDTO:
-      allOf:
-        - $ref: '#/components/schemas/CategoriaRequestDTO'
-        - type: object
-          properties:
-            id:
-              type: integer
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        nome:
+          type: string
+        status:
+          type: integer
 
     ProdutoRequestDTO:
       type: object
@@ -1352,17 +1785,38 @@ components:
           type: integer
 
     ProdutoResponseDTO:
-      allOf:
-        - $ref: '#/components/schemas/ProdutoRequestDTO'
-        - type: object
-          properties:
-            id:
-              type: integer
-            dataCadastro:
-              type: string
-              format: date
-            categoria:
-              $ref: '#/components/schemas/CategoriaResponseDTO'
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        nome:
+          type: string
+        marca:
+          type: string
+        preco:
+          type: number
+          format: double
+        volume:
+          type: number
+          format: double
+        codigo:
+          type: string
+        status:
+          type: integer
+        dataCadastro:
+          type: string
+          format: date
+        fkCategoria:
+          type: integer
+          format: int64
+        categoriaNome:
+          type: string
+        fkOrganizacao:
+          type: integer
+          format: int64
+        organizacaoNome:
+          type: string
 
     EnderecoRequestDTO:
       type: object
@@ -1382,169 +1836,331 @@ components:
           type: string
 
     EnderecoResponseDTO:
-      allOf:
-        - $ref: '#/components/schemas/EnderecoRequestDTO'
-        - type: object
-          properties:
-            id:
-              type: integer
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        rua:
+          type: string
+        numero:
+          type: string
+        complemento:
+          type: string
+        cep:
+          type: string
+        cidade:
+          type: string
+        estado:
+          type: string
 
-    CarrinhoItemRequestDTO:
+    # --------------------
+    # Vendas DTOs
+    # --------------------
+    VendaRequestDTO:
+      type: object
+      required: [clienteId, itens]
+      properties:
+        clienteId:
+          type: integer
+          format: int64
+        forma:
+          type: string
+        desconto:
+          type: number
+          format: double
+        tipo:
+          type: string
+        itens:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemVendaRequestDTO'
+
+    ItemVendaRequestDTO:
       type: object
       required: [produtoId, quantidade]
       properties:
         produtoId:
           type: integer
+          format: int64
         quantidade:
           type: integer
-          minimum: 1
 
-    AtualizarCarrinhoItemRequestDTO:
-      type: object
-      required: [quantidade]
-      properties:
-        quantidade:
-          type: integer
-          minimum: 1
-
-    CarrinhoItemResponseDTO:
-      type: object
-      properties:
-        itemId:
-          type: integer
-        produtoId:
-          type: integer
-        nomeProduto:
-          type: string
-        quantidade:
-          type: integer
-        precoUnitario:
-          type: number
-          format: double
-        subtotal:
-          type: number
-          format: double
-
-    CarrinhoResponseDTO:
-      type: object
-      properties:
-        usuarioId:
-          type: integer
-        itens:
-          type: array
-          items:
-            $ref: '#/components/schemas/CarrinhoItemResponseDTO'
-        totalItens:
-          type: integer
-        valorTotal:
-          type: number
-          format: double
-
-    FinalizarPedidoRequestDTO:
-      type: object
-      required: [formaPagamento, enderecoId]
-      properties:
-        formaPagamento:
-          type: string
-          example: CARTAO
-        enderecoId:
-          type: integer
-        observacao:
-          type: string
-
-    AtualizarStatusPedidoRequestDTO:
-      type: object
-      required: [status]
-      properties:
-        status:
-          type: string
-          enum: [PENDENTE, PROCESSANDO, ENVIADO, CONCLUIDO, CANCELADO]
-
-    PedidoItemResponseDTO:
-      type: object
-      properties:
-        produtoId:
-          type: integer
-        nomeProduto:
-          type: string
-        quantidade:
-          type: integer
-        precoUnitario:
-          type: number
-          format: double
-        precoTotal:
-          type: number
-          format: double
-
-    PedidoResponseDTO:
+    VendaResponseDTO:
       type: object
       properties:
         id:
           type: integer
+          format: int64
         clienteId:
           type: integer
-        dataCriacao:
+          format: int64
+        clienteNome:
+          type: string
+        dataVenda:
+          type: string
+          format: date
+        dataHora:
           type: string
           format: date-time
-        status:
-          type: string
-        formaPagamento:
+        valorTotal:
+          type: number
+          format: double
+        forma:
           type: string
         desconto:
           type: number
           format: double
-        valorTotal:
-          type: number
-          format: double
+        tipo:
+          type: string
         valorFinal:
           type: number
           format: double
         itens:
           type: array
           items:
-            $ref: '#/components/schemas/PedidoItemResponseDTO'
+            $ref: '#/components/schemas/ItemVendaResponseDTO'
 
-    PagamentoRequestDTO:
-      type: object
-      required: [pedidoId, metodo]
-      properties:
-        pedidoId:
-          type: integer
-        metodo:
-          type: string
-          enum: [PIX, CARTAO_CREDITO, CARTAO_DEBITO, BOLETO, DINHEIRO]
-        valor:
-          type: number
-          format: double
-
-    PagamentoResponseDTO:
+    ItemVendaResponseDTO:
       type: object
       properties:
         id:
           type: integer
-        pedidoId:
+          format: int64
+        produtoId:
           type: integer
-        status:
+          format: int64
+        produtoNome:
           type: string
-          enum: [PENDENTE, APROVADO, RECUSADO]
+        quantidade:
+          type: integer
+        precoTotal:
+          type: number
+          format: double
+
+    # --------------------
+    # Organizações DTOs
+    # --------------------
+    OrganizacaoRequestDTO:
+      type: object
+      required: [nome]
+      properties:
+        nome:
+          type: string
+        parametroIdeal:
+          type: integer
+
+    OrganizacaoResponseDTO:
+      type: object
+      properties:
+        idOrganizacao:
+          type: integer
+          format: int64
+        nome:
+          type: string
+        parametroIdeal:
+          type: integer
+
+    # --------------------
+    # Dashboard DTOs
+    # --------------------
+    DashboardKpisDTO:
+      type: object
+      properties:
+        vendasNoPeriodo:
+          type: integer
+        faturamento:
+          type: number
+          format: double
+        ticketMedio:
+          type: number
+          format: double
+        estoqueCritico:
+          type: integer
+        pedidosPendentes:
+          type: integer
+        pedidosEnviados:
+          type: integer
+        totalPedidos:
+          type: integer
+        taxaConversao:
+          type: number
+          format: double
+
+    TimeSeriesDataPointDTO:
+      type: object
+      properties:
+        data:
+          type: string
         valor:
           type: number
           format: double
-        dataProcessamento:
-          type: string
-          format: date-time
 
-    PagamentoStatusResponseDTO:
+    TopProdutoDTO:
       type: object
       properties:
-        pedidoId:
+        produtoId:
           type: integer
-        status:
+          format: int64
+        nome:
           type: string
-          enum: [PENDENTE, APROVADO, RECUSADO]
-        ultimaAtualizacao:
+        quantidadeVendida:
+          type: integer
+        receita:
+          type: number
+          format: double
+
+    ReceitaMarcaDTO:
+      type: object
+      properties:
+        marca:
           type: string
-          format: date-time
+        receita:
+          type: number
+          format: double
+
+    DistribuicaoCategoriaDTO:
+      type: object
+      properties:
+        categoria:
+          type: string
+        percentual:
+          type: number
+          format: double
+        total:
+          type: number
+          format: double
+
+    FaturamentoPeriodoDTO:
+      type: object
+      properties:
+        periodo:
+          type: string
+        valor:
+          type: number
+          format: double
+        variacaoPercentual:
+          type: number
+          format: double
+
+    ClientesAtivosDTO:
+      type: object
+      properties:
+        periodo:
+          type: string
+        quantidade:
+          type: integer
+
+    ProdutoParadoDTO:
+      type: object
+      properties:
+        produtoId:
+          type: integer
+          format: int64
+        nome:
+          type: string
+        diasSemVenda:
+          type: integer
+
+    GiroEstoqueDTO:
+      type: object
+      properties:
+        produtoId:
+          type: integer
+          format: int64
+        nome:
+          type: string
+        giro:
+          type: number
+          format: double
+
+    MargemLucroDTO:
+      type: object
+      properties:
+        receita:
+          type: number
+          format: double
+        custo:
+          type: number
+          format: double
+        margem:
+          type: number
+          format: double
+        margemPercentual:
+          type: number
+          format: double
+
+    FunilVendasDTO:
+      type: object
+      properties:
+        pedidos:
+          type: integer
+        ganhos:
+          type: integer
+        taxaConversao:
+          type: number
+          format: double
+
+    # --------------------
+    # Relatórios DTOs
+    # --------------------
+    RelatorioVendasDTO:
+      type: object
+      properties:
+        periodoInicio:
+          type: string
+        periodoFim:
+          type: string
+        quantidadeVendas:
+          type: integer
+        faturamentoTotal:
+          type: number
+          format: double
+        ticketMedio:
+          type: number
+          format: double
+        produtosMaisVendidos:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopProdutoDTO'
+
+    RelatorioEstoqueDTO:
+      type: object
+      properties:
+        produtosEstoqueCritico:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProdutoResponseDTO'
+        produtosSemMovimentacao:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProdutoParadoDTO'
+        quantidadeTotalEstoque:
+          type: integer
+
+    RelatorioClientesDTO:
+      type: object
+      properties:
+        novosClientes:
+          type: integer
+        clientesAtivos:
+          type: integer
+        frequenciaCompras:
+          type: number
+          format: double
+
+    RelatorioFinanceiroDTO:
+      type: object
+      properties:
+        receitaTotal:
+          type: number
+          format: double
+        custoTotal:
+          type: number
+          format: double
+        margemLucro:
+          type: number
+          format: double
 
     ErrorResponseDTO:
       type: object
