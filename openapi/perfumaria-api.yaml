@@ -22,6 +22,7 @@ tags:
   - name: Pedidos
   - name: Pagamentos
   - name: Enderecos
+  - name: Decants Preço
 
 security:
   - bearerAuth: []
@@ -768,6 +769,107 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /decants:
+    get:
+      tags: [Decants Preço]
+      summary: Listar todos os preços de decants
+      responses:
+        '200':
+          description: Lista de preços de decants
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DecantsPrecoResponseDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Decants Preço]
+      summary: Criar preço de decant para um produto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecantsPrecoRequestDTO'
+      responses:
+        '201':
+          description: Preço de decant criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecantsPrecoResponseDTO'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /decants/{id}:
+    get:
+      tags: [Decants Preço]
+      summary: Buscar preço de decant por ID
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200':
+          description: Preço de decant encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecantsPrecoResponseDTO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Decants Preço]
+      summary: Atualizar preço de decant
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecantsPrecoRequestDTO'
+      responses:
+        '200':
+          description: Preço de decant atualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecantsPrecoResponseDTO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Decants Preço]
+      summary: Remover preço de decant
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '204':
+          description: Preço de decant removido
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /decants/produto/{produtoId}:
+    get:
+      tags: [Decants Preço]
+      summary: Buscar preço de decant por produto
+      parameters:
+        - name: produtoId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Preço de decant do produto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecantsPrecoResponseDTO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -968,23 +1070,68 @@ components:
         fkOrganizacao:
           type: integer
 
-    DescontoPrecoEntity:
+    DecantsPrecoEntity:
       type: object
       properties:
-        idDesconto:
+        id:
           type: integer
-        fkProduto:
+        idProduto:
           type: integer
-        precoMin:
+        preco2ml:
           type: number
           format: decimal
-        precoMax:
+        preco3ml:
           type: number
           format: decimal
-        precoDesconto:
+        preco5ml:
           type: number
           format: decimal
-        precoUni:
+        preco10ml:
+          type: number
+          format: decimal
+
+    DecantsPrecoRequestDTO:
+      type: object
+      required:
+        - produtoId
+      properties:
+        produtoId:
+          type: integer
+          format: int64
+        preco2ml:
+          type: number
+          format: decimal
+        preco3ml:
+          type: number
+          format: decimal
+        preco5ml:
+          type: number
+          format: decimal
+        preco10ml:
+          type: number
+          format: decimal
+
+    DecantsPrecoResponseDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        produtoId:
+          type: integer
+          format: int64
+        nomeProduto:
+          type: string
+        preco2ml:
+          type: number
+          format: decimal
+        preco3ml:
+          type: number
+          format: decimal
+        preco5ml:
+          type: number
+          format: decimal
+        preco10ml:
           type: number
           format: decimal
 

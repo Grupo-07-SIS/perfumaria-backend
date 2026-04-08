@@ -1,7 +1,6 @@
 package com.perfumaria.model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -10,8 +9,8 @@ import java.time.LocalDateTime;
 public class Venda {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idVenda;
-    private Long fkCliente;
     private LocalDate dataVenda;
     private Double valorTotal;
     private String forma;
@@ -20,20 +19,16 @@ public class Venda {
     private LocalDateTime dataHora;
     private Double valorFinal;
 
+    @ManyToOne
+    @JoinColumn(name = "fkCliente")
+    private Cliente cliente;
+
     public Long getIdVenda() {
         return idVenda;
     }
 
     public void setIdVenda(Long idVenda) {
         this.idVenda = idVenda;
-    }
-
-    public Long getFkCliente() {
-        return fkCliente;
-    }
-
-    public void setFkCliente(Long fkCliente) {
-        this.fkCliente = fkCliente;
     }
 
     public LocalDate getDataVenda() {
@@ -90,5 +85,13 @@ public class Venda {
 
     public void setValorFinal(Double valorFinal) {
         this.valorFinal = valorFinal;
+    }
+
+    public Cliente getCliente() {
+        return cliente;
+    }
+
+    public void setCliente(Cliente cliente) {
+        this.cliente = cliente;
     }
 }

@@ -1,20 +1,25 @@
 package com.perfumaria.model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 
 @Entity
 public class Usuario {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idUsuario;
     private String nome;
     private String email;
     private String senha;
-    private Long fkTipoUsuario;
-    private Long fkOrganizacao;
     private Integer status;
-    private Long organizacaoId;
+
+    @ManyToOne
+    @JoinColumn(name = "fkTipoUsuario")
+    private TipoUsuario tipoUsuario;
+
+    @ManyToOne
+    @JoinColumn(name = "fkOrganizacao")
+    private Organizacao organizacao;
 
     public Long getIdUsuario() {
         return idUsuario;
@@ -48,22 +53,6 @@ public class Usuario {
         this.senha = senha;
     }
 
-    public Long getFkTipoUsuario() {
-        return fkTipoUsuario;
-    }
-
-    public void setFkTipoUsuario(Long fkTipoUsuario) {
-        this.fkTipoUsuario = fkTipoUsuario;
-    }
-
-    public Long getFkOrganizacao() {
-        return fkOrganizacao;
-    }
-
-    public void setFkOrganizacao(Long fkOrganizacao) {
-        this.fkOrganizacao = fkOrganizacao;
-    }
-
     public Integer getStatus() {
         return status;
     }
@@ -72,11 +61,19 @@ public class Usuario {
         this.status = status;
     }
 
-    public Long getOrganizacaoId() {
-        return organizacaoId;
+    public TipoUsuario getTipoUsuario() {
+        return tipoUsuario;
     }
 
-    public void setOrganizacaoId(Long organizacaoId) {
-        this.organizacaoId = organizacaoId;
+    public void setTipoUsuario(TipoUsuario tipoUsuario) {
+        this.tipoUsuario = tipoUsuario;
+    }
+
+    public Organizacao getOrganizacao() {
+        return organizacao;
+    }
+
+    public void setOrganizacao(Organizacao organizacao) {
+        this.organizacao = organizacao;
     }
 }

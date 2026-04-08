@@ -2,6 +2,8 @@ package com.perfumaria.model;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 
 @Entity
 public class CodigoRecuperacao {
@@ -9,6 +11,10 @@ public class CodigoRecuperacao {
     @Id
     private Long idCodigoRecuperacao;
     private Integer codigo;
+
+    @ManyToOne
+    @JoinColumn(name = "fkUsuario")
+    private Usuario usuario;
 
     public Long getIdCodigoRecuperacao() {
         return idCodigoRecuperacao;

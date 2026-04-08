@@ -1,7 +1,6 @@
 package com.perfumaria.model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 
 import java.time.LocalDate;
 
@@ -9,16 +8,23 @@ import java.time.LocalDate;
 public class Produto {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idProduto;
     private String nome;
     private String marca;
     private Double preco;
     private LocalDate dataCadastro;
-    private Long fkCategoria;
     private Integer status;
     private Double volume;
     private String codigo;
-    private Long fkOrganizacao;
+
+    @ManyToOne
+    @JoinColumn(name = "fkCategoria")
+    private Categoria categoria;
+
+    @ManyToOne
+    @JoinColumn(name = "fkOrganizacao")
+    private Organizacao organizacao;
 
     public Long getIdProduto() {
         return idProduto;
@@ -60,14 +66,6 @@ public class Produto {
         this.dataCadastro = dataCadastro;
     }
 
-    public Long getFkCategoria() {
-        return fkCategoria;
-    }
-
-    public void setFkCategoria(Long fkCategoria) {
-        this.fkCategoria = fkCategoria;
-    }
-
     public Integer getStatus() {
         return status;
     }
@@ -92,11 +90,19 @@ public class Produto {
         this.codigo = codigo;
     }
 
-    public Long getFkOrganizacao() {
-        return fkOrganizacao;
+    public Categoria getCategoria() {
+        return categoria;
     }
 
-    public void setFkOrganizacao(Long fkOrganizacao) {
-        this.fkOrganizacao = fkOrganizacao;
+    public void setCategoria(Categoria categoria) {
+        this.categoria = categoria;
+    }
+
+    public Organizacao getOrganizacao() {
+        return organizacao;
+    }
+
+    public void setOrganizacao(Organizacao organizacao) {
+        this.organizacao = organizacao;
     }
 }

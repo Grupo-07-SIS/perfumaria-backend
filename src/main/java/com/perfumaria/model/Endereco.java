@@ -1,21 +1,27 @@
 package com.perfumaria.model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 
 @Entity
 public class Endereco {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idEndereco;
     private String rua;
     private String cep;
     private String numero;
     private String complemento;
-    private Long fkFornecedor;
-    private Long fkUsuario;
     private String cidade;
     private String estado;
+
+    @ManyToOne
+    @JoinColumn(name = "fkFornecedor")
+    private Fornecedor fornecedor;
+
+    @ManyToOne
+    @JoinColumn(name = "fkUsuario")
+    private Usuario usuario;
 
     public Long getIdEndereco() {
         return idEndereco;
@@ -57,20 +63,20 @@ public class Endereco {
         this.complemento = complemento;
     }
 
-    public Long getFkFornecedor() {
-        return fkFornecedor;
+    public Fornecedor getFornecedor() {
+        return fornecedor;
     }
 
-    public void setFkFornecedor(Long fkFornecedor) {
-        this.fkFornecedor = fkFornecedor;
+    public void setFornecedor(Fornecedor fornecedor) {
+        this.fornecedor = fornecedor;
     }
 
-    public Long getFkUsuario() {
-        return fkUsuario;
+    public Usuario getUsuario() {
+        return usuario;
     }
 
-    public void setFkUsuario(Long fkUsuario) {
-        this.fkUsuario = fkUsuario;
+    public void setUsuario(Usuario usuario) {
+        this.usuario = usuario;
     }
 
     public String getCidade() {

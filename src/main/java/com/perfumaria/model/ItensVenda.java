@@ -1,17 +1,23 @@
 package com.perfumaria.model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 
 @Entity
 public class ItensVenda {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idItensVenda;
-    private Long fkProduto;
-    private Long fkVenda;
     private Integer quantidade;
     private Double precoTotal;
+
+    @ManyToOne
+    @JoinColumn(name = "fkProduto")
+    private Produto produto;
+
+    @ManyToOne
+    @JoinColumn(name = "fkVenda")
+    private Venda venda;
 
     public Long getIdItensVenda() {
         return idItensVenda;
@@ -19,22 +25,6 @@ public class ItensVenda {
 
     public void setIdItensVenda(Long idItensVenda) {
         this.idItensVenda = idItensVenda;
-    }
-
-    public Long getFkProduto() {
-        return fkProduto;
-    }
-
-    public void setFkProduto(Long fkProduto) {
-        this.fkProduto = fkProduto;
-    }
-
-    public Long getFkVenda() {
-        return fkVenda;
-    }
-
-    public void setFkVenda(Long fkVenda) {
-        this.fkVenda = fkVenda;
     }
 
     public Integer getQuantidade() {
@@ -51,5 +41,21 @@ public class ItensVenda {
 
     public void setPrecoTotal(Double precoTotal) {
         this.precoTotal = precoTotal;
+    }
+
+    public Produto getProduto() {
+        return produto;
+    }
+
+    public void setProduto(Produto produto) {
+        this.produto = produto;
+    }
+
+    public Venda getVenda() {
+        return venda;
+    }
+
+    public void setVenda(Venda venda) {
+        this.venda = venda;
     }
 }
