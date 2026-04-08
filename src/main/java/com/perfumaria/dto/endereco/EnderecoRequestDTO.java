@@ -1,12 +1,26 @@
 package com.perfumaria.dto.endereco;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
+@Schema(description = "Dados para cadastro ou atualização de endereço")
 public class EnderecoRequestDTO {
 
+    @Schema(description = "Nome da rua", example = "Rua das Flores")
     private String rua;
+
+    @Schema(description = "Número do endereço", example = "123")
     private String numero;
+
+    @Schema(description = "Complemento", example = "Apto 42")
     private String complemento;
+
+    @Schema(description = "CEP do endereço", example = "01234-567")
     private String cep;
+
+    @Schema(description = "Cidade", example = "São Paulo")
     private String cidade;
+
+    @Schema(description = "Estado (UF)", example = "SP")
     private String estado;
 
     public String getRua() {
