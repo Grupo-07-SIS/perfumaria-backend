@@ -1,8 +1,14 @@
 package com.perfumaria.dto.categoria;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
+@Schema(description = "Dados para cadastro ou atualização de categoria")
 public class CategoriaRequestDTO {
 
+    @Schema(description = "Nome da categoria", example = "Masculino")
     private String nome;
+
+    @Schema(description = "Status (1=ativo, 0=inativo)", example = "1")
     private Integer status;
 
     public String getNome() {
