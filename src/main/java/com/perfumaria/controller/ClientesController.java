@@ -4,6 +4,7 @@ import com.perfumaria.dto.cliente.ClienteRequestDTO;
 import com.perfumaria.dto.cliente.ClienteResponseDTO;
 import com.perfumaria.dto.error.ErrorResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -22,40 +23,61 @@ import java.util.List;
 public class ClientesController {
 
     @GetMapping
-    @Operation(summary = "Listar todos os clientes")
-    @ApiResponse(responseCode = "200", description = "Lista de clientes", content = @Content(array = @ArraySchema(schema = @Schema(implementation = ClienteResponseDTO.class))))
+    @Operation(summary = "Listar todos os clientes", description = "Retorna a lista completa de clientes cadastrados no sistema, incluindo endereco vinculado.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Lista de clientes retornada com sucesso", content = @Content(array = @ArraySchema(schema = @Schema(implementation = ClienteResponseDTO.class)))),
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
     public ResponseEntity<List<ClienteResponseDTO>> listar() {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Buscar cliente por ID")
+    @Operation(summary = "Buscar cliente por ID", description = "Busca um cliente especifico pelo seu identificador unico.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Cliente encontrado", content = @Content(schema = @Schema(implementation = ClienteResponseDTO.class))),
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
             @ApiResponse(responseCode = "404", description = "Cliente nao encontrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
-    public ResponseEntity<ClienteResponseDTO> buscarPorId(@PathVariable Long id) {
+    public ResponseEntity<ClienteResponseDTO> buscarPorId(
+            @PathVariable @Parameter(description = "ID do cliente", example = "1") Long id) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @PostMapping
-    @Operation(summary = "Criar novo cliente")
-    @ApiResponse(responseCode = "201", description = "Cliente criado", content = @Content(schema = @Schema(implementation = ClienteResponseDTO.class)))
+    @Operation(summary = "Criar novo cliente", description = "Cadastra um novo cliente no sistema com seus dados pessoais e endereco.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Cliente criado com sucesso", content = @Content(schema = @Schema(implementation = ClienteResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Dados invalidos", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
     public ResponseEntity<ClienteResponseDTO> criar(@RequestBody ClienteRequestDTO request) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Atualizar cliente")
-    @ApiResponse(responseCode = "200", description = "Cliente atualizado", content = @Content(schema = @Schema(implementation = ClienteResponseDTO.class)))
-    public ResponseEntity<ClienteResponseDTO> atualizar(@PathVariable Long id, @RequestBody ClienteRequestDTO request) {
+    @Operation(summary = "Atualizar cliente", description = "Atualiza os dados de um cliente existente. Envia todos os campos, incluindo os que nao mudaram.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Cliente atualizado com sucesso", content = @Content(schema = @Schema(implementation = ClienteResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Dados invalidos", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Cliente nao encontrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    public ResponseEntity<ClienteResponseDTO> atualizar(
+            @PathVariable @Parameter(description = "ID do cliente", example = "1") Long id,
+            @RequestBody ClienteRequestDTO request) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Remover cliente")
-    @ApiResponse(responseCode = "204", description = "Cliente removido")
-    public ResponseEntity<Void> remover(@PathVariable Long id) {
+    @Operation(summary = "Remover cliente", description = "Remove um cliente do sistema pelo seu ID.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Cliente removido com sucesso"),
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Cliente nao encontrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    public ResponseEntity<Void> remover(
+            @PathVariable @Parameter(description = "ID do cliente", example = "1") Long id) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 }

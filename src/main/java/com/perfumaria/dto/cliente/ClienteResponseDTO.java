@@ -1,15 +1,30 @@
 package com.perfumaria.dto.cliente;
 
 import com.perfumaria.dto.endereco.EnderecoResponseDTO;
+import io.swagger.v3.oas.annotations.media.Schema;
 
+@Schema(description = "Cliente retornado pela API")
 public class ClienteResponseDTO {
 
+    @Schema(description = "ID do cliente", example = "1")
     private Long id;
+
+    @Schema(description = "Nome completo do cliente", example = "Maria Silva")
     private String nome;
+
+    @Schema(description = "Gênero do cliente", example = "Feminino")
     private String genero;
+
+    @Schema(description = "Telefone do cliente", example = "11999998888")
     private String telefone;
+
+    @Schema(description = "Status do cliente (1=ativo, 0=inativo)", example = "1")
     private Integer status;
+
+    @Schema(description = "Data de cadastro", example = "2026-01-15")
     private String dataCadastro;
+
+    @Schema(description = "Endereço do cliente")
     private EnderecoResponseDTO endereco;
 
     public Long getId() {

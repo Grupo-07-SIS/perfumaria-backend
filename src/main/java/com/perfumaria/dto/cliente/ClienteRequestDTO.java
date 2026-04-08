@@ -1,13 +1,24 @@
 package com.perfumaria.dto.cliente;
 
 import com.perfumaria.dto.endereco.EnderecoRequestDTO;
+import io.swagger.v3.oas.annotations.media.Schema;
 
+@Schema(description = "Dados para cadastro ou atualização de cliente")
 public class ClienteRequestDTO {
 
+    @Schema(description = "Nome completo do cliente", example = "Maria Silva")
     private String nome;
+
+    @Schema(description = "Gênero do cliente", example = "Feminino")
     private String genero;
+
+    @Schema(description = "Telefone do cliente", example = "11999998888")
     private String telefone;
+
+    @Schema(description = "Status do cliente (1=ativo, 0=inativo)", example = "1")
     private Integer status;
+
+    @Schema(description = "Endereço do cliente")
     private EnderecoRequestDTO endereco;
 
     public String getNome() {
