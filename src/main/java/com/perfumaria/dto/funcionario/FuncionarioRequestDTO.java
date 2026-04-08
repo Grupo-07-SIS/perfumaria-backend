@@ -1,5 +1,7 @@
 package com.perfumaria.dto.funcionario;
 
+import com.perfumaria.dto.endereco.EnderecoRequestDTO;
+
 public class FuncionarioRequestDTO {
 
     private String nome;
@@ -8,6 +10,7 @@ public class FuncionarioRequestDTO {
     private Long fkTipoUsuario;
     private Long fkOrganizacao;
     private Integer status;
+    private EnderecoRequestDTO endereco;
 
     public String getNome() {
         return nome;
@@ -55,5 +58,13 @@ public class FuncionarioRequestDTO {
 
     public void setStatus(Integer status) {
         this.status = status;
+    }
+
+    public EnderecoRequestDTO getEndereco() {
+        return endereco;
+    }
+
+    public void setEndereco(EnderecoRequestDTO endereco) {
+        this.endereco = endereco;
     }
 }

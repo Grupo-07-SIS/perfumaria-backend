@@ -1,11 +1,14 @@
 package com.perfumaria.dto.cliente;
 
+import com.perfumaria.dto.endereco.EnderecoRequestDTO;
+
 public class ClienteRequestDTO {
 
     private String nome;
     private String genero;
     private String telefone;
     private Integer status;
+    private EnderecoRequestDTO endereco;
 
     public String getNome() {
         return nome;
@@ -37,5 +40,13 @@ public class ClienteRequestDTO {
 
     public void setStatus(Integer status) {
         this.status = status;
+    }
+
+    public EnderecoRequestDTO getEndereco() {
+        return endereco;
+    }
+
+    public void setEndereco(EnderecoRequestDTO endereco) {
+        this.endereco = endereco;
     }
 }

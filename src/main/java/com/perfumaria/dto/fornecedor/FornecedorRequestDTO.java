@@ -1,10 +1,13 @@
 package com.perfumaria.dto.fornecedor;
 
+import com.perfumaria.dto.endereco.EnderecoRequestDTO;
+
 public class FornecedorRequestDTO {
 
     private String nome;
     private String email;
     private Long fkOrganizacao;
+    private EnderecoRequestDTO endereco;
 
     public String getNome() {
         return nome;
@@ -28,5 +31,13 @@ public class FornecedorRequestDTO {
 
     public void setFkOrganizacao(Long fkOrganizacao) {
         this.fkOrganizacao = fkOrganizacao;
+    }
+
+    public EnderecoRequestDTO getEndereco() {
+        return endereco;
+    }
+
+    public void setEndereco(EnderecoRequestDTO endereco) {
+        this.endereco = endereco;
     }
 }
