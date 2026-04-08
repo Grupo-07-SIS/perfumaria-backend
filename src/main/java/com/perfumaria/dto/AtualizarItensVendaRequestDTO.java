@@ -1,6 +1,6 @@
 package com.perfumaria.dto;
 
-public class AtualizarCarrinhoItemRequestDTO {
+public class AtualizarItensVendaRequestDTO {
 
     private Integer quantidade;
 

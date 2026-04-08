@@ -2,10 +2,10 @@ package com.perfumaria.dto;
 
 import java.util.List;
 
-public class CarrinhoResponseDTO {
+public class VendaResponseDTO {
 
     private Long usuarioId;
-    private List<CarrinhoItemResponseDTO> itens;
+    private List<ItensVendaResponseDTO> itens;
     private Integer totalItens;
     private Double valorTotal;
 
@@ -17,11 +17,11 @@ public class CarrinhoResponseDTO {
         this.usuarioId = usuarioId;
     }
 
-    public List<CarrinhoItemResponseDTO> getItens() {
+    public List<ItensVendaResponseDTO> getItens() {
         return itens;
     }
 
-    public void setItens(List<CarrinhoItemResponseDTO> itens) {
+    public void setItens(List<ItensVendaResponseDTO> itens) {
         this.itens = itens;
     }
 

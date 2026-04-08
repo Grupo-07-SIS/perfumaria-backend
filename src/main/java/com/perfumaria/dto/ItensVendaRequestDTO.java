@@ -1,6 +1,6 @@
 package com.perfumaria.dto;
 
-public class CarrinhoItemRequestDTO {
+public class ItensVendaRequestDTO {
 
     private Long produtoId;
     private Integer quantidade;
