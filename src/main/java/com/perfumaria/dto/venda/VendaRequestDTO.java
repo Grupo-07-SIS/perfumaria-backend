@@ -1,13 +1,25 @@
 package com.perfumaria.dto.venda;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import java.util.List;
 
+@Schema(description = "Dados para registrar ou atualizar uma venda")
 public class VendaRequestDTO {
 
+    @Schema(description = "ID do cliente", example = "1")
     private Long clienteId;
+
+    @Schema(description = "Forma de pagamento", example = "PIX")
     private String forma;
+
+    @Schema(description = "Desconto aplicado", example = "10.00")
     private Double desconto;
+
+    @Schema(description = "Tipo de venda", example = "PRESENCIAL")
     private String tipo;
+
+    @Schema(description = "Lista de itens da venda")
     private List<ItemVendaRequestDTO> itens;
 
     public Long getClienteId() {

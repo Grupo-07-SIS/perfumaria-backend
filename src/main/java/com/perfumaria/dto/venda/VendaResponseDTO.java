@@ -1,19 +1,43 @@
 package com.perfumaria.dto.venda;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import java.util.List;
 
+@Schema(description = "Venda retornada pela API")
 public class VendaResponseDTO {
 
+    @Schema(description = "ID da venda", example = "1")
     private Long id;
+
+    @Schema(description = "ID do cliente", example = "1")
     private Long clienteId;
+
+    @Schema(description = "Nome do cliente", example = "Maria Silva")
     private String clienteNome;
+
+    @Schema(description = "Data da venda", example = "2026-04-08")
     private String dataVenda;
+
+    @Schema(description = "Data e hora da venda", example = "2026-04-08T14:30:00")
     private String dataHora;
+
+    @Schema(description = "Valor total da venda", example = "250.00")
     private Double valorTotal;
+
+    @Schema(description = "Forma de pagamento", example = "PIX")
     private String forma;
+
+    @Schema(description = "Desconto aplicado", example = "10.00")
     private Double desconto;
+
+    @Schema(description = "Tipo de venda", example = "PRESENCIAL")
     private String tipo;
+
+    @Schema(description = "Valor final após desconto", example = "240.00")
     private Double valorFinal;
+
+    @Schema(description = "Itens da venda")
     private List<ItemVendaResponseDTO> itens;
 
     public Long getId() {
