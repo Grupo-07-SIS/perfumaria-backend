@@ -1,12 +1,15 @@
 package com.perfumaria.controller;
 
+import com.perfumaria.dto.error.ErrorResponseDTO;
 import com.perfumaria.dto.funcionario.FuncionarioRequestDTO;
 import com.perfumaria.dto.funcionario.FuncionarioResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,37 +23,61 @@ import java.util.List;
 public class FuncionariosController {
 
     @GetMapping
-    @Operation(summary = "Listar todos os funcionarios")
-    @ApiResponse(responseCode = "200", description = "Lista de funcionarios", content = @Content(array = @ArraySchema(schema = @Schema(implementation = FuncionarioResponseDTO.class))))
+    @Operation(summary = "Listar todos os funcionarios", description = "Retorna a lista de todos os funcionarios cadastrados, com dados de tipo de usuario, organizacao e endereco.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Lista de funcionarios retornada com sucesso", content = @Content(array = @ArraySchema(schema = @Schema(implementation = FuncionarioResponseDTO.class)))),
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
     public ResponseEntity<List<FuncionarioResponseDTO>> listar() {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Buscar funcionario por ID")
-    @ApiResponse(responseCode = "200", description = "Funcionario encontrado", content = @Content(schema = @Schema(implementation = FuncionarioResponseDTO.class)))
-    public ResponseEntity<FuncionarioResponseDTO> buscarPorId(@PathVariable Long id) {
+    @Operation(summary = "Buscar funcionario por ID", description = "Busca um funcionario especifico pelo seu identificador unico.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Funcionario encontrado", content = @Content(schema = @Schema(implementation = FuncionarioResponseDTO.class))),
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Funcionario nao encontrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    public ResponseEntity<FuncionarioResponseDTO> buscarPorId(
+            @PathVariable @Parameter(description = "ID do funcionario", example = "1") Long id) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @PostMapping
-    @Operation(summary = "Criar novo funcionario")
-    @ApiResponse(responseCode = "201", description = "Funcionario criado", content = @Content(schema = @Schema(implementation = FuncionarioResponseDTO.class)))
+    @Operation(summary = "Criar novo funcionario", description = "Cadastra um novo funcionario no sistema com seus dados, tipo de usuario, organizacao e endereco.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Funcionario criado com sucesso", content = @Content(schema = @Schema(implementation = FuncionarioResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Dados invalidos", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
     public ResponseEntity<FuncionarioResponseDTO> criar(@RequestBody FuncionarioRequestDTO request) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Atualizar funcionario")
-    @ApiResponse(responseCode = "200", description = "Funcionario atualizado", content = @Content(schema = @Schema(implementation = FuncionarioResponseDTO.class)))
-    public ResponseEntity<FuncionarioResponseDTO> atualizar(@PathVariable Long id, @RequestBody FuncionarioRequestDTO request) {
+    @Operation(summary = "Atualizar funcionario", description = "Atualiza os dados de um funcionario existente.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Funcionario atualizado com sucesso", content = @Content(schema = @Schema(implementation = FuncionarioResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Dados invalidos", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Funcionario nao encontrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    public ResponseEntity<FuncionarioResponseDTO> atualizar(
+            @PathVariable @Parameter(description = "ID do funcionario", example = "1") Long id,
+            @RequestBody FuncionarioRequestDTO request) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Remover funcionario")
-    @ApiResponse(responseCode = "204", description = "Funcionario removido")
-    public ResponseEntity<Void> remover(@PathVariable Long id) {
+    @Operation(summary = "Remover funcionario", description = "Remove um funcionario do sistema pelo seu ID.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Funcionario removido com sucesso"),
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Funcionario nao encontrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    public ResponseEntity<Void> remover(
+            @PathVariable @Parameter(description = "ID do funcionario", example = "1") Long id) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 }
