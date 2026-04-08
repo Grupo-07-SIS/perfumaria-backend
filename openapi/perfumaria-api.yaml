@@ -1,0 +1,1415 @@
+openapi: 3.0.3
+info:
+  title: Perfumaria API
+  version: 1.0.0
+  description: |
+    OpenAPI/Swagger specification for the Perfumaria backend.
+    This document includes endpoints, entities, DTOs, request/response objects,
+    and standard status responses.
+
+servers:
+  - url: /
+    description: Default server
+
+tags:
+  - name: Autenticacao
+  - name: Clientes
+  - name: Funcionarios
+  - name: Fornecedores
+  - name: Produtos
+  - name: Categorias
+  - name: Carrinho
+  - name: Pedidos
+  - name: Pagamentos
+  - name: Enderecos
+
+security:
+  - bearerAuth: []
+
+paths:
+  /auth/login:
+    post:
+      tags: [Autenticacao]
+      summary: Login do usuario
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequestDTO'
+      responses:
+        '200':
+          description: Login realizado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/logout:
+    post:
+      tags: [Autenticacao]
+      summary: Logout do usuario
+      responses:
+        '204':
+          description: Logout realizado com sucesso
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /clientes:
+    get:
+      tags: [Clientes]
+      summary: Listar todos os clientes
+      responses:
+        '200':
+          description: Lista de clientes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClienteResponseDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Clientes]
+      summary: Criar novo cliente
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClienteRequestDTO'
+      responses:
+        '201':
+          description: Cliente criado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClienteResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /clientes/{id}:
+    get:
+      tags: [Clientes]
+      summary: Buscar cliente por ID
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200':
+          description: Cliente encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClienteResponseDTO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Clientes]
+      summary: Atualizar cliente
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClienteRequestDTO'
+      responses:
+        '200':
+          description: Cliente atualizado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClienteResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Clientes]
+      summary: Remover cliente
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '204':
+          description: Cliente removido com sucesso
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /funcionarios:
+    get:
+      tags: [Funcionarios]
+      summary: Listar todos os funcionarios
+      responses:
+        '200':
+          description: Lista de funcionarios
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FuncionarioResponseDTO'
+    post:
+      tags: [Funcionarios]
+      summary: Criar novo funcionario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FuncionarioRequestDTO'
+      responses:
+        '201':
+          description: Funcionario criado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FuncionarioResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /funcionarios/{id}:
+    get:
+      tags: [Funcionarios]
+      summary: Buscar funcionario por ID
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200':
+          description: Funcionario encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FuncionarioResponseDTO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Funcionarios]
+      summary: Atualizar funcionario
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FuncionarioRequestDTO'
+      responses:
+        '200':
+          description: Funcionario atualizado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FuncionarioResponseDTO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Funcionarios]
+      summary: Remover funcionario
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '204':
+          description: Funcionario removido com sucesso
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /fornecedores:
+    get:
+      tags: [Fornecedores]
+      summary: Listar todos os fornecedores
+      responses:
+        '200':
+          description: Lista de fornecedores
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FornecedorResponseDTO'
+    post:
+      tags: [Fornecedores]
+      summary: Criar novo fornecedor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FornecedorRequestDTO'
+      responses:
+        '201':
+          description: Fornecedor criado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FornecedorResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /fornecedores/{id}:
+    get:
+      tags: [Fornecedores]
+      summary: Buscar fornecedor por ID
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200':
+          description: Fornecedor encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FornecedorResponseDTO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Fornecedores]
+      summary: Atualizar fornecedor
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FornecedorRequestDTO'
+      responses:
+        '200':
+          description: Fornecedor atualizado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FornecedorResponseDTO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Fornecedores]
+      summary: Remover fornecedor
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '204':
+          description: Fornecedor removido com sucesso
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /produtos:
+    get:
+      tags: [Produtos]
+      summary: Listar todos os produtos
+      responses:
+        '200':
+          description: Lista de produtos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProdutoResponseDTO'
+    post:
+      tags: [Produtos]
+      summary: Criar novo produto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProdutoRequestDTO'
+      responses:
+        '201':
+          description: Produto criado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProdutoResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /produtos/{id}:
+    get:
+      tags: [Produtos]
+      summary: Buscar produto por ID
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200':
+          description: Produto encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProdutoResponseDTO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Produtos]
+      summary: Atualizar produto
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProdutoRequestDTO'
+      responses:
+        '200':
+          description: Produto atualizado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProdutoResponseDTO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Produtos]
+      summary: Remover produto
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '204':
+          description: Produto removido com sucesso
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /produtos/busca:
+    get:
+      tags: [Produtos]
+      summary: Buscar produtos por nome
+      parameters:
+        - name: nome
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Produtos encontrados
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProdutoResponseDTO'
+
+  /produtos/categoria/{categoriaId}:
+    get:
+      tags: [Produtos]
+      summary: Filtrar produtos por categoria
+      parameters:
+        - name: categoriaId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Produtos da categoria
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProdutoResponseDTO'
+
+  /categorias:
+    get:
+      tags: [Categorias]
+      summary: Listar todas as categorias
+      responses:
+        '200':
+          description: Lista de categorias
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CategoriaResponseDTO'
+    post:
+      tags: [Categorias]
+      summary: Criar nova categoria
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoriaRequestDTO'
+      responses:
+        '201':
+          description: Categoria criada com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoriaResponseDTO'
+
+  /categorias/{id}:
+    get:
+      tags: [Categorias]
+      summary: Buscar categoria por ID
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200':
+          description: Categoria encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoriaResponseDTO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Categorias]
+      summary: Atualizar categoria
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoriaRequestDTO'
+      responses:
+        '200':
+          description: Categoria atualizada com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoriaResponseDTO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Categorias]
+      summary: Remover categoria
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '204':
+          description: Categoria removida com sucesso
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /carrinho:
+    get:
+      tags: [Carrinho]
+      summary: Obter carrinho do usuario logado
+      responses:
+        '200':
+          description: Carrinho encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarrinhoResponseDTO'
+    delete:
+      tags: [Carrinho]
+      summary: Limpar carrinho
+      responses:
+        '204':
+          description: Carrinho limpo com sucesso
+
+  /carrinho/itens:
+    post:
+      tags: [Carrinho]
+      summary: Adicionar item ao carrinho
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CarrinhoItemRequestDTO'
+      responses:
+        '200':
+          description: Item adicionado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarrinhoResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /carrinho/itens/{itemId}:
+    put:
+      tags: [Carrinho]
+      summary: Atualizar quantidade do item
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AtualizarCarrinhoItemRequestDTO'
+      responses:
+        '200':
+          description: Item atualizado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarrinhoResponseDTO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Carrinho]
+      summary: Remover item do carrinho
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Item removido com sucesso
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /pedidos:
+    get:
+      tags: [Pedidos]
+      summary: Listar pedidos do usuario logado
+      responses:
+        '200':
+          description: Lista de pedidos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PedidoResponseDTO'
+    post:
+      tags: [Pedidos]
+      summary: Criar novo pedido (finalizar compra)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinalizarPedidoRequestDTO'
+      responses:
+        '201':
+          description: Pedido criado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /pedidos/{id}:
+    get:
+      tags: [Pedidos]
+      summary: Buscar pedido por ID
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200':
+          description: Pedido encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoResponseDTO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /pedidos/{id}/status:
+    put:
+      tags: [Pedidos]
+      summary: Atualizar status do pedido
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AtualizarStatusPedidoRequestDTO'
+      responses:
+        '200':
+          description: Status atualizado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /pedidos/todos:
+    get:
+      tags: [Pedidos]
+      summary: Listar todos os pedidos (admin)
+      responses:
+        '200':
+          description: Lista completa de pedidos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PedidoResponseDTO'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /pagamentos:
+    post:
+      tags: [Pagamentos]
+      summary: Processar pagamento
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PagamentoRequestDTO'
+      responses:
+        '201':
+          description: Pagamento processado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagamentoResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /pagamentos/{pedidoId}:
+    get:
+      tags: [Pagamentos]
+      summary: Consultar status do pagamento
+      parameters:
+        - name: pedidoId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Status do pagamento
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagamentoStatusResponseDTO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /enderecos:
+    get:
+      tags: [Enderecos]
+      summary: Listar enderecos do usuario
+      responses:
+        '200':
+          description: Lista de enderecos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EnderecoResponseDTO'
+    post:
+      tags: [Enderecos]
+      summary: Cadastrar novo endereco
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnderecoRequestDTO'
+      responses:
+        '201':
+          description: Endereco cadastrado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnderecoResponseDTO'
+
+  /enderecos/{id}:
+    put:
+      tags: [Enderecos]
+      summary: Atualizar endereco
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnderecoRequestDTO'
+      responses:
+        '200':
+          description: Endereco atualizado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnderecoResponseDTO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Enderecos]
+      summary: Remover endereco
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '204':
+          description: Endereco removido com sucesso
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    IdPathParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+
+  responses:
+    BadRequest:
+      description: Requisicao invalida
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponseDTO'
+    Unauthorized:
+      description: Nao autenticado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponseDTO'
+    Forbidden:
+      description: Acesso negado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponseDTO'
+    NotFound:
+      description: Recurso nao encontrado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponseDTO'
+    Conflict:
+      description: Conflito de dados
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponseDTO'
+    InternalServerError:
+      description: Erro interno do servidor
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponseDTO'
+
+  schemas:
+    # --------------------
+    # Entities
+    # --------------------
+    TipoUsuarioEntity:
+      type: object
+      properties:
+        idTipoUsuario:
+          type: integer
+        funcao:
+          type: string
+          maxLength: 45
+
+    UsuarioEntity:
+      type: object
+      properties:
+        idUsuario:
+          type: integer
+        nome:
+          type: string
+          maxLength: 45
+        email:
+          type: string
+          maxLength: 45
+        senha:
+          type: string
+          maxLength: 45
+        fkTipoUsuario:
+          type: integer
+        fkOrganizacao:
+          type: integer
+        status:
+          type: integer
+          minimum: 0
+          maximum: 1
+        organizacaoId:
+          type: integer
+
+    OrganizacaoEntity:
+      type: object
+      properties:
+        idOrganizacao:
+          type: integer
+        nome:
+          type: string
+          maxLength: 45
+        parametroIdeal:
+          type: integer
+
+    CodigoRecuperacaoEntity:
+      type: object
+      properties:
+        idCodigoRecuperacao:
+          type: integer
+        codigo:
+          type: integer
+
+    FornecedorEntity:
+      type: object
+      properties:
+        idFornecedor:
+          type: integer
+        fkOrganizacao:
+          type: integer
+        nome:
+          type: string
+          maxLength: 45
+        email:
+          type: string
+          maxLength: 45
+
+    EnderecoEntity:
+      type: object
+      properties:
+        idEndereco:
+          type: integer
+        rua:
+          type: string
+          maxLength: 45
+        cep:
+          type: string
+          maxLength: 45
+        numero:
+          type: string
+          maxLength: 45
+        complemento:
+          type: string
+          maxLength: 45
+        fkFornecedor:
+          type: integer
+          nullable: true
+        fkUsuario:
+          type: integer
+          nullable: true
+        cidade:
+          type: string
+          maxLength: 45
+        estado:
+          type: string
+          maxLength: 45
+
+    CategoriaEntity:
+      type: object
+      properties:
+        idCategoria:
+          type: integer
+        nome:
+          type: string
+          maxLength: 45
+        status:
+          type: integer
+          minimum: 0
+          maximum: 1
+
+    ProdutoEntity:
+      type: object
+      properties:
+        idProduto:
+          type: integer
+        nome:
+          type: string
+          maxLength: 45
+        marca:
+          type: string
+          maxLength: 45
+        preco:
+          type: number
+          format: double
+        dataCadastro:
+          type: string
+          format: date
+        fkCategoria:
+          type: integer
+        status:
+          type: integer
+          minimum: 0
+          maximum: 1
+        volume:
+          type: number
+          format: double
+        codigo:
+          type: string
+          maxLength: 45
+        fkOrganizacao:
+          type: integer
+
+    DescontoPrecoEntity:
+      type: object
+      properties:
+        idDesconto:
+          type: integer
+        fkProduto:
+          type: integer
+        precoMin:
+          type: number
+          format: decimal
+        precoMax:
+          type: number
+          format: decimal
+        precoDesconto:
+          type: number
+          format: decimal
+        precoUni:
+          type: number
+          format: decimal
+
+    VendaEntity:
+      type: object
+      properties:
+        idVenda:
+          type: integer
+        fkCliente:
+          type: integer
+        dataVenda:
+          type: string
+          format: date
+        valorTotal:
+          type: number
+          format: double
+        forma:
+          type: string
+          maxLength: 45
+        desconto:
+          type: number
+          format: double
+        tipo:
+          type: string
+          maxLength: 45
+        dataHora:
+          type: string
+          format: date-time
+        valorFinal:
+          type: number
+          format: double
+
+    ItensVendaEntity:
+      type: object
+      properties:
+        idItensVenda:
+          type: integer
+        fkProduto:
+          type: integer
+        fkVenda:
+          type: integer
+        quantidade:
+          type: integer
+        precoTotal:
+          type: number
+          format: double
+
+    ClienteEntity:
+      type: object
+      properties:
+        idCliente:
+          type: integer
+        nome:
+          type: string
+          maxLength: 45
+        genero:
+          type: string
+          maxLength: 45
+        dataCadastro:
+          type: string
+          format: date
+        telefone:
+          type: string
+          maxLength: 11
+        status:
+          type: integer
+          minimum: 0
+          maximum: 1
+
+    # --------------------
+    # DTOs
+    # --------------------
+    LoginRequestDTO:
+      type: object
+      required: [email, senha]
+      properties:
+        email:
+          type: string
+          format: email
+        senha:
+          type: string
+          format: password
+
+    AuthTokenResponseDTO:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+          example: Bearer
+        expiresIn:
+          type: integer
+        usuario:
+          $ref: '#/components/schemas/UsuarioResumoDTO'
+
+    UsuarioResumoDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+        nome:
+          type: string
+        email:
+          type: string
+        tipoUsuario:
+          type: string
+
+    ClienteRequestDTO:
+      type: object
+      required: [nome, telefone]
+      properties:
+        nome:
+          type: string
+        genero:
+          type: string
+        telefone:
+          type: string
+        status:
+          type: integer
+
+    ClienteResponseDTO:
+      allOf:
+        - $ref: '#/components/schemas/ClienteRequestDTO'
+        - type: object
+          properties:
+            id:
+              type: integer
+            dataCadastro:
+              type: string
+              format: date
+
+    FuncionarioRequestDTO:
+      type: object
+      required: [nome, email, fkTipoUsuario]
+      properties:
+        nome:
+          type: string
+        email:
+          type: string
+          format: email
+        senha:
+          type: string
+          format: password
+        fkTipoUsuario:
+          type: integer
+        fkOrganizacao:
+          type: integer
+        status:
+          type: integer
+
+    FuncionarioResponseDTO:
+      allOf:
+        - $ref: '#/components/schemas/FuncionarioRequestDTO'
+        - type: object
+          properties:
+            id:
+              type: integer
+
+    FornecedorRequestDTO:
+      type: object
+      required: [nome, email]
+      properties:
+        nome:
+          type: string
+        email:
+          type: string
+          format: email
+        fkOrganizacao:
+          type: integer
+
+    FornecedorResponseDTO:
+      allOf:
+        - $ref: '#/components/schemas/FornecedorRequestDTO'
+        - type: object
+          properties:
+            id:
+              type: integer
+
+    CategoriaRequestDTO:
+      type: object
+      required: [nome]
+      properties:
+        nome:
+          type: string
+        status:
+          type: integer
+
+    CategoriaResponseDTO:
+      allOf:
+        - $ref: '#/components/schemas/CategoriaRequestDTO'
+        - type: object
+          properties:
+            id:
+              type: integer
+
+    ProdutoRequestDTO:
+      type: object
+      required: [nome, marca, preco, fkCategoria]
+      properties:
+        nome:
+          type: string
+        marca:
+          type: string
+        preco:
+          type: number
+          format: double
+        volume:
+          type: number
+          format: double
+        codigo:
+          type: string
+        fkCategoria:
+          type: integer
+        fkOrganizacao:
+          type: integer
+        status:
+          type: integer
+
+    ProdutoResponseDTO:
+      allOf:
+        - $ref: '#/components/schemas/ProdutoRequestDTO'
+        - type: object
+          properties:
+            id:
+              type: integer
+            dataCadastro:
+              type: string
+              format: date
+            categoria:
+              $ref: '#/components/schemas/CategoriaResponseDTO'
+
+    EnderecoRequestDTO:
+      type: object
+      required: [rua, numero, cidade, estado, cep]
+      properties:
+        rua:
+          type: string
+        numero:
+          type: string
+        complemento:
+          type: string
+        cep:
+          type: string
+        cidade:
+          type: string
+        estado:
+          type: string
+
+    EnderecoResponseDTO:
+      allOf:
+        - $ref: '#/components/schemas/EnderecoRequestDTO'
+        - type: object
+          properties:
+            id:
+              type: integer
+
+    CarrinhoItemRequestDTO:
+      type: object
+      required: [produtoId, quantidade]
+      properties:
+        produtoId:
+          type: integer
+        quantidade:
+          type: integer
+          minimum: 1
+
+    AtualizarCarrinhoItemRequestDTO:
+      type: object
+      required: [quantidade]
+      properties:
+        quantidade:
+          type: integer
+          minimum: 1
+
+    CarrinhoItemResponseDTO:
+      type: object
+      properties:
+        itemId:
+          type: integer
+        produtoId:
+          type: integer
+        nomeProduto:
+          type: string
+        quantidade:
+          type: integer
+        precoUnitario:
+          type: number
+          format: double
+        subtotal:
+          type: number
+          format: double
+
+    CarrinhoResponseDTO:
+      type: object
+      properties:
+        usuarioId:
+          type: integer
+        itens:
+          type: array
+          items:
+            $ref: '#/components/schemas/CarrinhoItemResponseDTO'
+        totalItens:
+          type: integer
+        valorTotal:
+          type: number
+          format: double
+
+    FinalizarPedidoRequestDTO:
+      type: object
+      required: [formaPagamento, enderecoId]
+      properties:
+        formaPagamento:
+          type: string
+          example: CARTAO
+        enderecoId:
+          type: integer
+        observacao:
+          type: string
+
+    AtualizarStatusPedidoRequestDTO:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [PENDENTE, PROCESSANDO, ENVIADO, CONCLUIDO, CANCELADO]
+
+    PedidoItemResponseDTO:
+      type: object
+      properties:
+        produtoId:
+          type: integer
+        nomeProduto:
+          type: string
+        quantidade:
+          type: integer
+        precoUnitario:
+          type: number
+          format: double
+        precoTotal:
+          type: number
+          format: double
+
+    PedidoResponseDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+        clienteId:
+          type: integer
+        dataCriacao:
+          type: string
+          format: date-time
+        status:
+          type: string
+        formaPagamento:
+          type: string
+        desconto:
+          type: number
+          format: double
+        valorTotal:
+          type: number
+          format: double
+        valorFinal:
+          type: number
+          format: double
+        itens:
+          type: array
+          items:
+            $ref: '#/components/schemas/PedidoItemResponseDTO'
+
+    PagamentoRequestDTO:
+      type: object
+      required: [pedidoId, metodo]
+      properties:
+        pedidoId:
+          type: integer
+        metodo:
+          type: string
+          enum: [PIX, CARTAO_CREDITO, CARTAO_DEBITO, BOLETO, DINHEIRO]
+        valor:
+          type: number
+          format: double
+
+    PagamentoResponseDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+        pedidoId:
+          type: integer
+        status:
+          type: string
+          enum: [PENDENTE, APROVADO, RECUSADO]
+        valor:
+          type: number
+          format: double
+        dataProcessamento:
+          type: string
+          format: date-time
+
+    PagamentoStatusResponseDTO:
+      type: object
+      properties:
+        pedidoId:
+          type: integer
+        status:
+          type: string
+          enum: [PENDENTE, APROVADO, RECUSADO]
+        ultimaAtualizacao:
+          type: string
+          format: date-time
+
+    ErrorResponseDTO:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+        error:
+          type: string
+        message:
+          type: string
+        path:
+          type: string
