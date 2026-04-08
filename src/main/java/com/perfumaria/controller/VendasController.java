@@ -1,9 +1,9 @@
 package com.perfumaria.controller;
 
-import com.perfumaria.dto.venda.AtualizarItensVendaRequestDTO;
-import com.perfumaria.dto.venda.ItensVendaRequestDTO;
+import com.perfumaria.dto.venda.VendaRequestDTO;
 import com.perfumaria.dto.venda.VendaResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -12,43 +12,55 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/vendas")
 @Tag(name = "Vendas")
 public class VendasController {
 
     @GetMapping
-    @Operation(summary = "Obter venda do usuario logado")
+    @Operation(summary = "Listar todas as vendas")
+    @ApiResponse(responseCode = "200", description = "Lista de vendas", content = @Content(array = @ArraySchema(schema = @Schema(implementation = VendaResponseDTO.class))))
+    public ResponseEntity<List<VendaResponseDTO>> listar() {
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Buscar venda por ID")
     @ApiResponse(responseCode = "200", description = "Venda encontrada", content = @Content(schema = @Schema(implementation = VendaResponseDTO.class)))
-    public ResponseEntity<VendaResponseDTO> obterVenda() {
+    @ApiResponse(responseCode = "404", description = "Venda não encontrada")
+    public ResponseEntity<VendaResponseDTO> buscarPorId(@PathVariable Long id) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
-    @PostMapping("/itens")
-    @Operation(summary = "Adicionar item à venda")
-    @ApiResponse(responseCode = "200", description = "Item adicionado", content = @Content(schema = @Schema(implementation = VendaResponseDTO.class)))
-    public ResponseEntity<VendaResponseDTO> adicionarItem(@RequestBody ItensVendaRequestDTO request) {
+    @GetMapping("/cliente/{clienteId}")
+    @Operation(summary = "Listar vendas de um cliente")
+    @ApiResponse(responseCode = "200", description = "Vendas do cliente", content = @Content(array = @ArraySchema(schema = @Schema(implementation = VendaResponseDTO.class))))
+    public ResponseEntity<List<VendaResponseDTO>> listarPorCliente(@PathVariable Long clienteId) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
-    @PutMapping("/itens/{itemId}")
-    @Operation(summary = "Atualizar quantidade do item")
-    @ApiResponse(responseCode = "200", description = "Item atualizado", content = @Content(schema = @Schema(implementation = VendaResponseDTO.class)))
-    public ResponseEntity<VendaResponseDTO> atualizarItem(@PathVariable Long itemId, @RequestBody AtualizarItensVendaRequestDTO request) {
+    @PostMapping
+    @Operation(summary = "Registrar nova venda")
+    @ApiResponse(responseCode = "201", description = "Venda registrada", content = @Content(schema = @Schema(implementation = VendaResponseDTO.class)))
+    public ResponseEntity<VendaResponseDTO> criar(@RequestBody VendaRequestDTO request) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
-    @DeleteMapping("/itens/{itemId}")
-    @Operation(summary = "Remover item da venda")
-    @ApiResponse(responseCode = "204", description = "Item removido")
-    public ResponseEntity<Void> removerItem(@PathVariable Long itemId) {
+    @PutMapping("/{id}")
+    @Operation(summary = "Atualizar venda")
+    @ApiResponse(responseCode = "200", description = "Venda atualizada", content = @Content(schema = @Schema(implementation = VendaResponseDTO.class)))
+    @ApiResponse(responseCode = "404", description = "Venda não encontrada")
+    public ResponseEntity<VendaResponseDTO> atualizar(@PathVariable Long id, @RequestBody VendaRequestDTO request) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
-    @DeleteMapping
-    @Operation(summary = "Limpar venda")
-    @ApiResponse(responseCode = "204", description = "Venda limpa")
-    public ResponseEntity<Void> limparVenda() {
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Remover venda")
+    @ApiResponse(responseCode = "204", description = "Venda removida")
+    @ApiResponse(responseCode = "404", description = "Venda não encontrada")
+    public ResponseEntity<Void> remover(@PathVariable Long id) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 }

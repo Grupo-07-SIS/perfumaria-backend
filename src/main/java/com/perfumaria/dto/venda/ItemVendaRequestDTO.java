@@ -1,6 +1,6 @@
 package com.perfumaria.dto.venda;
 
-public class ItensVendaRequestDTO {
+public class ItemVendaRequestDTO {
 
     private Long produtoId;
     private Integer quantidade;

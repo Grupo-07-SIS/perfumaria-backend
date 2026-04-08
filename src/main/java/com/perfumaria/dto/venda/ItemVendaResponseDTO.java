@@ -1,12 +1,20 @@
-package com.perfumaria.dto.pedido;
+package com.perfumaria.dto.venda;
 
-public class PedidoItemResponseDTO {
+public class ItemVendaResponseDTO {
 
+    private Long id;
     private Long produtoId;
-    private String nomeProduto;
+    private String produtoNome;
     private Integer quantidade;
-    private Double precoUnitario;
     private Double precoTotal;
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
 
     public Long getProdutoId() {
         return produtoId;
@@ -16,12 +24,12 @@ public class PedidoItemResponseDTO {
         this.produtoId = produtoId;
     }
 
-    public String getNomeProduto() {
-        return nomeProduto;
+    public String getProdutoNome() {
+        return produtoNome;
     }
 
-    public void setNomeProduto(String nomeProduto) {
-        this.nomeProduto = nomeProduto;
+    public void setProdutoNome(String produtoNome) {
+        this.produtoNome = produtoNome;
     }
 
     public Integer getQuantidade() {
@@ -30,14 +38,6 @@ public class PedidoItemResponseDTO {
 
     public void setQuantidade(Integer quantidade) {
         this.quantidade = quantidade;
-    }
-
-    public Double getPrecoUnitario() {
-        return precoUnitario;
-    }
-
-    public void setPrecoUnitario(Double precoUnitario) {
-        this.precoUnitario = precoUnitario;
     }
 
     public Double getPrecoTotal() {
