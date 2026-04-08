@@ -13,17 +13,29 @@ servers:
 
 tags:
   - name: Autenticacao
+    description: Endpoints de login e logout com JWT
   - name: Clientes
+    description: CRUD de clientes da perfumaria
   - name: Funcionarios
+    description: CRUD de funcionarios (vendedores, gerentes)
   - name: Fornecedores
+    description: CRUD de fornecedores de produtos
   - name: Produtos
+    description: CRUD de perfumes e cosmeticos
   - name: Categorias
+    description: CRUD de categorias de produtos (Masculino, Feminino, Unissex)
   - name: Enderecos
+    description: CRUD de enderecos vinculados a clientes, funcionarios e fornecedores
   - name: Vendas
+    description: Registro, consulta e gerenciamento de vendas
   - name: Decants Preço
+    description: Tabela de precos de decants (2ml, 3ml, 5ml, 10ml) por produto
   - name: Organizações
+    description: CRUD de organizacoes (lojas/filiais)
   - name: Dashboard
+    description: Indicadores, graficos e metricas de desempenho em tempo real
   - name: Relatórios
+    description: Geracao de relatorios consolidados de vendas, estoque, clientes e financeiro
 
 security:
   - bearerAuth: []
@@ -33,6 +45,7 @@ paths:
     post:
       tags: [Autenticacao]
       summary: Login do usuario
+      description: Autentica o usuario com email e senha e retorna um token JWT para acesso aos endpoints protegidos.
       security: []
       requestBody:
         required: true
@@ -58,6 +71,7 @@ paths:
     post:
       tags: [Autenticacao]
       summary: Logout do usuario
+      description: Invalida o token JWT do usuario autenticado, encerrando a sessao.
       responses:
         '204':
           description: Logout realizado com sucesso
@@ -68,9 +82,10 @@ paths:
     get:
       tags: [Clientes]
       summary: Listar todos os clientes
+      description: Retorna a lista completa de clientes cadastrados, incluindo endereco.
       responses:
         '200':
-          description: Lista de clientes
+          description: Lista de clientes retornada com sucesso
           content:
             application/json:
               schema:
@@ -82,6 +97,7 @@ paths:
     post:
       tags: [Clientes]
       summary: Criar novo cliente
+      description: Cadastra um novo cliente no sistema com dados pessoais e endereco.
       requestBody:
         required: true
         content:
@@ -104,11 +120,14 @@ paths:
     get:
       tags: [Clientes]
       summary: Buscar cliente por ID
+      description: Busca um cliente especifico pelo seu identificador unico.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
         '200':
           description: Cliente encontrado
+        '401':
+          $ref: '#/components/responses/Unauthorized'
           content:
             application/json:
               schema:
@@ -118,6 +137,7 @@ paths:
     put:
       tags: [Clientes]
       summary: Atualizar cliente
+      description: Atualiza os dados de um cliente existente.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       requestBody:
@@ -140,11 +160,14 @@ paths:
     delete:
       tags: [Clientes]
       summary: Remover cliente
+      description: Remove um cliente do sistema pelo seu ID.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
         '204':
           description: Cliente removido com sucesso
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -152,18 +175,22 @@ paths:
     get:
       tags: [Funcionarios]
       summary: Listar todos os funcionarios
+      description: Retorna a lista completa de funcionarios cadastrados.
       responses:
         '200':
-          description: Lista de funcionarios
+          description: Lista de funcionarios retornada com sucesso
           content:
             application/json:
               schema:
                 type: array
                 items:
                   $ref: '#/components/schemas/FuncionarioResponseDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
     post:
       tags: [Funcionarios]
       summary: Criar novo funcionario
+      description: Cadastra um novo funcionario no sistema com dados pessoais, tipo de usuario e organizacao.
       requestBody:
         required: true
         content:
@@ -179,11 +206,14 @@ paths:
                 $ref: '#/components/schemas/FuncionarioResponseDTO'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /funcionarios/{id}:
     get:
       tags: [Funcionarios]
       summary: Buscar funcionario por ID
+      description: Busca um funcionario especifico pelo seu identificador unico.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
@@ -193,11 +223,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FuncionarioResponseDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
     put:
       tags: [Funcionarios]
       summary: Atualizar funcionario
+      description: Atualiza os dados de um funcionario existente.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       requestBody:
@@ -213,16 +246,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FuncionarioResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
     delete:
       tags: [Funcionarios]
       summary: Remover funcionario
+      description: Remove um funcionario do sistema pelo seu ID.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
         '204':
           description: Funcionario removido com sucesso
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -230,18 +270,22 @@ paths:
     get:
       tags: [Fornecedores]
       summary: Listar todos os fornecedores
+      description: Retorna a lista completa de fornecedores cadastrados.
       responses:
         '200':
-          description: Lista de fornecedores
+          description: Lista de fornecedores retornada com sucesso
           content:
             application/json:
               schema:
                 type: array
                 items:
                   $ref: '#/components/schemas/FornecedorResponseDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
     post:
       tags: [Fornecedores]
       summary: Criar novo fornecedor
+      description: Cadastra um novo fornecedor no sistema.
       requestBody:
         required: true
         content:
@@ -257,11 +301,14 @@ paths:
                 $ref: '#/components/schemas/FornecedorResponseDTO'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /fornecedores/{id}:
     get:
       tags: [Fornecedores]
       summary: Buscar fornecedor por ID
+      description: Busca um fornecedor especifico pelo seu identificador unico.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
@@ -271,11 +318,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FornecedorResponseDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
     put:
       tags: [Fornecedores]
       summary: Atualizar fornecedor
+      description: Atualiza os dados de um fornecedor existente.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       requestBody:
@@ -291,16 +341,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FornecedorResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
     delete:
       tags: [Fornecedores]
       summary: Remover fornecedor
+      description: Remove um fornecedor do sistema pelo seu ID.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
         '204':
           description: Fornecedor removido com sucesso
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -308,18 +365,22 @@ paths:
     get:
       tags: [Produtos]
       summary: Listar todos os produtos
+      description: Retorna a lista completa de produtos cadastrados, com dados de categoria e organizacao.
       responses:
         '200':
-          description: Lista de produtos
+          description: Lista de produtos retornada com sucesso
           content:
             application/json:
               schema:
                 type: array
                 items:
                   $ref: '#/components/schemas/ProdutoResponseDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
     post:
       tags: [Produtos]
       summary: Criar novo produto
+      description: Cadastra um novo produto no sistema com nome, marca, preco, volume, categoria e organizacao.
       requestBody:
         required: true
         content:
@@ -335,11 +396,14 @@ paths:
                 $ref: '#/components/schemas/ProdutoResponseDTO'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /produtos/{id}:
     get:
       tags: [Produtos]
       summary: Buscar produto por ID
+      description: Busca um produto especifico pelo seu identificador unico.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
@@ -349,11 +413,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProdutoResponseDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
     put:
       tags: [Produtos]
       summary: Atualizar produto
+      description: Atualiza os dados de um produto existente.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       requestBody:
@@ -369,16 +436,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProdutoResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
     delete:
       tags: [Produtos]
       summary: Remover produto
+      description: Remove um produto do sistema pelo seu ID.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
         '204':
           description: Produto removido com sucesso
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -386,6 +460,7 @@ paths:
     get:
       tags: [Produtos]
       summary: Buscar produtos por nome
+      description: Filtra produtos cujo nome contenha o termo informado (busca parcial).
       parameters:
         - name: nome
           in: query
@@ -401,11 +476,14 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/ProdutoResponseDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /produtos/categoria/{categoriaId}:
     get:
       tags: [Produtos]
       summary: Filtrar produtos por categoria
+      description: Retorna todos os produtos que pertencem a uma categoria especifica.
       parameters:
         - name: categoriaId
           in: path
@@ -422,23 +500,29 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/ProdutoResponseDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /categorias:
     get:
       tags: [Categorias]
       summary: Listar todas as categorias
+      description: Retorna a lista completa de categorias de produtos cadastradas.
       responses:
         '200':
-          description: Lista de categorias
+          description: Lista de categorias retornada com sucesso
           content:
             application/json:
               schema:
                 type: array
                 items:
                   $ref: '#/components/schemas/CategoriaResponseDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
     post:
       tags: [Categorias]
       summary: Criar nova categoria
+      description: Cadastra uma nova categoria de produtos.
       requestBody:
         required: true
         content:
@@ -452,11 +536,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CategoriaResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /categorias/{id}:
     get:
       tags: [Categorias]
       summary: Buscar categoria por ID
+      description: Busca uma categoria especifica pelo seu identificador unico.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
@@ -466,11 +555,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CategoriaResponseDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
     put:
       tags: [Categorias]
       summary: Atualizar categoria
+      description: Atualiza os dados de uma categoria existente.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       requestBody:
@@ -486,16 +578,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CategoriaResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
     delete:
       tags: [Categorias]
       summary: Remover categoria
+      description: Remove uma categoria do sistema pelo seu ID.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
         '204':
           description: Categoria removida com sucesso
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -503,18 +602,22 @@ paths:
     get:
       tags: [Vendas]
       summary: Listar todas as vendas
+      description: Retorna todas as vendas registradas no sistema, incluindo itens, valores e dados do cliente.
       responses:
         '200':
-          description: Lista de vendas
+          description: Lista de vendas retornada com sucesso
           content:
             application/json:
               schema:
                 type: array
                 items:
                   $ref: '#/components/schemas/VendaResponseDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
     post:
       tags: [Vendas]
       summary: Registrar nova venda
+      description: Registra uma nova venda com os itens, forma de pagamento, tipo e desconto aplicado.
       requestBody:
         required: true
         content:
@@ -523,18 +626,21 @@ paths:
               $ref: '#/components/schemas/VendaRequestDTO'
       responses:
         '201':
-          description: Venda registrada
+          description: Venda registrada com sucesso
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/VendaResponseDTO'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /vendas/{id}:
     get:
       tags: [Vendas]
       summary: Buscar venda por ID
+      description: Busca os detalhes completos de uma venda especifica pelo seu identificador.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
@@ -544,11 +650,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/VendaResponseDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
     put:
       tags: [Vendas]
       summary: Atualizar venda
+      description: Atualiza os dados de uma venda existente.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       requestBody:
@@ -559,21 +668,28 @@ paths:
               $ref: '#/components/schemas/VendaRequestDTO'
       responses:
         '200':
-          description: Venda atualizada
+          description: Venda atualizada com sucesso
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/VendaResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
     delete:
       tags: [Vendas]
       summary: Remover venda
+      description: Remove uma venda do sistema pelo seu ID.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
         '204':
-          description: Venda removida
+          description: Venda removida com sucesso
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -581,6 +697,7 @@ paths:
     get:
       tags: [Vendas]
       summary: Listar vendas de um cliente
+      description: Retorna todas as vendas associadas a um cliente especifico.
       parameters:
         - name: clienteId
           in: path
@@ -597,23 +714,29 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/VendaResponseDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /enderecos:
     get:
       tags: [Enderecos]
       summary: Listar enderecos do usuario
+      description: Retorna a lista de enderecos cadastrados.
       responses:
         '200':
-          description: Lista de enderecos
+          description: Lista de enderecos retornada com sucesso
           content:
             application/json:
               schema:
                 type: array
                 items:
                   $ref: '#/components/schemas/EnderecoResponseDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
     post:
       tags: [Enderecos]
       summary: Cadastrar novo endereco
+      description: Cadastra um novo endereco no sistema.
       requestBody:
         required: true
         content:
@@ -627,11 +750,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EnderecoResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /enderecos/{id}:
     put:
       tags: [Enderecos]
       summary: Atualizar endereco
+      description: Atualiza os dados de um endereco existente.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       requestBody:
@@ -647,16 +775,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EnderecoResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
     delete:
       tags: [Enderecos]
       summary: Remover endereco
+      description: Remove um endereco do sistema pelo seu ID.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
         '204':
           description: Endereco removido com sucesso
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -664,6 +799,7 @@ paths:
     get:
       tags: [Decants Preço]
       summary: Listar todos os preços de decants
+      description: Retorna a tabela completa de precos de decants para todos os produtos.
       responses:
         '200':
           description: Lista de preços de decants
@@ -678,6 +814,7 @@ paths:
     post:
       tags: [Decants Preço]
       summary: Criar preço de decant para um produto
+      description: Cadastra uma nova tabela de precos de decant (2ml, 3ml, 5ml, 10ml) para um produto.
       requestBody:
         required: true
         content:
@@ -686,11 +823,15 @@ paths:
               $ref: '#/components/schemas/DecantsPrecoRequestDTO'
       responses:
         '201':
-          description: Preço de decant criado
+          description: Preço de decant criado com sucesso
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/DecantsPrecoResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '409':
           $ref: '#/components/responses/Conflict'
 
@@ -698,6 +839,7 @@ paths:
     get:
       tags: [Decants Preço]
       summary: Buscar preço de decant por ID
+      description: Busca o registro de preco de decant pelo seu identificador unico.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
@@ -707,11 +849,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DecantsPrecoResponseDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
     put:
       tags: [Decants Preço]
       summary: Atualizar preço de decant
+      description: Atualiza os precos de decant de um registro existente.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       requestBody:
@@ -722,21 +867,28 @@ paths:
               $ref: '#/components/schemas/DecantsPrecoRequestDTO'
       responses:
         '200':
-          description: Preço de decant atualizado
+          description: Preço de decant atualizado com sucesso
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/DecantsPrecoResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
     delete:
       tags: [Decants Preço]
       summary: Remover preço de decant
+      description: Remove um registro de preco de decant pelo seu ID.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
         '204':
-          description: Preço de decant removido
+          description: Preço de decant removido com sucesso
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -744,6 +896,7 @@ paths:
     get:
       tags: [Decants Preço]
       summary: Buscar preço de decant por produto
+      description: Retorna os precos de decant associados a um produto especifico.
       parameters:
         - name: produtoId
           in: path
@@ -758,6 +911,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DecantsPrecoResponseDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -768,18 +923,22 @@ paths:
     get:
       tags: [Organizações]
       summary: Listar todas as organizações
+      description: Retorna todas as organizacoes cadastradas no sistema.
       responses:
         '200':
-          description: Lista de organizações
+          description: Lista de organizações retornada com sucesso
           content:
             application/json:
               schema:
                 type: array
                 items:
                   $ref: '#/components/schemas/OrganizacaoResponseDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
     post:
       tags: [Organizações]
       summary: Criar nova organização
+      description: Cadastra uma nova organizacao no sistema com nome e parametro ideal de estoque.
       requestBody:
         required: true
         content:
@@ -788,16 +947,21 @@ paths:
               $ref: '#/components/schemas/OrganizacaoRequestDTO'
       responses:
         '201':
-          description: Organização criada
+          description: Organização criada com sucesso
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/OrganizacaoResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /organizacoes/{id}:
     get:
       tags: [Organizações]
       summary: Buscar organização por ID
+      description: Busca uma organizacao especifica pelo seu identificador unico.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
@@ -807,11 +971,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OrganizacaoResponseDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
     put:
       tags: [Organizações]
       summary: Atualizar organização
+      description: Atualiza os dados de uma organizacao existente.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       requestBody:
@@ -822,21 +989,28 @@ paths:
               $ref: '#/components/schemas/OrganizacaoRequestDTO'
       responses:
         '200':
-          description: Organização atualizada
+          description: Organização atualizada com sucesso
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/OrganizacaoResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
     delete:
       tags: [Organizações]
       summary: Remover organização
+      description: Remove uma organizacao do sistema pelo seu ID.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
         '204':
-          description: Organização removida
+          description: Organização removida com sucesso
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -847,6 +1021,7 @@ paths:
     get:
       tags: [Dashboard]
       summary: KPIs consolidados do período
+      description: Retorna indicadores-chave de desempenho (vendas, faturamento, ticket medio, estoque critico, pedidos) para o periodo selecionado.
       parameters:
         - name: periodo
           in: query
@@ -856,16 +1031,19 @@ paths:
           description: "Período: diario, 7dias, 30dias, semestre"
       responses:
         '200':
-          description: KPIs calculados
+          description: KPIs calculados com sucesso
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/DashboardKpisDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /dashboard/faturamento:
     get:
       tags: [Dashboard]
       summary: Evolução do faturamento ao longo do tempo
+      description: Retorna uma serie temporal com a evolucao do faturamento entre as datas informadas.
       parameters:
         - name: dataInicio
           in: query
@@ -894,11 +1072,14 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/TimeSeriesDataPointDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /dashboard/vendas:
     get:
       tags: [Dashboard]
       summary: Volume de vendas ao longo do tempo
+      description: Retorna uma serie temporal com a quantidade de vendas entre as datas informadas.
       parameters:
         - name: dataInicio
           in: query
@@ -927,11 +1108,14 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/TimeSeriesDataPointDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /dashboard/top-produtos:
     get:
       tags: [Dashboard]
       summary: Ranking dos produtos mais vendidos
+      description: Retorna um ranking com os produtos mais vendidos no periodo, ordenados por quantidade.
       parameters:
         - name: limite
           in: query
@@ -948,18 +1132,21 @@ paths:
           description: "Período: diario, 7dias, 30dias, semestre"
       responses:
         '200':
-          description: Top produtos
+          description: Top produtos retornados com sucesso
           content:
             application/json:
               schema:
                 type: array
                 items:
                   $ref: '#/components/schemas/TopProdutoDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /dashboard/receita-marca:
     get:
       tags: [Dashboard]
       summary: Faturamento agrupado por marca
+      description: Retorna o faturamento total agrupado por marca de produto no periodo.
       parameters:
         - name: periodo
           in: query
@@ -976,11 +1163,14 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/ReceitaMarcaDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /dashboard/distribuicao-categoria:
     get:
       tags: [Dashboard]
       summary: Distribuição percentual de vendas por categoria
+      description: Retorna a distribuicao percentual das vendas agrupadas por categoria de produto.
       parameters:
         - name: periodo
           in: query
@@ -997,11 +1187,14 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/DistribuicaoCategoriaDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /dashboard/evolucao-clientes:
     get:
       tags: [Dashboard]
       summary: Crescimento da base de clientes ao longo do tempo
+      description: Retorna uma serie temporal mostrando a evolucao da quantidade de clientes cadastrados.
       parameters:
         - name: dataInicio
           in: query
@@ -1030,11 +1223,14 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/TimeSeriesDataPointDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /dashboard/volume-produtos:
     get:
       tags: [Dashboard]
       summary: Distribuição de vendas por volume de produto
+      description: Retorna a distribuicao das vendas agrupadas pelo volume dos produtos vendidos.
       parameters:
         - name: dataInicio
           in: query
@@ -1057,11 +1253,14 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/DistribuicaoCategoriaDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /dashboard/estoque-critico:
     get:
       tags: [Dashboard]
       summary: Produtos com estoque abaixo do mínimo
+      description: Retorna a lista de produtos cujo estoque esta abaixo do parametro ideal da organizacao.
       responses:
         '200':
           description: Produtos em estoque crítico
@@ -1071,11 +1270,14 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/ProdutoResponseDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /dashboard/produtos-parados:
     get:
       tags: [Dashboard]
       summary: Produtos sem vendas no período
+      description: Retorna produtos que nao tiveram nenhuma venda no numero de dias informado.
       parameters:
         - name: diasSemVenda
           in: query
@@ -1093,11 +1295,14 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/ProdutoParadoDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /dashboard/clientes-ativos:
     get:
       tags: [Dashboard]
       summary: Quantidade de clientes ativos no período
+      description: Retorna a quantidade de clientes que realizaram pelo menos uma compra no periodo.
       parameters:
         - name: periodo
           in: query
@@ -1112,11 +1317,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ClientesAtivosDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /dashboard/margem-lucro:
     get:
       tags: [Dashboard]
       summary: Margem de lucro no período
+      description: Calcula a margem de lucro (receita - custo) e o percentual de margem no periodo.
       parameters:
         - name: periodo
           in: query
@@ -1131,11 +1339,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MargemLucroDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /dashboard/giro-estoque:
     get:
       tags: [Dashboard]
       summary: Giro de estoque por produto
+      description: Retorna o indice de giro de estoque de cada produto, indicando a velocidade de renovacao do estoque.
       responses:
         '200':
           description: Giro de estoque
@@ -1145,11 +1356,14 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/GiroEstoqueDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /dashboard/funil-vendas:
     get:
       tags: [Dashboard]
       summary: Métricas do funil de vendas
+      description: Retorna metricas do funil de vendas total de pedidos, pedidos ganhos e taxa de conversao no periodo.
       parameters:
         - name: periodo
           in: query
@@ -1164,6 +1378,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FunilVendasDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   # --------------------
   # Relatórios
@@ -1172,6 +1388,7 @@ paths:
     get:
       tags: [Relatórios]
       summary: Relatório de vendas do período
+      description: Gera um relatorio consolidado de vendas com quantidade, faturamento, ticket medio e produtos mais vendidos no periodo.
       parameters:
         - name: dataInicio
           in: query
@@ -1187,28 +1404,34 @@ paths:
           description: "Data fim (yyyy-MM-dd)"
       responses:
         '200':
-          description: Relatório gerado
+          description: Relatório de vendas gerado com sucesso
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/RelatorioVendasDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /relatorios/estoque:
     get:
       tags: [Relatórios]
       summary: Relatório de estoque
+      description: Gera um relatorio de estoque com produtos em nivel critico, produtos sem movimentacao e quantidade total em estoque.
       responses:
         '200':
-          description: Relatório gerado
+          description: Relatório de estoque gerado com sucesso
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/RelatorioEstoqueDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /relatorios/clientes:
     get:
       tags: [Relatórios]
       summary: Relatório de clientes do período
+      description: Gera um relatorio com novos clientes, clientes ativos e frequencia media de compras no periodo.
       parameters:
         - name: dataInicio
           in: query
@@ -1224,16 +1447,19 @@ paths:
           description: "Data fim (yyyy-MM-dd)"
       responses:
         '200':
-          description: Relatório gerado
+          description: Relatório de clientes gerado com sucesso
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/RelatorioClientesDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /relatorios/financeiro:
     get:
       tags: [Relatórios]
       summary: Relatório financeiro do período
+      description: Gera um relatorio financeiro com receita total, custo total e margem de lucro no periodo.
       parameters:
         - name: dataInicio
           in: query
@@ -1249,11 +1475,13 @@ paths:
           description: "Data fim (yyyy-MM-dd)"
       responses:
         '200':
-          description: Relatório gerado
+          description: Relatório financeiro gerado com sucesso
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/RelatorioFinanceiroDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
 components:
   securitySchemes:

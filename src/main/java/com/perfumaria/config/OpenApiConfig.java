@@ -6,8 +6,11 @@ import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.License;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import io.swagger.v3.oas.models.tags.Tag;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import java.util.List;
 
 @Configuration
 public class OpenApiConfig {
@@ -31,6 +34,20 @@ public class OpenApiConfig {
                                 .name(securitySchemeName)
                                 .type(SecurityScheme.Type.HTTP)
                                 .scheme("bearer")
-                                .bearerFormat("JWT"));
+                                .bearerFormat("JWT"))
+                .tags(List.of(
+                        new Tag().name("Autenticação").description("Endpoints de login e logout com JWT"),
+                        new Tag().name("Clientes").description("CRUD de clientes da perfumaria"),
+                        new Tag().name("Funcionários").description("CRUD de funcionarios (vendedores, gerentes)"),
+                        new Tag().name("Fornecedores").description("CRUD de fornecedores de produtos"),
+                        new Tag().name("Produtos").description("CRUD de perfumes e cosmeticos"),
+                        new Tag().name("Categorias").description("CRUD de categorias de produtos (Masculino, Feminino, Unissex)"),
+                        new Tag().name("Endereços").description("CRUD de enderecos vinculados a clientes, funcionarios e fornecedores"),
+                        new Tag().name("Vendas").description("Registro, consulta e gerenciamento de vendas"),
+                        new Tag().name("Decants Preço").description("Tabela de precos de decants (2ml, 3ml, 5ml, 10ml) por produto"),
+                        new Tag().name("Organizações").description("CRUD de organizacoes (lojas/filiais)"),
+                        new Tag().name("Dashboard").description("Indicadores, graficos e metricas de desempenho em tempo real"),
+                        new Tag().name("Relatórios").description("Geracao de relatorios consolidados de vendas, estoque, clientes e financeiro")
+                ));
     }
 }
