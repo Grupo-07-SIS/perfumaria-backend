@@ -19,7 +19,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/enderecos")
-@Tag(name = "Enderecos")
+@Tag(name = "Endereços")
 public class EnderecosController {
 
     @GetMapping

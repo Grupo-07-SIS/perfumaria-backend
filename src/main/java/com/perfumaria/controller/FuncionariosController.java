@@ -19,7 +19,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/funcionarios")
-@Tag(name = "Funcionarios")
+@Tag(name = "Funcionários")
 public class FuncionariosController {
 
     @GetMapping
@@ -49,7 +49,8 @@ public class FuncionariosController {
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Funcionario criado com sucesso", content = @Content(schema = @Schema(implementation = FuncionarioResponseDTO.class))),
             @ApiResponse(responseCode = "400", description = "Dados invalidos", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
-            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "409", description = "Email do funcionario ja cadastrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
     public ResponseEntity<FuncionarioResponseDTO> criar(@RequestBody FuncionarioRequestDTO request) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
@@ -61,7 +62,8 @@ public class FuncionariosController {
             @ApiResponse(responseCode = "200", description = "Funcionario atualizado com sucesso", content = @Content(schema = @Schema(implementation = FuncionarioResponseDTO.class))),
             @ApiResponse(responseCode = "400", description = "Dados invalidos", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
-            @ApiResponse(responseCode = "404", description = "Funcionario nao encontrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+            @ApiResponse(responseCode = "404", description = "Funcionario nao encontrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "409", description = "Email do funcionario ja cadastrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
     public ResponseEntity<FuncionarioResponseDTO> atualizar(
             @PathVariable @Parameter(description = "ID do funcionario", example = "1") Long id,

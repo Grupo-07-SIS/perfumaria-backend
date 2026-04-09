@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/auth")
-@Tag(name = "Autenticacao")
+@Tag(name = "Autenticação")
 public class AuthController {
 
     @PostMapping("/login")

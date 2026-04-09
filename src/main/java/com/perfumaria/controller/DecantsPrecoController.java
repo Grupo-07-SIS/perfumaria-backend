@@ -74,7 +74,8 @@ public class DecantsPrecoController {
             @ApiResponse(responseCode = "200", description = "Preco de decant atualizado com sucesso", content = @Content(schema = @Schema(implementation = DecantsPrecoResponseDTO.class))),
             @ApiResponse(responseCode = "400", description = "Dados invalidos", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
-            @ApiResponse(responseCode = "404", description = "Preco de decant nao encontrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+            @ApiResponse(responseCode = "404", description = "Preco de decant nao encontrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "409", description = "Produto ja possui preco de decant", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
     public ResponseEntity<DecantsPrecoResponseDTO> atualizar(
             @PathVariable @Parameter(description = "ID do registro de preco", example = "1") Long id,

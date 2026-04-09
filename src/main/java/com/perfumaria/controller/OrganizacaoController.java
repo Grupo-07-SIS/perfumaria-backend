@@ -49,7 +49,8 @@ public class OrganizacaoController {
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Organizacao criada com sucesso", content = @Content(schema = @Schema(implementation = OrganizacaoResponseDTO.class))),
             @ApiResponse(responseCode = "400", description = "Dados invalidos", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
-            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "409", description = "Nome da organizacao ja existe", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
     public ResponseEntity<OrganizacaoResponseDTO> criar(@RequestBody OrganizacaoRequestDTO request) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
@@ -61,7 +62,8 @@ public class OrganizacaoController {
             @ApiResponse(responseCode = "200", description = "Organizacao atualizada com sucesso", content = @Content(schema = @Schema(implementation = OrganizacaoResponseDTO.class))),
             @ApiResponse(responseCode = "400", description = "Dados invalidos", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
-            @ApiResponse(responseCode = "404", description = "Organizacao nao encontrada", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+            @ApiResponse(responseCode = "404", description = "Organizacao nao encontrada", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "409", description = "Nome da organizacao ja existe", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
     public ResponseEntity<OrganizacaoResponseDTO> atualizar(
             @PathVariable @Parameter(description = "ID da organizacao", example = "1") Long id,

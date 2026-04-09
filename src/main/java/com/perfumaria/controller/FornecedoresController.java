@@ -49,7 +49,8 @@ public class FornecedoresController {
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Fornecedor criado com sucesso", content = @Content(schema = @Schema(implementation = FornecedorResponseDTO.class))),
             @ApiResponse(responseCode = "400", description = "Dados invalidos", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
-            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "409", description = "Email do fornecedor ja cadastrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
     public ResponseEntity<FornecedorResponseDTO> criar(@RequestBody FornecedorRequestDTO request) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
@@ -61,7 +62,8 @@ public class FornecedoresController {
             @ApiResponse(responseCode = "200", description = "Fornecedor atualizado com sucesso", content = @Content(schema = @Schema(implementation = FornecedorResponseDTO.class))),
             @ApiResponse(responseCode = "400", description = "Dados invalidos", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
-            @ApiResponse(responseCode = "404", description = "Fornecedor nao encontrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+            @ApiResponse(responseCode = "404", description = "Fornecedor nao encontrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "409", description = "Email do fornecedor ja cadastrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
     public ResponseEntity<FornecedorResponseDTO> atualizar(
             @PathVariable @Parameter(description = "ID do fornecedor", example = "1") Long id,
