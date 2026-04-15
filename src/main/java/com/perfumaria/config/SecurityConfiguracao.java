@@ -1,6 +1,6 @@
 package com.perfumaria.config;
 
-import com.perfumaria.service.AutenticacaoService;
+import com.perfumaria.service.AuthLoaderService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -51,7 +51,7 @@ import java.util.List;
 public class SecurityConfiguracao {
 
     @Autowired
-    private AutenticacaoService autenticacaoService;
+    private AuthLoaderService authLoaderService;
 
     // AutenticacaoEntryPoint é registrado como @Component, o Spring injeta automaticamente
     @Autowired
@@ -151,7 +151,7 @@ public class SecurityConfiguracao {
         AuthenticationManagerBuilder authenticationManagerBuilder =
                 http.getSharedObject(AuthenticationManagerBuilder.class);
         authenticationManagerBuilder.authenticationProvider(
-                new AutenticacaoProvider(autenticacaoService, passwordEncoder()));
+                new AutenticacaoProvider(authLoaderService, passwordEncoder()));
         return authenticationManagerBuilder.build();
     }
 
@@ -163,7 +163,7 @@ public class SecurityConfiguracao {
      */
     @Bean
     public AutenticacaoFilter jwtAuthenticationFilterBean() {
-        return new AutenticacaoFilter(autenticacaoService, jwtAuthenticationUtilBean());
+        return new AutenticacaoFilter(authLoaderService, jwtAuthenticationUtilBean());
     }
 
     /**

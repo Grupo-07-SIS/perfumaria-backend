@@ -1,6 +1,6 @@
 package com.perfumaria.config;
 
-import com.perfumaria.service.AutenticacaoService;
+import com.perfumaria.service.AuthLoaderService;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -35,10 +35,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
  */
 public class AutenticacaoProvider implements AuthenticationProvider {
 
-    private final AutenticacaoService usuarioAutorizacaoService;
+    private final AuthLoaderService usuarioAutorizacaoService;
     private final PasswordEncoder passwordEncoder;
 
-    public AutenticacaoProvider(AutenticacaoService usuarioAutorizacaoService, PasswordEncoder passwordEncoder) {
+    public AutenticacaoProvider(AuthLoaderService usuarioAutorizacaoService, PasswordEncoder passwordEncoder) {
         this.usuarioAutorizacaoService = usuarioAutorizacaoService;
         this.passwordEncoder = passwordEncoder;
     }
