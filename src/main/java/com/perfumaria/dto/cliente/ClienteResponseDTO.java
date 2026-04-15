@@ -3,6 +3,8 @@ package com.perfumaria.dto.cliente;
 import com.perfumaria.dto.endereco.EnderecoResponseDTO;
 import io.swagger.v3.oas.annotations.media.Schema;
 
+import java.util.List;
+
 @Schema(description = "Cliente retornado pela API")
 public class ClienteResponseDTO {
 
@@ -12,20 +14,17 @@ public class ClienteResponseDTO {
     @Schema(description = "Nome completo do cliente", example = "Maria Silva")
     private String nome;
 
-    @Schema(description = "Gênero do cliente", example = "Feminino")
-    private String genero;
+    @Schema(description = "Total de pedidos do cliente", example = "15")
+    private Integer totalPedidos;
 
     @Schema(description = "Telefone do cliente", example = "11999998888")
     private String telefone;
 
-    @Schema(description = "Status do cliente (1=ativo, 0=inativo)", example = "1")
-    private Integer status;
-
     @Schema(description = "Data de cadastro", example = "2026-01-15")
     private String dataCadastro;
 
-    @Schema(description = "Endereço do cliente")
-    private EnderecoResponseDTO endereco;
+    @Schema(description = "Endereços do cliente")
+    private List<EnderecoResponseDTO> enderecos;
 
     public Long getId() {
         return id;
@@ -43,12 +42,12 @@ public class ClienteResponseDTO {
         this.nome = nome;
     }
 
-    public String getGenero() {
-        return genero;
+    public Integer getTotalPedidos() {
+        return totalPedidos;
     }
 
-    public void setGenero(String genero) {
-        this.genero = genero;
+    public void setTotalPedidos(Integer totalPedidos) {
+        this.totalPedidos = totalPedidos;
     }
 
     public String getTelefone() {
@@ -59,14 +58,6 @@ public class ClienteResponseDTO {
         this.telefone = telefone;
     }
 
-    public Integer getStatus() {
-        return status;
-    }
-
-    public void setStatus(Integer status) {
-        this.status = status;
-    }
-
     public String getDataCadastro() {
         return dataCadastro;
     }
@@ -75,11 +66,11 @@ public class ClienteResponseDTO {
         this.dataCadastro = dataCadastro;
     }
 
-    public EnderecoResponseDTO getEndereco() {
-        return endereco;
+    public List<EnderecoResponseDTO> getEnderecos() {
+        return enderecos;
     }
 
-    public void setEndereco(EnderecoResponseDTO endereco) {
-        this.endereco = endereco;
+    public void setEnderecos(List<EnderecoResponseDTO> enderecos) {
+        this.enderecos = enderecos;
     }
 }

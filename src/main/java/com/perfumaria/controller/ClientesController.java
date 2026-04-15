@@ -32,15 +32,14 @@ public class ClientesController {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
-    @GetMapping("/{id}")
-    @Operation(summary = "Buscar cliente por ID", description = "Busca um cliente especifico pelo seu identificador unico.")
+    @GetMapping("/busca")
+    @Operation(summary = "Buscar clientes por nome", description = "Busca clientes cujo nome contenha o termo informado (busca parcial com Like).")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Cliente encontrado", content = @Content(schema = @Schema(implementation = ClienteResponseDTO.class))),
-            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
-            @ApiResponse(responseCode = "404", description = "Cliente nao encontrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+            @ApiResponse(responseCode = "200", description = "Clientes encontrados", content = @Content(array = @ArraySchema(schema = @Schema(implementation = ClienteResponseDTO.class)))),
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
-    public ResponseEntity<ClienteResponseDTO> buscarPorId(
-            @PathVariable @Parameter(description = "ID do cliente", example = "1") Long id) {
+    public ResponseEntity<List<ClienteResponseDTO>> buscarPorNome(
+            @RequestParam @Parameter(description = "Nome do cliente para busca parcial", example = "Maria") String nome) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
