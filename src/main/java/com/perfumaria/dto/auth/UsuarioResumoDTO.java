@@ -2,11 +2,13 @@ package com.perfumaria.dto.auth;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
+import java.util.UUID;
+
 @Schema(description = "Resumo do usuário autenticado")
 public class UsuarioResumoDTO {
 
-    @Schema(description = "ID do usuário", example = "1")
-    private Long id;
+    @Schema(description = "ID do usuário", example = "550e8400-e29b-41d4-a716-446655440000")
+    private UUID id;
 
     @Schema(description = "Nome do usuário", example = "João Silva")
     private String nome;
@@ -17,11 +19,11 @@ public class UsuarioResumoDTO {
     @Schema(description = "Tipo/função do usuário", example = "ADMIN")
     private String tipoUsuario;
 
-    public Long getId() {
+    public UUID getId() {
         return id;
     }
 
-    public void setId(Long id) {
+    public void setId(UUID id) {
         this.id = id;
     }
 

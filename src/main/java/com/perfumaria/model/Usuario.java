@@ -2,12 +2,14 @@ package com.perfumaria.model;
 
 import jakarta.persistence.*;
 
+import java.util.UUID;
+
 @Entity
 public class Usuario {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long idUsuario;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID idUsuario;
     private String nome;
     private String email;
     private String senha;
@@ -21,11 +23,11 @@ public class Usuario {
     @JoinColumn(name = "fkOrganizacao")
     private Organizacao organizacao;
 
-    public Long getIdUsuario() {
+    public UUID getIdUsuario() {
         return idUsuario;
     }
 
-    public void setIdUsuario(Long idUsuario) {
+    public void setIdUsuario(UUID idUsuario) {
         this.idUsuario = idUsuario;
     }
 
