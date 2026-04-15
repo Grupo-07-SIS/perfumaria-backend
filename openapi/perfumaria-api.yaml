@@ -24,8 +24,6 @@ tags:
     description: CRUD de perfumes e cosmeticos
   - name: Categorias
     description: CRUD de categorias de produtos (Masculino, Feminino, Unissex)
-  - name: Enderecos
-    description: CRUD de enderecos vinculados a clientes, funcionarios e fornecedores
   - name: Vendas
     description: Registro, consulta e gerenciamento de vendas
   - name: Decants Preço
@@ -116,24 +114,31 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
-  /clientes/{id}:
+  /clientes/busca:
     get:
       tags: [Clientes]
-      summary: Buscar cliente por ID
-      description: Busca um cliente especifico pelo seu identificador unico.
+      summary: Buscar clientes por nome
+      description: Busca clientes cujo nome contenha o termo informado (busca parcial com Like).
       parameters:
-        - $ref: '#/components/parameters/IdPathParam'
+        - name: nome
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Nome do cliente para busca parcial
       responses:
         '200':
-          description: Cliente encontrado
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+          description: Clientes encontrados
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ClienteResponseDTO'
-        '404':
-          $ref: '#/components/responses/NotFound'
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClienteResponseDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /clientes/{id}:
     put:
       tags: [Clientes]
       summary: Atualizar cliente
@@ -215,7 +220,12 @@ paths:
       summary: Buscar funcionario por ID
       description: Busca um funcionario especifico pelo seu identificador unico.
       parameters:
-        - $ref: '#/components/parameters/IdPathParam'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
       responses:
         '200':
           description: Funcionario encontrado
@@ -232,7 +242,12 @@ paths:
       summary: Atualizar funcionario
       description: Atualiza os dados de um funcionario existente.
       parameters:
-        - $ref: '#/components/parameters/IdPathParam'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
       requestBody:
         required: true
         content:
@@ -257,7 +272,12 @@ paths:
       summary: Remover funcionario
       description: Remove um funcionario do sistema pelo seu ID.
       parameters:
-        - $ref: '#/components/parameters/IdPathParam'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
       responses:
         '204':
           description: Funcionario removido com sucesso
@@ -602,7 +622,7 @@ paths:
     get:
       tags: [Vendas]
       summary: Listar todas as vendas
-      description: Retorna todas as vendas registradas no sistema, incluindo itens, valores e dados do cliente.
+      description: Retorna todas as vendas registradas no sistema com status, valores e dados do cliente. Sem itens e desconto.
       responses:
         '200':
           description: Lista de vendas retornada com sucesso
@@ -617,7 +637,7 @@ paths:
     post:
       tags: [Vendas]
       summary: Registrar nova venda
-      description: Registra uma nova venda com os itens, forma de pagamento, tipo e desconto aplicado.
+      description: Registra uma nova venda com os itens, forma de pagamento e tipo. O preco total de cada item e calculado automaticamente (valor unitario x quantidade).
       requestBody:
         required: true
         content:
@@ -627,10 +647,6 @@ paths:
       responses:
         '201':
           description: Venda registrada com sucesso
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/VendaResponseDTO'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -640,7 +656,7 @@ paths:
     get:
       tags: [Vendas]
       summary: Buscar venda por ID
-      description: Busca os detalhes completos de uma venda especifica pelo seu identificador.
+      description: Busca os detalhes completos de uma venda especifica, incluindo status, subtotal, frete e itens.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
@@ -654,10 +670,10 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-    put:
+    patch:
       tags: [Vendas]
       summary: Atualizar venda
-      description: Atualiza os dados de uma venda existente.
+      description: Atualiza o status e/ou tipo de pagamento de uma venda existente.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       requestBody:
@@ -665,7 +681,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/VendaRequestDTO'
+              $ref: '#/components/schemas/VendaPatchRequestDTO'
       responses:
         '200':
           description: Venda atualizada com sucesso
@@ -693,18 +709,18 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
-  /vendas/cliente/{clienteId}:
+  /vendas/cliente:
     get:
       tags: [Vendas]
-      summary: Listar vendas de um cliente
-      description: Retorna todas as vendas associadas a um cliente especifico.
+      summary: Listar vendas por nome do cliente
+      description: Retorna todas as vendas associadas a um cliente buscando pelo nome.
       parameters:
-        - name: clienteId
-          in: path
+        - name: nomeCliente
+          in: query
           required: true
           schema:
-            type: integer
-            format: int64
+            type: string
+          description: Nome do cliente
       responses:
         '200':
           description: Vendas do cliente
@@ -717,83 +733,29 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
-  /enderecos:
+  /vendas/itens-busca:
     get:
-      tags: [Enderecos]
-      summary: Listar enderecos do usuario
-      description: Retorna a lista de enderecos cadastrados.
+      tags: [Vendas]
+      summary: Buscar itens para adicionar na venda
+      description: Busca produtos disponiveis para adicionar como itens em uma venda.
+      parameters:
+        - name: nome
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Termo de busca pelo nome do produto
       responses:
         '200':
-          description: Lista de enderecos retornada com sucesso
+          description: Produtos encontrados
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/EnderecoResponseDTO'
+                  $ref: '#/components/schemas/ProdutoResponseDTO'
         '401':
           $ref: '#/components/responses/Unauthorized'
-    post:
-      tags: [Enderecos]
-      summary: Cadastrar novo endereco
-      description: Cadastra um novo endereco no sistema.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/EnderecoRequestDTO'
-      responses:
-        '201':
-          description: Endereco cadastrado com sucesso
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EnderecoResponseDTO'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-
-  /enderecos/{id}:
-    put:
-      tags: [Enderecos]
-      summary: Atualizar endereco
-      description: Atualiza os dados de um endereco existente.
-      parameters:
-        - $ref: '#/components/parameters/IdPathParam'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/EnderecoRequestDTO'
-      responses:
-        '200':
-          description: Endereco atualizado com sucesso
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EnderecoResponseDTO'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
-    delete:
-      tags: [Enderecos]
-      summary: Remover endereco
-      description: Remove um endereco do sistema pelo seu ID.
-      parameters:
-        - $ref: '#/components/parameters/IdPathParam'
-      responses:
-        '204':
-          description: Endereco removido com sucesso
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
 
   /decants:
     get:
@@ -919,44 +881,6 @@ paths:
   # --------------------
   # Organizações
   # --------------------
-  /organizacoes:
-    get:
-      tags: [Organizações]
-      summary: Listar todas as organizações
-      description: Retorna todas as organizacoes cadastradas no sistema.
-      responses:
-        '200':
-          description: Lista de organizações retornada com sucesso
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/OrganizacaoResponseDTO'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-    post:
-      tags: [Organizações]
-      summary: Criar nova organização
-      description: Cadastra uma nova organizacao no sistema com nome e parametro ideal de estoque.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/OrganizacaoRequestDTO'
-      responses:
-        '201':
-          description: Organização criada com sucesso
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/OrganizacaoResponseDTO'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-
   /organizacoes/{id}:
     get:
       tags: [Organizações]
@@ -975,10 +899,12 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-    put:
+
+  /organizacoes/{id}/limite:
+    patch:
       tags: [Organizações]
-      summary: Atualizar organização
-      description: Atualiza os dados de uma organizacao existente.
+      summary: Atualizar limite da organização
+      description: Atualiza o parametro ideal (limite) de estoque de uma organizacao.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       requestBody:
@@ -989,26 +915,13 @@ paths:
               $ref: '#/components/schemas/OrganizacaoRequestDTO'
       responses:
         '200':
-          description: Organização atualizada com sucesso
+          description: Limite atualizado com sucesso
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/OrganizacaoResponseDTO'
         '400':
           $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
-    delete:
-      tags: [Organizações]
-      summary: Remover organização
-      description: Remove uma organizacao do sistema pelo seu ID.
-      parameters:
-        - $ref: '#/components/parameters/IdPathParam'
-      responses:
-        '204':
-          description: Organização removida com sucesso
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -1554,7 +1467,8 @@ components:
       type: object
       properties:
         idUsuario:
-          type: integer
+          type: string
+          format: uuid
         nome:
           type: string
           maxLength: 45
@@ -1845,7 +1759,8 @@ components:
       type: object
       properties:
         id:
-          type: integer
+          type: string
+          format: uuid
         nome:
           type: string
         email:
@@ -1859,12 +1774,8 @@ components:
       properties:
         nome:
           type: string
-        genero:
-          type: string
         telefone:
           type: string
-        status:
-          type: integer
         endereco:
           $ref: '#/components/schemas/EnderecoRequestDTO'
 
@@ -1876,17 +1787,17 @@ components:
           format: int64
         nome:
           type: string
-        genero:
-          type: string
+        totalPedidos:
+          type: integer
         telefone:
           type: string
-        status:
-          type: integer
         dataCadastro:
           type: string
           format: date
-        endereco:
-          $ref: '#/components/schemas/EnderecoResponseDTO'
+        enderecos:
+          type: array
+          items:
+            $ref: '#/components/schemas/EnderecoResponseDTO'
 
     FuncionarioRequestDTO:
       type: object
@@ -1903,38 +1814,22 @@ components:
         fkTipoUsuario:
           type: integer
           format: int64
-        fkOrganizacao:
-          type: integer
-          format: int64
-        status:
-          type: integer
-        endereco:
-          $ref: '#/components/schemas/EnderecoRequestDTO'
 
     FuncionarioResponseDTO:
       type: object
       properties:
         id:
-          type: integer
-          format: int64
+          type: string
+          format: uuid
         nome:
           type: string
         email:
           type: string
-        status:
-          type: integer
         fkTipoUsuario:
           type: integer
           format: int64
         tipoUsuarioNome:
           type: string
-        fkOrganizacao:
-          type: integer
-          format: int64
-        organizacaoNome:
-          type: string
-        endereco:
-          $ref: '#/components/schemas/EnderecoResponseDTO'
 
     FornecedorRequestDTO:
       type: object
@@ -1986,30 +1881,27 @@ components:
           format: int64
         nome:
           type: string
-        status:
+        qtdProdVinculados:
           type: integer
 
     ProdutoRequestDTO:
       type: object
-      required: [nome, marca, preco, fkCategoria]
+      required: [nome, marca, precoVenda, fkCategoria]
       properties:
         nome:
           type: string
         marca:
           type: string
-        preco:
+        precoVenda:
+          type: number
+          format: double
+        precoCompra:
           type: number
           format: double
         volume:
           type: number
           format: double
-        codigo:
-          type: string
         fkCategoria:
-          type: integer
-        fkOrganizacao:
-          type: integer
-        status:
           type: integer
 
     ProdutoResponseDTO:
@@ -2022,7 +1914,10 @@ components:
           type: string
         marca:
           type: string
-        preco:
+        precoVenda:
+          type: number
+          format: double
+        precoCompra:
           type: number
           format: double
         volume:
@@ -2045,10 +1940,13 @@ components:
           format: int64
         organizacaoNome:
           type: string
+        margem:
+          type: number
+          format: double
 
     EnderecoRequestDTO:
       type: object
-      required: [rua, numero, cidade, estado, cep]
+      required: [rua, numero, cidade, uf, cep]
       properties:
         rua:
           type: string
@@ -2058,9 +1956,11 @@ components:
           type: string
         cep:
           type: string
+        bairro:
+          type: string
         cidade:
           type: string
-        estado:
+        uf:
           type: string
 
     EnderecoResponseDTO:
@@ -2077,9 +1977,11 @@ components:
           type: string
         cep:
           type: string
+        bairro:
+          type: string
         cidade:
           type: string
-        estado:
+        uf:
           type: string
 
     # --------------------
@@ -2120,9 +2022,6 @@ components:
         id:
           type: integer
           format: int64
-        clienteId:
-          type: integer
-          format: int64
         clienteNome:
           type: string
         dataVenda:
@@ -2131,14 +2030,19 @@ components:
         dataHora:
           type: string
           format: date-time
+        status:
+          type: string
+        subtotal:
+          type: number
+          format: double
+        frete:
+          type: number
+          format: double
         valorTotal:
           type: number
           format: double
         forma:
           type: string
-        desconto:
-          type: number
-          format: double
         tipo:
           type: string
         valorFinal:
@@ -2152,19 +2056,24 @@ components:
     ItemVendaResponseDTO:
       type: object
       properties:
-        id:
-          type: integer
-          format: int64
-        produtoId:
-          type: integer
-          format: int64
         produtoNome:
           type: string
         quantidade:
           type: integer
-        precoTotal:
+        valorUnitario:
           type: number
           format: double
+        valorTotal:
+          type: number
+          format: double
+
+    VendaPatchRequestDTO:
+      type: object
+      properties:
+        status:
+          type: string
+        tipoPagamento:
+          type: string
 
     # --------------------
     # Organizações DTOs
