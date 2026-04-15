@@ -11,8 +11,8 @@ public class CategoriaResponseDTO {
     @Schema(description = "Nome da categoria", example = "Masculino")
     private String nome;
 
-    @Schema(description = "Status (1=ativo, 0=inativo)", example = "1")
-    private Integer status;
+    @Schema(description = "Quantidade de produtos vinculados", example = "12")
+    private Integer qtdProdVinculados;
 
     public Long getId() {
         return id;
@@ -30,11 +30,11 @@ public class CategoriaResponseDTO {
         this.nome = nome;
     }
 
-    public Integer getStatus() {
-        return status;
+    public Integer getQtdProdVinculados() {
+        return qtdProdVinculados;
     }
 
-    public void setStatus(Integer status) {
-        this.status = status;
+    public void setQtdProdVinculados(Integer qtdProdVinculados) {
+        this.qtdProdVinculados = qtdProdVinculados;
     }
 }
