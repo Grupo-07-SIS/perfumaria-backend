@@ -1,11 +1,17 @@
 package com.perfumaria.dto.auth;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 
 @Schema(description = "Resumo do usuário autenticado")
-public class UsuarioResumoDTO {
+public class UsuarioResumoDTO implements UserDetails {
 
     @Schema(description = "ID do usuário", example = "550e8400-e29b-41d4-a716-446655440000")
     private UUID id;
@@ -18,6 +24,10 @@ public class UsuarioResumoDTO {
 
     @Schema(description = "Tipo/função do usuário", example = "ADMIN")
     private String tipoUsuario;
+
+    @JsonIgnore
+    @Schema(hidden = true)
+    private String senha;
 
     public UUID getId() {
         return id;
@@ -49,5 +59,55 @@ public class UsuarioResumoDTO {
 
     public void setTipoUsuario(String tipoUsuario) {
         this.tipoUsuario = tipoUsuario;
+    }
+
+    public String getSenha() {
+        return senha;
+    }
+
+    public void setSenha(String senha) {
+        this.senha = senha;
+    }
+
+    @JsonIgnore
+    @Override
+    public Collection<? extends GrantedAuthority> getAuthorities() {
+        return List.of(new SimpleGrantedAuthority("ROLE_USER"));
+    }
+
+    @JsonIgnore
+    @Override
+    public String getPassword() {
+        return senha;
+    }
+
+    @JsonIgnore
+    @Override
+    public String getUsername() {
+        return email;
+    }
+
+    @JsonIgnore
+    @Override
+    public boolean isAccountNonExpired() {
+        return true;
+    }
+
+    @JsonIgnore
+    @Override
+    public boolean isAccountNonLocked() {
+        return true;
+    }
+
+    @JsonIgnore
+    @Override
+    public boolean isCredentialsNonExpired() {
+        return true;
+    }
+
+    @JsonIgnore
+    @Override
+    public boolean isEnabled() {
+        return true;
     }
 }
