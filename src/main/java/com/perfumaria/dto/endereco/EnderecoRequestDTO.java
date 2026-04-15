@@ -17,11 +17,14 @@ public class EnderecoRequestDTO {
     @Schema(description = "CEP do endereço", example = "01234-567")
     private String cep;
 
+    @Schema(description = "Bairro", example = "Centro")
+    private String bairro;
+
     @Schema(description = "Cidade", example = "São Paulo")
     private String cidade;
 
-    @Schema(description = "Estado (UF)", example = "SP")
-    private String estado;
+    @Schema(description = "UF", example = "SP")
+    private String uf;
 
     public String getRua() {
         return rua;
@@ -55,6 +58,14 @@ public class EnderecoRequestDTO {
         this.cep = cep;
     }
 
+    public String getBairro() {
+        return bairro;
+    }
+
+    public void setBairro(String bairro) {
+        this.bairro = bairro;
+    }
+
     public String getCidade() {
         return cidade;
     }
@@ -63,11 +74,11 @@ public class EnderecoRequestDTO {
         this.cidade = cidade;
     }
 
-    public String getEstado() {
-        return estado;
+    public String getUf() {
+        return uf;
     }
 
-    public void setEstado(String estado) {
-        this.estado = estado;
+    public void setUf(String uf) {
+        this.uf = uf;
     }
 }
