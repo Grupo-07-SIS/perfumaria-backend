@@ -8,6 +8,8 @@ public class Endereco {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idEndereco;
+
+    @Column(name = "logradouro")
     private String rua;
     private String cep;
     private String numero;

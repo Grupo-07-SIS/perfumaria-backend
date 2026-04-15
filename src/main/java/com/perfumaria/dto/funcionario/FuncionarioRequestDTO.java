@@ -17,6 +17,9 @@ public class FuncionarioRequestDTO {
     @Schema(description = "ID do tipo de usuário", example = "1")
     private Long fkTipoUsuario;
 
+    @Schema(description = "ID da organização", example = "1")
+    private Long fkOrganizacao;
+
     public String getNome() {
         return nome;
     }
@@ -47,5 +50,13 @@ public class FuncionarioRequestDTO {
 
     public void setFkTipoUsuario(Long fkTipoUsuario) {
         this.fkTipoUsuario = fkTipoUsuario;
+    }
+
+    public Long getFkOrganizacao() {
+        return fkOrganizacao;
+    }
+
+    public void setFkOrganizacao(Long fkOrganizacao) {
+        this.fkOrganizacao = fkOrganizacao;
     }
 }

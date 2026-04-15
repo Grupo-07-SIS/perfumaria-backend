@@ -5,9 +5,11 @@ import com.perfumaria.dto.funcionario.FuncionarioResponseDTO;
 import com.perfumaria.exception.EmailDuplicadoException;
 import com.perfumaria.exception.RecursoNaoEncontradoException;
 import com.perfumaria.mapper.FuncionarioMapper;
+import com.perfumaria.model.Organizacao;
 import com.perfumaria.model.TipoUsuario;
 import com.perfumaria.model.Usuario;
 import com.perfumaria.repository.FuncionarioRepository;
+import com.perfumaria.repository.OrganizacaoRepository;
 import com.perfumaria.repository.TipoUsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -24,6 +26,9 @@ public class FuncionarioService {
 
     @Autowired
     private TipoUsuarioRepository tipoUsuarioRepository;
+
+    @Autowired
+    private OrganizacaoRepository organizacaoRepository;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -49,9 +54,12 @@ public class FuncionarioService {
         TipoUsuario tipoUsuario = tipoUsuarioRepository.findById(request.getFkTipoUsuario())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Tipo de usuário não encontrado"));
 
+        Organizacao organizacao = organizacaoRepository.findById(request.getFkOrganizacao())
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Organização não encontrada"));
+
         String senhaCriptografada = passwordEncoder.encode(request.getSenha());
 
-        Usuario usuario = FuncionarioMapper.toEntity(request, tipoUsuario, senhaCriptografada);
+        Usuario usuario = FuncionarioMapper.toEntity(request, tipoUsuario, organizacao, senhaCriptografada);
         Usuario salvo = funcionarioRepository.save(usuario);
 
         return FuncionarioMapper.toResponseDTO(salvo);
@@ -69,11 +77,14 @@ public class FuncionarioService {
         TipoUsuario tipoUsuario = tipoUsuarioRepository.findById(request.getFkTipoUsuario())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Tipo de usuário não encontrado"));
 
+        Organizacao organizacao = organizacaoRepository.findById(request.getFkOrganizacao())
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Organização não encontrada"));
+
         String senhaCriptografada = request.getSenha() != null && !request.getSenha().isBlank()
                 ? passwordEncoder.encode(request.getSenha())
                 : null;
 
-        FuncionarioMapper.updateEntity(usuario, request, tipoUsuario, senhaCriptografada);
+        FuncionarioMapper.updateEntity(usuario, request, tipoUsuario, organizacao, senhaCriptografada);
         Usuario salvo = funcionarioRepository.save(usuario);
 
         return FuncionarioMapper.toResponseDTO(salvo);
