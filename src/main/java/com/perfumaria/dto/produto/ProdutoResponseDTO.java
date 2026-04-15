@@ -14,8 +14,11 @@ public class ProdutoResponseDTO {
     @Schema(description = "Marca do produto", example = "Dior")
     private String marca;
 
-    @Schema(description = "Preço unitário", example = "350.00")
-    private Double preco;
+    @Schema(description = "Preço de venda", example = "350.00")
+    private Double precoVenda;
+
+    @Schema(description = "Preço de compra", example = "200.00")
+    private Double precoCompra;
 
     @Schema(description = "Volume em ml", example = "100.0")
     private Double volume;
@@ -41,6 +44,9 @@ public class ProdutoResponseDTO {
     @Schema(description = "Nome da organização", example = "Perfumaria Central")
     private String organizacaoNome;
 
+    @Schema(description = "Margem de lucro (%)", example = "42.86")
+    private Double margem;
+
     public Long getId() {
         return id;
     }
@@ -65,12 +71,20 @@ public class ProdutoResponseDTO {
         this.marca = marca;
     }
 
-    public Double getPreco() {
-        return preco;
+    public Double getPrecoVenda() {
+        return precoVenda;
     }
 
-    public void setPreco(Double preco) {
-        this.preco = preco;
+    public void setPrecoVenda(Double precoVenda) {
+        this.precoVenda = precoVenda;
+    }
+
+    public Double getPrecoCompra() {
+        return precoCompra;
+    }
+
+    public void setPrecoCompra(Double precoCompra) {
+        this.precoCompra = precoCompra;
     }
 
     public Double getVolume() {
@@ -135,5 +149,13 @@ public class ProdutoResponseDTO {
 
     public void setOrganizacaoNome(String organizacaoNome) {
         this.organizacaoNome = organizacaoNome;
+    }
+
+    public Double getMargem() {
+        return margem;
+    }
+
+    public void setMargem(Double margem) {
+        this.margem = margem;
     }
 }
