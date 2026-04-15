@@ -5,36 +5,17 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(description = "Item de uma venda (response)")
 public class ItemVendaResponseDTO {
 
-    @Schema(description = "ID do item", example = "1")
-    private Long id;
-
-    @Schema(description = "ID do produto", example = "1")
-    private Long produtoId;
-
     @Schema(description = "Nome do produto", example = "Sauvage Dior")
     private String produtoNome;
 
     @Schema(description = "Quantidade vendida", example = "2")
     private Integer quantidade;
 
-    @Schema(description = "Preço total do item", example = "700.00")
-    private Double precoTotal;
+    @Schema(description = "Valor unitário do produto", example = "350.00")
+    private Double valorUnitario;
 
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public Long getProdutoId() {
-        return produtoId;
-    }
-
-    public void setProdutoId(Long produtoId) {
-        this.produtoId = produtoId;
-    }
+    @Schema(description = "Valor total do item (unitário x quantidade)", example = "700.00")
+    private Double valorTotal;
 
     public String getProdutoNome() {
         return produtoNome;
@@ -52,11 +33,19 @@ public class ItemVendaResponseDTO {
         this.quantidade = quantidade;
     }
 
-    public Double getPrecoTotal() {
-        return precoTotal;
+    public Double getValorUnitario() {
+        return valorUnitario;
     }
 
-    public void setPrecoTotal(Double precoTotal) {
-        this.precoTotal = precoTotal;
+    public void setValorUnitario(Double valorUnitario) {
+        this.valorUnitario = valorUnitario;
+    }
+
+    public Double getValorTotal() {
+        return valorTotal;
+    }
+
+    public void setValorTotal(Double valorTotal) {
+        this.valorTotal = valorTotal;
     }
 }

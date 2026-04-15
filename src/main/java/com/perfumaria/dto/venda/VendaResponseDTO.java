@@ -10,9 +10,6 @@ public class VendaResponseDTO {
     @Schema(description = "ID da venda", example = "1")
     private Long id;
 
-    @Schema(description = "ID do cliente", example = "1")
-    private Long clienteId;
-
     @Schema(description = "Nome do cliente", example = "Maria Silva")
     private String clienteNome;
 
@@ -22,19 +19,25 @@ public class VendaResponseDTO {
     @Schema(description = "Data e hora da venda", example = "2026-04-08T14:30:00")
     private String dataHora;
 
-    @Schema(description = "Valor total da venda", example = "250.00")
+    @Schema(description = "Status da venda", example = "FINALIZADA")
+    private String status;
+
+    @Schema(description = "Subtotal da venda", example = "700.00")
+    private Double subtotal;
+
+    @Schema(description = "Valor do frete", example = "15.00")
+    private Double frete;
+
+    @Schema(description = "Valor total da venda", example = "715.00")
     private Double valorTotal;
 
     @Schema(description = "Forma de pagamento", example = "PIX")
     private String forma;
 
-    @Schema(description = "Desconto aplicado", example = "10.00")
-    private Double desconto;
-
     @Schema(description = "Tipo de venda", example = "PRESENCIAL")
     private String tipo;
 
-    @Schema(description = "Valor final após desconto", example = "240.00")
+    @Schema(description = "Valor final após desconto", example = "705.00")
     private Double valorFinal;
 
     @Schema(description = "Itens da venda")
@@ -46,14 +49,6 @@ public class VendaResponseDTO {
 
     public void setId(Long id) {
         this.id = id;
-    }
-
-    public Long getClienteId() {
-        return clienteId;
-    }
-
-    public void setClienteId(Long clienteId) {
-        this.clienteId = clienteId;
     }
 
     public String getClienteNome() {
@@ -80,6 +75,30 @@ public class VendaResponseDTO {
         this.dataHora = dataHora;
     }
 
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public Double getSubtotal() {
+        return subtotal;
+    }
+
+    public void setSubtotal(Double subtotal) {
+        this.subtotal = subtotal;
+    }
+
+    public Double getFrete() {
+        return frete;
+    }
+
+    public void setFrete(Double frete) {
+        this.frete = frete;
+    }
+
     public Double getValorTotal() {
         return valorTotal;
     }
@@ -94,14 +113,6 @@ public class VendaResponseDTO {
 
     public void setForma(String forma) {
         this.forma = forma;
-    }
-
-    public Double getDesconto() {
-        return desconto;
-    }
-
-    public void setDesconto(Double desconto) {
-        this.desconto = desconto;
     }
 
     public String getTipo() {

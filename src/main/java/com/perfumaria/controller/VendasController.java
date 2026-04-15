@@ -1,6 +1,8 @@
 package com.perfumaria.controller;
 
 import com.perfumaria.dto.error.ErrorResponseDTO;
+import com.perfumaria.dto.produto.ProdutoResponseDTO;
+import com.perfumaria.dto.venda.VendaPatchRequestDTO;
 import com.perfumaria.dto.venda.VendaRequestDTO;
 import com.perfumaria.dto.venda.VendaResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -23,7 +25,7 @@ import java.util.List;
 public class VendasController {
 
     @GetMapping
-    @Operation(summary = "Listar todas as vendas", description = "Retorna todas as vendas registradas no sistema, incluindo itens, valores e dados do cliente.")
+    @Operation(summary = "Listar todas as vendas", description = "Retorna todas as vendas registradas no sistema com status, valores e dados do cliente. Sem itens e desconto.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Lista de vendas retornada com sucesso", content = @Content(array = @ArraySchema(schema = @Schema(implementation = VendaResponseDTO.class)))),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
@@ -33,7 +35,7 @@ public class VendasController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Buscar venda por ID", description = "Busca os detalhes completos de uma venda especifica pelo seu identificador.")
+    @Operation(summary = "Buscar venda por ID", description = "Busca os detalhes completos de uma venda especifica, incluindo status, subtotal, frete e itens.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Venda encontrada", content = @Content(schema = @Schema(implementation = VendaResponseDTO.class))),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
@@ -44,30 +46,41 @@ public class VendasController {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
-    @GetMapping("/cliente/{clienteId}")
-    @Operation(summary = "Listar vendas de um cliente", description = "Retorna todas as vendas associadas a um cliente especifico.")
+    @GetMapping("/cliente")
+    @Operation(summary = "Listar vendas por nome do cliente", description = "Retorna todas as vendas associadas a um cliente buscando pelo nome.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Vendas do cliente", content = @Content(array = @ArraySchema(schema = @Schema(implementation = VendaResponseDTO.class)))),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
     public ResponseEntity<List<VendaResponseDTO>> listarPorCliente(
-            @PathVariable @Parameter(description = "ID do cliente", example = "1") Long clienteId) {
+            @RequestParam @Parameter(description = "Nome do cliente", example = "Maria") String nomeCliente) {
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+    }
+
+    @GetMapping("/itens-busca")
+    @Operation(summary = "Buscar itens para adicionar na venda", description = "Busca produtos disponiveis para adicionar como itens em uma venda.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Produtos encontrados", content = @Content(array = @ArraySchema(schema = @Schema(implementation = ProdutoResponseDTO.class)))),
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    public ResponseEntity<List<ProdutoResponseDTO>> buscarItensParaVenda(
+            @RequestParam @Parameter(description = "Termo de busca pelo nome do produto", example = "Sauvage") String nome) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @PostMapping
-    @Operation(summary = "Registrar nova venda", description = "Registra uma nova venda com os itens, forma de pagamento, tipo e desconto aplicado.")
+    @Operation(summary = "Registrar nova venda", description = "Registra uma nova venda com os itens, forma de pagamento e tipo. O preco total de cada item e calculado automaticamente (valor unitario x quantidade).")
     @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "Venda registrada com sucesso", content = @Content(schema = @Schema(implementation = VendaResponseDTO.class))),
+            @ApiResponse(responseCode = "201", description = "Venda registrada com sucesso"),
             @ApiResponse(responseCode = "400", description = "Dados invalidos", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
-    public ResponseEntity<VendaResponseDTO> criar(@RequestBody VendaRequestDTO request) {
+    public ResponseEntity<Void> criar(@RequestBody VendaRequestDTO request) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
-    @PutMapping("/{id}")
-    @Operation(summary = "Atualizar venda", description = "Atualiza os dados de uma venda existente.")
+    @PatchMapping("/{id}")
+    @Operation(summary = "Atualizar venda", description = "Atualiza o status e/ou tipo de pagamento de uma venda existente.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Venda atualizada com sucesso", content = @Content(schema = @Schema(implementation = VendaResponseDTO.class))),
             @ApiResponse(responseCode = "400", description = "Dados invalidos", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
@@ -76,7 +89,7 @@ public class VendasController {
     })
     public ResponseEntity<VendaResponseDTO> atualizar(
             @PathVariable @Parameter(description = "ID da venda", example = "1") Long id,
-            @RequestBody VendaRequestDTO request) {
+            @RequestBody VendaPatchRequestDTO request) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
