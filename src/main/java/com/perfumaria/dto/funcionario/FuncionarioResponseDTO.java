@@ -1,13 +1,14 @@
 package com.perfumaria.dto.funcionario;
 
-import com.perfumaria.dto.endereco.EnderecoResponseDTO;
 import io.swagger.v3.oas.annotations.media.Schema;
+
+import java.util.UUID;
 
 @Schema(description = "Funcionário retornado pela API")
 public class FuncionarioResponseDTO {
 
-    @Schema(description = "ID do funcionário", example = "1")
-    private Long id;
+    @Schema(description = "ID do funcionário", example = "550e8400-e29b-41d4-a716-446655440000")
+    private UUID id;
 
     @Schema(description = "Nome do funcionário", example = "Carlos Souza")
     private String nome;
@@ -15,29 +16,17 @@ public class FuncionarioResponseDTO {
     @Schema(description = "Email do funcionário", example = "carlos@perfumaria.com")
     private String email;
 
-    @Schema(description = "Status (1=ativo, 0=inativo)", example = "1")
-    private Integer status;
-
     @Schema(description = "ID do tipo de usuário", example = "1")
     private Long fkTipoUsuario;
 
     @Schema(description = "Nome da função do usuário", example = "Vendedor")
     private String tipoUsuarioNome;
 
-    @Schema(description = "ID da organização", example = "1")
-    private Long fkOrganizacao;
-
-    @Schema(description = "Nome da organização", example = "Perfumaria Central")
-    private String organizacaoNome;
-
-    @Schema(description = "Endereço do funcionário")
-    private EnderecoResponseDTO endereco;
-
-    public Long getId() {
+    public UUID getId() {
         return id;
     }
 
-    public void setId(Long id) {
+    public void setId(UUID id) {
         this.id = id;
     }
 
@@ -57,14 +46,6 @@ public class FuncionarioResponseDTO {
         this.email = email;
     }
 
-    public Integer getStatus() {
-        return status;
-    }
-
-    public void setStatus(Integer status) {
-        this.status = status;
-    }
-
     public Long getFkTipoUsuario() {
         return fkTipoUsuario;
     }
@@ -79,29 +60,5 @@ public class FuncionarioResponseDTO {
 
     public void setTipoUsuarioNome(String tipoUsuarioNome) {
         this.tipoUsuarioNome = tipoUsuarioNome;
-    }
-
-    public Long getFkOrganizacao() {
-        return fkOrganizacao;
-    }
-
-    public void setFkOrganizacao(Long fkOrganizacao) {
-        this.fkOrganizacao = fkOrganizacao;
-    }
-
-    public String getOrganizacaoNome() {
-        return organizacaoNome;
-    }
-
-    public void setOrganizacaoNome(String organizacaoNome) {
-        this.organizacaoNome = organizacaoNome;
-    }
-
-    public EnderecoResponseDTO getEndereco() {
-        return endereco;
-    }
-
-    public void setEndereco(EnderecoResponseDTO endereco) {
-        this.endereco = endereco;
     }
 }

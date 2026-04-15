@@ -16,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/funcionarios")
@@ -40,7 +41,7 @@ public class FuncionariosController {
             @ApiResponse(responseCode = "404", description = "Funcionario nao encontrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
     public ResponseEntity<FuncionarioResponseDTO> buscarPorId(
-            @PathVariable @Parameter(description = "ID do funcionario", example = "1") Long id) {
+            @PathVariable @Parameter(description = "ID do funcionario", example = "550e8400-e29b-41d4-a716-446655440000") UUID id) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
@@ -66,7 +67,7 @@ public class FuncionariosController {
             @ApiResponse(responseCode = "409", description = "Email do funcionario ja cadastrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
     public ResponseEntity<FuncionarioResponseDTO> atualizar(
-            @PathVariable @Parameter(description = "ID do funcionario", example = "1") Long id,
+            @PathVariable @Parameter(description = "ID do funcionario", example = "550e8400-e29b-41d4-a716-446655440000") UUID id,
             @RequestBody FuncionarioRequestDTO request) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
@@ -79,7 +80,7 @@ public class FuncionariosController {
             @ApiResponse(responseCode = "404", description = "Funcionario nao encontrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
     public ResponseEntity<Void> remover(
-            @PathVariable @Parameter(description = "ID do funcionario", example = "1") Long id) {
+            @PathVariable @Parameter(description = "ID do funcionario", example = "550e8400-e29b-41d4-a716-446655440000") UUID id) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 }
