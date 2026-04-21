@@ -3,6 +3,7 @@ package com.perfumaria.dto.cliente;
 import com.perfumaria.dto.endereco.EnderecoResponseDTO;
 import io.swagger.v3.oas.annotations.media.Schema;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Schema(description = "Cliente retornado pela API")
@@ -21,7 +22,7 @@ public class ClienteResponseDTO {
     private String telefone;
 
     @Schema(description = "Data de cadastro", example = "2026-01-15")
-    private String dataCadastro;
+    private LocalDate dataCadastro;
 
     @Schema(description = "Endereços do cliente")
     private List<EnderecoResponseDTO> enderecos;
@@ -58,11 +59,11 @@ public class ClienteResponseDTO {
         this.telefone = telefone;
     }
 
-    public String getDataCadastro() {
+    public LocalDate getDataCadastro() {
         return dataCadastro;
     }
 
-    public void setDataCadastro(String dataCadastro) {
+    public void setDataCadastro(LocalDate dataCadastro) {
         this.dataCadastro = dataCadastro;
     }
 

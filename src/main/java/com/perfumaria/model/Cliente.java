@@ -11,7 +11,6 @@ public class Cliente {
     @Id
     private Long idCliente;
     private String nome;
-    private String genero;
     private LocalDate dataCadastro;
     private String telefone;
     private Integer status;
@@ -30,14 +29,6 @@ public class Cliente {
 
     public void setNome(String nome) {
         this.nome = nome;
-    }
-
-    public String getGenero() {
-        return genero;
-    }
-
-    public void setGenero(String genero) {
-        this.genero = genero;
     }
 
     public LocalDate getDataCadastro() {

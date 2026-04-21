@@ -3,6 +3,8 @@ package com.perfumaria.controller;
 import com.perfumaria.dto.cliente.ClienteRequestDTO;
 import com.perfumaria.dto.cliente.ClienteResponseDTO;
 import com.perfumaria.dto.error.ErrorResponseDTO;
+import com.perfumaria.service.ClienteService;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -11,6 +13,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -22,7 +26,8 @@ import java.util.List;
 @Tag(name = "Clientes")
 public class ClientesController {
 
-        
+        @Autowired
+        private ClienteService clienteService;
 
         @GetMapping
         @Operation(summary = "Listar todos os clientes", description = "Retorna a lista completa de clientes cadastrados no sistema, incluindo endereco vinculado.")
@@ -31,7 +36,7 @@ public class ClientesController {
                         @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
         })
         public ResponseEntity<List<ClienteResponseDTO>> listar() {
-                return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+                return ResponseEntity.ok(clienteService.listar());
         }
 
         @GetMapping("/busca")

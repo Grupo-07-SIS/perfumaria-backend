@@ -1,0 +1,179 @@
+-- =============================================
+-- Schema SQL - Sistema de Perfumaria (H2)
+-- =============================================
+
+CREATE TABLE IF NOT EXISTS TipoUsuario (
+    idTipoUsuario INT          NOT NULL AUTO_INCREMENT,
+    funcao        VARCHAR(45)  NOT NULL,
+    PRIMARY KEY (idTipoUsuario),
+    CONSTRAINT uq_tipousuario_funcao UNIQUE (funcao)
+);
+
+CREATE TABLE IF NOT EXISTS Organizacao (
+    idOrganizacao   INT         NOT NULL AUTO_INCREMENT,
+    nome            VARCHAR(45) NOT NULL,
+    limite          INT         NULL,
+    PRIMARY KEY (idOrganizacao),
+    CONSTRAINT uq_organizacao_nome UNIQUE (nome)
+);
+
+CREATE TABLE IF NOT EXISTS Categoria (
+    idCategoria INT         NOT NULL AUTO_INCREMENT,
+    nome        VARCHAR(45) NOT NULL,
+    PRIMARY KEY (idCategoria),
+    CONSTRAINT uq_categoria_nome UNIQUE (nome)
+);
+
+CREATE TABLE IF NOT EXISTS Cliente (
+    idCliente    INT         NOT NULL AUTO_INCREMENT,
+    nome         VARCHAR(45) NOT NULL,
+    dataCadastro DATE        NOT NULL,
+    telefone     CHAR(11)    NULL,
+    status       TINYINT     NOT NULL DEFAULT 1,
+    PRIMARY KEY (idCliente),
+    CONSTRAINT uq_cliente_telefone UNIQUE (telefone)
+);
+
+CREATE TABLE IF NOT EXISTS Usuario (
+    idUsuario           UUID        NOT NULL DEFAULT RANDOM_UUID(),
+    nome                VARCHAR(45) NOT NULL,
+    email               VARCHAR(45) NOT NULL,
+    senha               VARCHAR(60) NOT NULL,
+    fkTipoUsuario       INT         NOT NULL,
+    status              TINYINT     NOT NULL DEFAULT 1,
+    fkOrganizacao       INT         NOT NULL,
+    PRIMARY KEY (idUsuario),
+    CONSTRAINT uq_usuario_email UNIQUE (email),
+    CONSTRAINT fk_usuario_tipo_usuario
+        FOREIGN KEY (fkTipoUsuario)
+        REFERENCES TipoUsuario (idTipoUsuario),
+    CONSTRAINT fk_usuario_organizacao
+        FOREIGN KEY (fkOrganizacao)
+        REFERENCES Organizacao (idOrganizacao)
+);
+
+CREATE TABLE IF NOT EXISTS CodigoRecuperacao (
+    idCodigoAtivacao INT      NOT NULL AUTO_INCREMENT,
+    codigo           INT      NOT NULL,
+    fkUsuario        UUID     NOT NULL,
+    status           TINYINT  NOT NULL DEFAULT 1,
+    PRIMARY KEY (idCodigoAtivacao),
+    CONSTRAINT uq_codigo_recuperacao UNIQUE (codigo),
+    CONSTRAINT fk_codigo_usuario
+        FOREIGN KEY (fkUsuario)
+        REFERENCES Usuario (idUsuario)
+        ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS Fornecedor (
+    idFornecedor  INT         NOT NULL AUTO_INCREMENT,
+    fkOrganizacao INT         NOT NULL,
+    nome          VARCHAR(45) NOT NULL,
+    numero        VARCHAR(45) NULL,
+    email         VARCHAR(45) NULL,
+    PRIMARY KEY (idFornecedor),
+    CONSTRAINT uq_fornecedor_email UNIQUE (email),
+    CONSTRAINT fk_fornecedor_organizacao
+        FOREIGN KEY (fkOrganizacao)
+        REFERENCES Organizacao (idOrganizacao)
+);
+
+CREATE TABLE IF NOT EXISTS Produto (
+    idProduto                 INT         NOT NULL AUTO_INCREMENT,
+    nome                      VARCHAR(45) NOT NULL,
+    marca                     VARCHAR(45) NULL,
+    precoPago                 INT         NULL,
+    precoVenda                DOUBLE      NOT NULL,
+    dataCadastro              DATE        NOT NULL,
+    fkCategoria               INT         NOT NULL,
+    status                    TINYINT     NOT NULL DEFAULT 1,
+    volume                    DOUBLE      NULL,
+    medida                    VARCHAR(45) NULL,
+    Organizacao_idOrganizacao INT         NOT NULL,
+    PRIMARY KEY (idProduto),
+    CONSTRAINT fk_produto_categoria
+        FOREIGN KEY (fkCategoria)
+        REFERENCES Categoria (idCategoria),
+    CONSTRAINT fk_produto_organizacao
+        FOREIGN KEY (Organizacao_idOrganizacao)
+        REFERENCES Organizacao (idOrganizacao)
+);
+
+CREATE TABLE IF NOT EXISTS DecantsPreco (
+    idDecantsPreco    INT            NOT NULL AUTO_INCREMENT,
+    Produto_idProduto INT            NOT NULL,
+    preco2ml          DECIMAL(10,2)  NULL,
+    preco3ml          DECIMAL(10,2)  NULL,
+    preco5ml          DECIMAL(10,2)  NULL,
+    preco10ml         DECIMAL(10,2)  NULL,
+    PRIMARY KEY (idDecantsPreco),
+    CONSTRAINT uq_decants_produto UNIQUE (Produto_idProduto),
+    CONSTRAINT fk_decants_produto
+        FOREIGN KEY (Produto_idProduto)
+        REFERENCES Produto (idProduto)
+        ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS Venda (
+    idVenda    INT         NOT NULL AUTO_INCREMENT,
+    fkCliente  INT         NOT NULL,
+    dataVenda  DATE        NOT NULL,
+    valorTotal DOUBLE      NOT NULL DEFAULT 0,
+    subtotal   DOUBLE      NULL     DEFAULT 0,
+    tipoVenda  VARCHAR(45) NULL,
+    desconto   DOUBLE      NULL     DEFAULT 0,
+    tipo       VARCHAR(45) NULL,
+    dataEnvio  TIMESTAMP   NULL,
+    valorFrete DOUBLE      NULL     DEFAULT 0,
+    status     TINYINT     NOT NULL DEFAULT 1,
+    PRIMARY KEY (idVenda),
+    CONSTRAINT fk_venda_cliente
+        FOREIGN KEY (fkCliente)
+        REFERENCES Cliente (idCliente)
+);
+
+CREATE TABLE IF NOT EXISTS ItensVenda (
+    fkProduto  INT    NOT NULL,
+    fkCliente  INT    NOT NULL,
+    fkVenda    INT    NOT NULL,
+    quantidade INT    NOT NULL DEFAULT 1,
+    precoTotal DOUBLE NOT NULL,
+    PRIMARY KEY (fkProduto, fkVenda),
+    CONSTRAINT fk_itens_produto
+        FOREIGN KEY (fkProduto)
+        REFERENCES Produto (idProduto),
+    CONSTRAINT fk_itens_cliente
+        FOREIGN KEY (fkCliente)
+        REFERENCES Cliente (idCliente),
+    CONSTRAINT fk_itens_venda
+        FOREIGN KEY (fkVenda)
+        REFERENCES Venda (idVenda)
+        ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS Endereco (
+    idEndereco   INT         NOT NULL AUTO_INCREMENT,
+    logradouro   VARCHAR(45) NULL,
+    cep          VARCHAR(45) NULL,
+    numero       VARCHAR(45) NULL,
+    complemento  VARCHAR(45) NULL,
+    bairro       VARCHAR(45) NULL,
+    fkFornecedor INT         NULL,
+    fkCliente    INT         NULL,
+    cidade       VARCHAR(45) NULL,
+    uf           VARCHAR(45) NULL,
+    PRIMARY KEY (idEndereco),
+    CONSTRAINT chk_endereco_uf CHECK (uf IN (
+        'AC','AL','AP','AM','BA','CE','DF','ES','GO','MA',
+        'MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN',
+        'RS','RO','RR','SC','SP','SE','TO'
+    )),
+    CONSTRAINT fk_endereco_fornecedor
+        FOREIGN KEY (fkFornecedor)
+        REFERENCES Fornecedor (idFornecedor)
+        ON DELETE SET NULL,
+    CONSTRAINT fk_endereco_cliente
+        FOREIGN KEY (fkCliente)
+        REFERENCES Cliente (idCliente)
+        ON DELETE SET NULL
+);

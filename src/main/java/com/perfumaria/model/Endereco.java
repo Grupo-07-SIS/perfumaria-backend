@@ -8,20 +8,28 @@ public class Endereco {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idEndereco;
-    private String rua;
-    private String cep;
+    @Column(name = "logradouro")
+    private String logradouro;
+    @Column(name = "numero")
     private String numero;
+    @Column(name = "complemento")
     private String complemento;
+    @Column(name = "cep")
+    private String cep;
+    @Column(name = "bairro")
+    private String bairro;
+    @Column(name = "cidade")
     private String cidade;
-    private String estado;
+    @Column(name = "uf")
+    private String uf;
 
     @ManyToOne
     @JoinColumn(name = "fkFornecedor")
     private Fornecedor fornecedor;
 
     @ManyToOne
-    @JoinColumn(name = "fkUsuario")
-    private Usuario usuario;
+    @JoinColumn(name = "fkCliente")
+    private Cliente cliente;
 
     public Long getIdEndereco() {
         return idEndereco;
@@ -29,14 +37,6 @@ public class Endereco {
 
     public void setIdEndereco(Long idEndereco) {
         this.idEndereco = idEndereco;
-    }
-
-    public String getRua() {
-        return rua;
-    }
-
-    public void setRua(String rua) {
-        this.rua = rua;
     }
 
     public String getCep() {
@@ -71,12 +71,20 @@ public class Endereco {
         this.fornecedor = fornecedor;
     }
 
-    public Usuario getUsuario() {
-        return usuario;
+    public Cliente getCliente() {
+        return cliente;
     }
 
-    public void setUsuario(Usuario usuario) {
-        this.usuario = usuario;
+    public void setCliente(Cliente cliente) {
+        this.cliente = cliente;
+    }
+
+    public String getBairro() {
+        return bairro;
+    }
+
+    public void setBairro(String bairro) {
+        this.bairro = bairro;
     }
 
     public String getCidade() {
@@ -87,11 +95,19 @@ public class Endereco {
         this.cidade = cidade;
     }
 
-    public String getEstado() {
-        return estado;
+    public String getUf() {
+        return uf;
     }
 
-    public void setEstado(String estado) {
-        this.estado = estado;
+    public void setUf(String uf) {
+        this.uf = uf;
+    }
+
+    public String getLogradouro() {
+        return logradouro;
+    }
+
+    public void setLogradouro(String logradouro) {
+        this.logradouro = logradouro;
     }
 }
