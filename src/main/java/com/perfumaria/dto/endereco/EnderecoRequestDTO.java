@@ -2,36 +2,36 @@ package com.perfumaria.dto.endereco;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-@Schema(description = "Dados para cadastro ou atualização de endereço")
+@Schema(description = "Dados para cadastro ou atualizacao de endereco")
 public class EnderecoRequestDTO {
 
-    @Schema(description = "Nome da rua", example = "Rua das Flores")
-    private String rua;
+    @Schema(description = "Logradouro", example = "Rua das Flores")
+    private String logradouro;
 
-    @Schema(description = "Número do endereço", example = "123")
+    @Schema(description = "Numero do endereco", example = "123")
     private String numero;
 
     @Schema(description = "Complemento", example = "Apto 42")
     private String complemento;
 
-    @Schema(description = "CEP do endereço", example = "01234-567")
+    @Schema(description = "CEP do endereco", example = "01234-567")
     private String cep;
 
     @Schema(description = "Bairro", example = "Centro")
     private String bairro;
 
-    @Schema(description = "Cidade", example = "São Paulo")
+    @Schema(description = "Cidade", example = "Sao Paulo")
     private String cidade;
 
     @Schema(description = "UF", example = "SP")
     private String uf;
 
-    public String getRua() {
-        return rua;
+    public String getLogradouro() {
+        return logradouro;
     }
 
-    public void setRua(String rua) {
-        this.rua = rua;
+    public void setLogradouro(String logradouro) {
+        this.logradouro = logradouro;
     }
 
     public String getNumero() {

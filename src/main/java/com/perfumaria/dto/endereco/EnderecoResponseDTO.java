@@ -2,11 +2,32 @@ package com.perfumaria.dto.endereco;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-@Schema(description = "Endereço retornado pela API")
-public class EnderecoResponseDTO extends EnderecoRequestDTO {
+@Schema(description = "Endereco retornado pela API")
+public class EnderecoResponseDTO {
 
-    @Schema(description = "ID do endereço", example = "1")
+    @Schema(description = "ID do endereco", example = "1")
     private Long id;
+
+    @Schema(description = "Logradouro", example = "Rua das Flores")
+    private String logradouro;
+
+    @Schema(description = "Numero", example = "123")
+    private String numero;
+
+    @Schema(description = "Complemento", example = "Apto 42")
+    private String complemento;
+
+    @Schema(description = "CEP", example = "01234-567")
+    private String cep;
+
+    @Schema(description = "Bairro", example = "Centro")
+    private String bairro;
+
+    @Schema(description = "Cidade", example = "Sao Paulo")
+    private String cidade;
+
+    @Schema(description = "UF", example = "SP")
+    private String uf;
 
     public Long getId() {
         return id;
@@ -14,5 +35,61 @@ public class EnderecoResponseDTO extends EnderecoRequestDTO {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public String getLogradouro() {
+        return logradouro;
+    }
+
+    public void setLogradouro(String logradouro) {
+        this.logradouro = logradouro;
+    }
+
+    public String getNumero() {
+        return numero;
+    }
+
+    public void setNumero(String numero) {
+        this.numero = numero;
+    }
+
+    public String getComplemento() {
+        return complemento;
+    }
+
+    public void setComplemento(String complemento) {
+        this.complemento = complemento;
+    }
+
+    public String getCep() {
+        return cep;
+    }
+
+    public void setCep(String cep) {
+        this.cep = cep;
+    }
+
+    public String getBairro() {
+        return bairro;
+    }
+
+    public void setBairro(String bairro) {
+        this.bairro = bairro;
+    }
+
+    public String getCidade() {
+        return cidade;
+    }
+
+    public void setCidade(String cidade) {
+        this.cidade = cidade;
+    }
+
+    public String getUf() {
+        return uf;
+    }
+
+    public void setUf(String uf) {
+        this.uf = uf;
     }
 }

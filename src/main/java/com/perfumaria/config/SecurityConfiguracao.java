@@ -83,7 +83,9 @@ public class SecurityConfiguracao {
             "/auth/**",
             "/h2-console/**",
             "/h2-console/*/**",
-            "/error/**"
+            "/error/**",
+            //temporario
+            "/clientes/**"
     };
 
     /**

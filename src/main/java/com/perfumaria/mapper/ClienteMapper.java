@@ -1,0 +1,29 @@
+package com.perfumaria.mapper;
+
+import com.perfumaria.dto.cliente.ClienteRequestDTO;
+import com.perfumaria.dto.cliente.ClienteResponseDTO;
+import com.perfumaria.model.Cliente;
+
+public class ClienteMapper {
+
+    public static Cliente toEntity(ClienteRequestDTO dto) {
+        if (dto == null) return null;
+        Cliente cliente = new Cliente();
+        cliente.setNome(dto.getNome());
+        cliente.setTelefone(dto.getTelefone());
+        cliente.setEndereco(EnderecoMapper.toEntity(dto.getEndereco()));
+        return cliente;
+    }
+
+    public static ClienteResponseDTO toResponse(Cliente cliente) {
+        if (cliente == null) return null;
+        ClienteResponseDTO dto = new ClienteResponseDTO();
+        dto.setId(cliente.getIdCliente());
+        dto.setNome(cliente.getNome());
+        dto.setDataCadastro(cliente.getDataCadastro());
+        dto.setTelefone(cliente.getTelefone());
+        dto.setStatus(cliente.getStatus());
+        dto.setEndereco(EnderecoMapper.toResponse(cliente.getEndereco()));
+        return dto;
+    }
+}
