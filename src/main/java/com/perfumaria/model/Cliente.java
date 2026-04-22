@@ -1,7 +1,13 @@
 package com.perfumaria.model;
 
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToOne;
 
 import java.time.LocalDate;
 
@@ -9,11 +15,16 @@ import java.time.LocalDate;
 public class Cliente {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "idCliente")
     private Long idCliente;
     private String nome;
     private LocalDate dataCadastro;
     private String telefone;
     private Integer status;
+
+    @OneToOne(mappedBy = "cliente", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private Endereco endereco;
 
     public Long getIdCliente() {
         return idCliente;
@@ -53,5 +64,19 @@ public class Cliente {
 
     public void setStatus(Integer status) {
         this.status = status;
+    }
+
+    public Endereco getEndereco() {
+        return endereco;
+    }
+
+    public void setEndereco(Endereco endereco) {
+        if (this.endereco != null && this.endereco != endereco) {
+            this.endereco.setCliente(null);
+        }
+        this.endereco = endereco;
+        if (endereco != null && endereco.getCliente() != this) {
+            endereco.setCliente(this);
+        }
     }
 }

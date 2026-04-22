@@ -4,7 +4,6 @@ import com.perfumaria.dto.endereco.EnderecoResponseDTO;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDate;
-import java.util.List;
 
 @Schema(description = "Cliente retornado pela API")
 public class ClienteResponseDTO {
@@ -24,8 +23,11 @@ public class ClienteResponseDTO {
     @Schema(description = "Data de cadastro", example = "2026-01-15")
     private LocalDate dataCadastro;
 
-    @Schema(description = "Endereços do cliente")
-    private List<EnderecoResponseDTO> enderecos;
+    @Schema(description = "Status do cliente", example = "1")
+    private Integer status;
+
+    @Schema(description = "Endereco do cliente")
+    private EnderecoResponseDTO endereco;
 
     public Long getId() {
         return id;
@@ -67,11 +69,19 @@ public class ClienteResponseDTO {
         this.dataCadastro = dataCadastro;
     }
 
-    public List<EnderecoResponseDTO> getEnderecos() {
-        return enderecos;
+    public Integer getStatus() {
+        return status;
     }
 
-    public void setEnderecos(List<EnderecoResponseDTO> enderecos) {
-        this.enderecos = enderecos;
+    public void setStatus(Integer status) {
+        this.status = status;
+    }
+
+    public EnderecoResponseDTO getEndereco() {
+        return endereco;
+    }
+
+    public void setEndereco(EnderecoResponseDTO endereco) {
+        this.endereco = endereco;
     }
 }

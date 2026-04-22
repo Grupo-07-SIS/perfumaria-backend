@@ -47,7 +47,7 @@ public class ClientesController {
         })
         public ResponseEntity<List<ClienteResponseDTO>> buscarPorNome(
                         @RequestParam @Parameter(description = "Nome do cliente para busca parcial", example = "Maria") String nome) {
-                return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+                return ResponseEntity.ok(clienteService.buscarPorNome(nome));
         }
 
         @PostMapping
@@ -59,7 +59,7 @@ public class ClientesController {
                         @ApiResponse(responseCode = "409", description = "Telefone do cliente ja cadastrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
         })
         public ResponseEntity<ClienteResponseDTO> criar(@RequestBody ClienteRequestDTO request) {
-                return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+                return ResponseEntity.status(HttpStatus.CREATED).body(clienteService.criar(request));
         }
 
         @PutMapping("/{id}")
@@ -74,7 +74,7 @@ public class ClientesController {
         public ResponseEntity<ClienteResponseDTO> atualizar(
                         @PathVariable @Parameter(description = "ID do cliente", example = "1") Long id,
                         @RequestBody ClienteRequestDTO request) {
-                return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+                return ResponseEntity.ok(clienteService.atualizar(id, request));
         }
 
         @DeleteMapping("/{id}")
@@ -86,6 +86,7 @@ public class ClientesController {
         })
         public ResponseEntity<Void> remover(
                         @PathVariable @Parameter(description = "ID do cliente", example = "1") Long id) {
-                return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+                clienteService.remover(id);
+                return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
         }
 }

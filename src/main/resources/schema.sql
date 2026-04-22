@@ -152,22 +152,24 @@ CREATE TABLE IF NOT EXISTS ItensVenda (
 );
 
 CREATE TABLE IF NOT EXISTS Endereco (
-    idEndereco   INT         NOT NULL AUTO_INCREMENT,
-    logradouro   VARCHAR(45) NULL,
-    cep          VARCHAR(45) NULL,
-    numero       VARCHAR(45) NULL,
-    complemento  VARCHAR(45) NULL,
-    bairro       VARCHAR(45) NULL,
-    fkFornecedor INT         NULL,
-    fkCliente    INT         NULL,
-    cidade       VARCHAR(45) NULL,
-    uf           VARCHAR(45) NULL,
+    idEndereco           INT         NOT NULL AUTO_INCREMENT,
+    logradouro          VARCHAR(45) NULL,
+    cep                 VARCHAR(45) NULL,
+    numero              VARCHAR(45) NULL,
+    complemento         VARCHAR(45) NULL,
+    bairro              VARCHAR(45) NULL,
+    fkFornecedor        INT         NULL,
+    fkCliente           INT         NULL,
+    cidade              VARCHAR(45) NULL,
+    uf                  VARCHAR(45) NULL,
     PRIMARY KEY (idEndereco),
     CONSTRAINT chk_endereco_uf CHECK (uf IN (
         'AC','AL','AP','AM','BA','CE','DF','ES','GO','MA',
         'MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN',
         'RS','RO','RR','SC','SP','SE','TO'
     )),
+    CONSTRAINT uq_endereco_fornecedor UNIQUE (fkFornecedor),
+    CONSTRAINT uq_endereco_cliente UNIQUE (fkCliente),
     CONSTRAINT fk_endereco_fornecedor
         FOREIGN KEY (fkFornecedor)
         REFERENCES Fornecedor (idFornecedor)

@@ -1527,7 +1527,7 @@ components:
       properties:
         idEndereco:
           type: integer
-        rua:
+        logradouro:
           type: string
           maxLength: 45
         cep:
@@ -1542,13 +1542,13 @@ components:
         fkFornecedor:
           type: integer
           nullable: true
-        fkUsuario:
+        fkCliente:
           type: integer
           nullable: true
         cidade:
           type: string
           maxLength: 45
-        estado:
+        uf:
           type: string
           maxLength: 45
 
@@ -1714,9 +1714,6 @@ components:
         nome:
           type: string
           maxLength: 45
-        genero:
-          type: string
-          maxLength: 45
         dataCadastro:
           type: string
           format: date
@@ -1794,10 +1791,10 @@ components:
         dataCadastro:
           type: string
           format: date
-        enderecos:
-          type: array
-          items:
-            $ref: '#/components/schemas/EnderecoResponseDTO'
+        status:
+          type: integer
+        endereco:
+          $ref: '#/components/schemas/EnderecoResponseDTO'
 
     FuncionarioRequestDTO:
       type: object
@@ -1946,9 +1943,9 @@ components:
 
     EnderecoRequestDTO:
       type: object
-      required: [rua, numero, cidade, uf, cep]
+      required: [logradouro, numero, cidade, uf, cep]
       properties:
-        rua:
+        logradouro:
           type: string
         numero:
           type: string
@@ -1969,7 +1966,7 @@ components:
         id:
           type: integer
           format: int64
-        rua:
+        logradouro:
           type: string
         numero:
           type: string

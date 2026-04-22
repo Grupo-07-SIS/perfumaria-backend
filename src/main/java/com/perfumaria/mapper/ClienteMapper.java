@@ -1,35 +1,29 @@
 package com.perfumaria.mapper;
 
+import com.perfumaria.dto.cliente.ClienteRequestDTO;
 import com.perfumaria.dto.cliente.ClienteResponseDTO;
-import com.perfumaria.dto.endereco.EnderecoResponseDTO;
 import com.perfumaria.model.Cliente;
-import com.perfumaria.model.Endereco;
-
-import java.util.List;
 
 public class ClienteMapper {
 
-    public static ClienteResponseDTO toClienteResponseDTO(Cliente cliente, List<Endereco> enderecos, Integer totalPedidos) {
+    public static Cliente toEntity(ClienteRequestDTO dto) {
+        if (dto == null) return null;
+        Cliente cliente = new Cliente();
+        cliente.setNome(dto.getNome());
+        cliente.setTelefone(dto.getTelefone());
+        cliente.setEndereco(EnderecoMapper.toEntity(dto.getEndereco()));
+        return cliente;
+    }
+
+    public static ClienteResponseDTO toResponse(Cliente cliente) {
+        if (cliente == null) return null;
         ClienteResponseDTO dto = new ClienteResponseDTO();
         dto.setId(cliente.getIdCliente());
         dto.setNome(cliente.getNome());
-        dto.setTelefone(cliente.getTelefone());
         dto.setDataCadastro(cliente.getDataCadastro());
-
-        List<EnderecoResponseDTO> enderecoDTOs = enderecos.stream()
-                .map(endereco -> EnderecoMapper.toEnderecoResponseDTO(endereco))
-                .toList();
-        dto.setEnderecos(enderecoDTOs);
-        dto.setTotalPedidos(totalPedidos);
+        dto.setTelefone(cliente.getTelefone());
+        dto.setStatus(cliente.getStatus());
+        dto.setEndereco(EnderecoMapper.toResponse(cliente.getEndereco()));
         return dto;
-    }
-
-    public static Cliente toCliente(ClienteResponseDTO dto) {
-        Cliente cliente = new Cliente();
-        cliente.setIdCliente(dto.getId());
-        cliente.setNome(dto.getNome());
-        cliente.setTelefone(dto.getTelefone());
-        cliente.setDataCadastro(dto.getDataCadastro());
-        return cliente;
     }
 }

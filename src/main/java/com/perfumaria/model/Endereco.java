@@ -1,42 +1,43 @@
 package com.perfumaria.model;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToOne;
 
 @Entity
 public class Endereco {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long idEndereco;
-    @Column(name = "logradouro")
-    private String logradouro;
-    @Column(name = "numero")
-    private String numero;
-    @Column(name = "complemento")
-    private String complemento;
-    @Column(name = "cep")
+    @Column(name = "idEndereco")
+    private Long id;
     private String cep;
-    @Column(name = "bairro")
+    private String logradouro;
+    private String numero;
+    private String complemento;
     private String bairro;
-    @Column(name = "cidade")
     private String cidade;
-    @Column(name = "uf")
     private String uf;
 
-    @ManyToOne
-    @JoinColumn(name = "fkFornecedor")
-    private Fornecedor fornecedor;
-
-    @ManyToOne
-    @JoinColumn(name = "fkCliente")
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "fkCliente", unique = true)
     private Cliente cliente;
 
-    public Long getIdEndereco() {
-        return idEndereco;
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "fkFornecedor", unique = true)
+    private Fornecedor fornecedor;
+
+    public Long getId() {
+        return id;
     }
 
-    public void setIdEndereco(Long idEndereco) {
-        this.idEndereco = idEndereco;
+    public void setId(Long id) {
+        this.id = id;
     }
 
     public String getCep() {
@@ -45,6 +46,14 @@ public class Endereco {
 
     public void setCep(String cep) {
         this.cep = cep;
+    }
+
+    public String getLogradouro() {
+        return logradouro;
+    }
+
+    public void setLogradouro(String logradouro) {
+        this.logradouro = logradouro;
     }
 
     public String getNumero() {
@@ -61,22 +70,6 @@ public class Endereco {
 
     public void setComplemento(String complemento) {
         this.complemento = complemento;
-    }
-
-    public Fornecedor getFornecedor() {
-        return fornecedor;
-    }
-
-    public void setFornecedor(Fornecedor fornecedor) {
-        this.fornecedor = fornecedor;
-    }
-
-    public Cliente getCliente() {
-        return cliente;
-    }
-
-    public void setCliente(Cliente cliente) {
-        this.cliente = cliente;
     }
 
     public String getBairro() {
@@ -103,11 +96,19 @@ public class Endereco {
         this.uf = uf;
     }
 
-    public String getLogradouro() {
-        return logradouro;
+    public Cliente getCliente() {
+        return cliente;
     }
 
-    public void setLogradouro(String logradouro) {
-        this.logradouro = logradouro;
+    public void setCliente(Cliente cliente) {
+        this.cliente = cliente;
+    }
+
+    public Fornecedor getFornecedor() {
+        return fornecedor;
+    }
+
+    public void setFornecedor(Fornecedor fornecedor) {
+        this.fornecedor = fornecedor;
     }
 }

@@ -2,16 +2,16 @@ package com.perfumaria.dto.endereco;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-@Schema(description = "Endereço retornado pela API")
+@Schema(description = "Endereco retornado pela API")
 public class EnderecoResponseDTO {
 
-    @Schema(description = "ID do endereço", example = "1")
+    @Schema(description = "ID do endereco", example = "1")
     private Long id;
 
     @Schema(description = "Logradouro", example = "Rua das Flores")
     private String logradouro;
 
-    @Schema(description = "Número", example = "123")
+    @Schema(description = "Numero", example = "123")
     private String numero;
 
     @Schema(description = "Complemento", example = "Apto 42")
@@ -23,7 +23,7 @@ public class EnderecoResponseDTO {
     @Schema(description = "Bairro", example = "Centro")
     private String bairro;
 
-    @Schema(description = "Cidade", example = "São Paulo")
+    @Schema(description = "Cidade", example = "Sao Paulo")
     private String cidade;
 
     @Schema(description = "UF", example = "SP")
@@ -35,6 +35,14 @@ public class EnderecoResponseDTO {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public String getLogradouro() {
+        return logradouro;
+    }
+
+    public void setLogradouro(String logradouro) {
+        this.logradouro = logradouro;
     }
 
     public String getNumero() {
@@ -83,13 +91,5 @@ public class EnderecoResponseDTO {
 
     public void setUf(String uf) {
         this.uf = uf;
-    }
-
-    public String getLogradouro() {
-        return logradouro;
-    }
-
-    public void setLogradouro(String logradouro) {
-        this.logradouro = logradouro;
     }
 }
