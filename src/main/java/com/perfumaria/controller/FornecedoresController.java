@@ -3,6 +3,7 @@ package com.perfumaria.controller;
 import com.perfumaria.dto.error.ErrorResponseDTO;
 import com.perfumaria.dto.fornecedor.FornecedorRequestDTO;
 import com.perfumaria.dto.fornecedor.FornecedorResponseDTO;
+import com.perfumaria.service.FornecedorService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -11,6 +12,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -22,6 +24,9 @@ import java.util.List;
 @Tag(name = "Fornecedores")
 public class FornecedoresController {
 
+    @Autowired
+    private FornecedorService fornecedorService;
+
     @GetMapping
     @Operation(summary = "Listar todos os fornecedores", description = "Retorna a lista de todos os fornecedores cadastrados, com dados de organizacao e endereco.")
     @ApiResponses({
@@ -29,7 +34,7 @@ public class FornecedoresController {
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
     public ResponseEntity<List<FornecedorResponseDTO>> listar() {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        return ResponseEntity.ok(fornecedorService.listar());
     }
 
     @GetMapping("/{id}")
@@ -41,7 +46,7 @@ public class FornecedoresController {
     })
     public ResponseEntity<FornecedorResponseDTO> buscarPorId(
             @PathVariable @Parameter(description = "ID do fornecedor", example = "1") Long id) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        return ResponseEntity.ok(fornecedorService.buscarPorId(id));
     }
 
     @PostMapping
@@ -53,7 +58,8 @@ public class FornecedoresController {
             @ApiResponse(responseCode = "409", description = "Email do fornecedor ja cadastrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
     public ResponseEntity<FornecedorResponseDTO> criar(@RequestBody FornecedorRequestDTO request) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        FornecedorResponseDTO criado = fornecedorService.criar(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(criado);
     }
 
     @PutMapping("/{id}")
@@ -68,7 +74,7 @@ public class FornecedoresController {
     public ResponseEntity<FornecedorResponseDTO> atualizar(
             @PathVariable @Parameter(description = "ID do fornecedor", example = "1") Long id,
             @RequestBody FornecedorRequestDTO request) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        return ResponseEntity.ok(fornecedorService.atualizar(id, request));
     }
 
     @DeleteMapping("/{id}")
@@ -80,6 +86,7 @@ public class FornecedoresController {
     })
     public ResponseEntity<Void> remover(
             @PathVariable @Parameter(description = "ID do fornecedor", example = "1") Long id) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        fornecedorService.remover(id);
+        return ResponseEntity.noContent().build();
     }
 }
