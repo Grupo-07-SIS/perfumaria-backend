@@ -1,0 +1,30 @@
+### Login - Admin
+POST http://localhost:8080/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@perfumaria.com",
+  "senha": "admin123"
+}
+
+### Logout
+POST http://localhost:8080/auth/logout
+Content-Type: application/json
+
+### Login - Credenciais inválidas (deve retornar 401)
+POST http://localhost:8080/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@perfumaria.com",
+  "senha": "senhaErrada"
+}
+
+### Login - Usuário inexistente (deve retornar 401)
+POST http://localhost:8080/auth/login
+Content-Type: application/json
+
+{
+  "email": "naoexiste@perfumaria.com",
+  "senha": "admin123"
+}
