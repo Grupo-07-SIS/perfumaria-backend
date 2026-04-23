@@ -17,6 +17,7 @@ public class Fornecedor {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idFornecedor;
     private String nome;
+    private String numero;
     private String email;
 
     @ManyToOne
@@ -40,6 +41,14 @@ public class Fornecedor {
 
     public void setNome(String nome) {
         this.nome = nome;
+    }
+
+    public String getNumero() {
+        return numero;
+    }
+
+    public void setNumero(String numero) {
+        this.numero = numero;
     }
 
     public String getEmail() {

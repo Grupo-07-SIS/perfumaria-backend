@@ -12,6 +12,9 @@ public class FornecedorResponseDTO {
     @Schema(description = "Nome do fornecedor", example = "Natura Cosméticos")
     private String nome;
 
+    @Schema(description = "Telefone do fornecedor", example = "11987654321")
+    private String numero;
+
     @Schema(description = "Email do fornecedor", example = "contato@natura.com")
     private String email;
 
@@ -38,6 +41,14 @@ public class FornecedorResponseDTO {
 
     public void setNome(String nome) {
         this.nome = nome;
+    }
+
+    public String getNumero() {
+        return numero;
+    }
+
+    public void setNumero(String numero) {
+        this.numero = numero;
     }
 
     public String getEmail() {
