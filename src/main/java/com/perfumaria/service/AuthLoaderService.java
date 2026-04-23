@@ -2,7 +2,7 @@ package com.perfumaria.service;
 
 import com.perfumaria.mapper.AuthMapper;
 import com.perfumaria.model.Usuario;
-import com.perfumaria.repository.AuthRepository;
+import com.perfumaria.repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -15,7 +15,7 @@ import java.util.Optional;
 public class AuthLoaderService implements UserDetailsService {
 
     @Autowired
-    private AuthRepository authRepository;
+    private UsuarioRepository authRepository;
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
