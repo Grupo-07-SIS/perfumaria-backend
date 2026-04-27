@@ -11,8 +11,8 @@ public class OrganizacaoResponseDTO {
     @Schema(description = "Nome da organização", example = "Perfumaria Central")
     private String nome;
 
-    @Schema(description = "Parâmetro ideal de estoque", example = "50")
-    private Integer parametroIdeal;
+    @Schema(description = "Limite de estoque", example = "50")
+    private Integer limite;
 
     public Long getIdOrganizacao() {
         return idOrganizacao;
@@ -30,11 +30,11 @@ public class OrganizacaoResponseDTO {
         this.nome = nome;
     }
 
-    public Integer getParametroIdeal() {
-        return parametroIdeal;
+    public Integer getLimite() {
+        return limite;
     }
 
-    public void setParametroIdeal(Integer parametroIdeal) {
-        this.parametroIdeal = parametroIdeal;
+    public void setLimite(Integer limite) {
+        this.limite = limite;
     }
 }

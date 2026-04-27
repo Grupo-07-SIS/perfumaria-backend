@@ -15,7 +15,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -33,6 +32,9 @@ public class AuthController {
     @Value("${jwt.validity}")
     private long jwtValidity;
 
+    @Value("${cookie.secure:false}")
+    private boolean cookieSecure;
+
     @PostMapping("/login")
     @Operation(summary = "Login do usuario", description = "Autentica o usuario com email e senha e retorna um token JWT para uso nas demais requisicoes.")
     @ApiResponses({
@@ -45,7 +47,7 @@ public class AuthController {
 
         Cookie cookie = new Cookie("authToken", authResponse.getAccessToken());
         cookie.setHttpOnly(true);
-        cookie.setSecure(true);
+        cookie.setSecure(cookieSecure);
         cookie.setPath("/");
         cookie.setMaxAge((int) jwtValidity);
         response.addCookie(cookie);

@@ -9,7 +9,7 @@ public class Organizacao {
     @Id
     private Long idOrganizacao;
     private String nome;
-    private Integer parametroIdeal;
+    private Integer limite;
 
     public Long getIdOrganizacao() {
         return idOrganizacao;
@@ -27,11 +27,11 @@ public class Organizacao {
         this.nome = nome;
     }
 
-    public Integer getParametroIdeal() {
-        return parametroIdeal;
+    public Integer getLimite() {
+        return limite;
     }
 
-    public void setParametroIdeal(Integer parametroIdeal) {
-        this.parametroIdeal = parametroIdeal;
+    public void setLimite(Integer limite) {
+        this.limite = limite;
     }
 }

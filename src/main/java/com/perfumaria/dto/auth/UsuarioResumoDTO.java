@@ -72,7 +72,7 @@ public class UsuarioResumoDTO implements UserDetails {
     @JsonIgnore
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of(new SimpleGrantedAuthority("ROLE_USER"));
+        return List.of(new SimpleGrantedAuthority("ROLE_" + tipoUsuario.toUpperCase()));
     }
 
     @JsonIgnore

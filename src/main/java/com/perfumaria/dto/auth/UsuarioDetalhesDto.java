@@ -13,16 +13,18 @@ public class UsuarioDetalhesDto implements UserDetails {
     private final String nome;
     private final String email;
     private final String senha;
+    private final String funcao;
 
     public UsuarioDetalhesDto(Usuario usuario) {
         this.nome = usuario.getNome();
         this.email = usuario.getEmail();
         this.senha = usuario.getSenha();
+        this.funcao = usuario.getTipoUsuario().getFuncao(); // ex: "ADMIN", "FUNCIONARIO"
     }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of(new SimpleGrantedAuthority("ROLE_USER"));
+        return List.of(new SimpleGrantedAuthority("ROLE_" + funcao.toUpperCase()));
     }
 
     @Override

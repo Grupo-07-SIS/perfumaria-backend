@@ -4,8 +4,7 @@
 
 -- Tipos de usuario
 INSERT INTO TipoUsuario (funcao) VALUES ('Admin');
-INSERT INTO TipoUsuario (funcao) VALUES ('Vendedor');
-INSERT INTO TipoUsuario (funcao) VALUES ('Gerente');
+INSERT INTO TipoUsuario (funcao) VALUES ('Funcionario');
 
 -- Organizacoes
 INSERT INTO Organizacao (nome, limite) VALUES ('Perfumaria Central', 100);

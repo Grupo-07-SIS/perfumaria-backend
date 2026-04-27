@@ -21,9 +21,12 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 @RestController
 @RequestMapping("/clientes")
 @Tag(name = "Clientes")
+@PreAuthorize("hasRole('ADMIN')")
 public class ClientesController {
 
         @Autowired
