@@ -1,6 +1,6 @@
 package com.perfumaria.config;
 
-import com.perfumaria.service.AutenticacaoService;
+import com.perfumaria.service.AuthLoaderService;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.MalformedJwtException;
 import io.jsonwebtoken.UnsupportedJwtException;
@@ -51,11 +51,11 @@ public class AutenticacaoFilter extends OncePerRequestFilter {
     private static final Logger LOGGER = LoggerFactory.getLogger(AutenticacaoFilter.class);
     private static final String COOKIE_NOME = "authToken";
 
-    private final AutenticacaoService autenticacaoService;
+    private final AuthLoaderService authLoaderService;
     private final GerenciadorTokenJwt jwtTokenManager;
 
-    public AutenticacaoFilter(AutenticacaoService autenticacaoService, GerenciadorTokenJwt jwtTokenManager) {
-        this.autenticacaoService = autenticacaoService;
+    public AutenticacaoFilter(AuthLoaderService authLoaderService, GerenciadorTokenJwt jwtTokenManager) {
+        this.authLoaderService = authLoaderService;
         this.jwtTokenManager = jwtTokenManager;
     }
 
@@ -133,7 +133,7 @@ public class AutenticacaoFilter extends OncePerRequestFilter {
      * {@link SecurityContextHolder} da thread atual.
      */
     private void registrarAutenticacaoNoContexto(HttpServletRequest request, String username, String jwtToken) {
-        UserDetails userDetails = autenticacaoService.loadUserByUsername(username);
+        UserDetails userDetails = authLoaderService.loadUserByUsername(username);
 
         if (jwtTokenManager.validateToken(jwtToken, userDetails)) {
             UsernamePasswordAuthenticationToken autenticacao = new UsernamePasswordAuthenticationToken(

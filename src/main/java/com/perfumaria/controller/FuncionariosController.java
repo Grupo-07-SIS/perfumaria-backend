@@ -3,6 +3,7 @@ package com.perfumaria.controller;
 import com.perfumaria.dto.error.ErrorResponseDTO;
 import com.perfumaria.dto.funcionario.FuncionarioRequestDTO;
 import com.perfumaria.dto.funcionario.FuncionarioResponseDTO;
+import com.perfumaria.service.FuncionarioService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -11,6 +12,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -23,6 +25,9 @@ import java.util.UUID;
 @Tag(name = "Funcionários")
 public class FuncionariosController {
 
+    @Autowired
+    private FuncionarioService funcionarioService;
+
     @GetMapping
     @Operation(summary = "Listar todos os funcionarios", description = "Retorna a lista de todos os funcionarios cadastrados, com dados de tipo de usuario, organizacao e endereco.")
     @ApiResponses({
@@ -30,7 +35,7 @@ public class FuncionariosController {
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
     public ResponseEntity<List<FuncionarioResponseDTO>> listar() {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        return ResponseEntity.ok(funcionarioService.listar());
     }
 
     @GetMapping("/{id}")
@@ -42,7 +47,7 @@ public class FuncionariosController {
     })
     public ResponseEntity<FuncionarioResponseDTO> buscarPorId(
             @PathVariable @Parameter(description = "ID do funcionario", example = "550e8400-e29b-41d4-a716-446655440000") UUID id) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        return ResponseEntity.ok(funcionarioService.buscarPorId(id));
     }
 
     @PostMapping
@@ -54,7 +59,7 @@ public class FuncionariosController {
             @ApiResponse(responseCode = "409", description = "Email do funcionario ja cadastrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
     public ResponseEntity<FuncionarioResponseDTO> criar(@RequestBody FuncionarioRequestDTO request) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        return ResponseEntity.status(HttpStatus.CREATED).body(funcionarioService.criar(request));
     }
 
     @PutMapping("/{id}")
@@ -69,7 +74,7 @@ public class FuncionariosController {
     public ResponseEntity<FuncionarioResponseDTO> atualizar(
             @PathVariable @Parameter(description = "ID do funcionario", example = "550e8400-e29b-41d4-a716-446655440000") UUID id,
             @RequestBody FuncionarioRequestDTO request) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        return ResponseEntity.ok(funcionarioService.atualizar(id, request));
     }
 
     @DeleteMapping("/{id}")
@@ -81,6 +86,7 @@ public class FuncionariosController {
     })
     public ResponseEntity<Void> remover(
             @PathVariable @Parameter(description = "ID do funcionario", example = "550e8400-e29b-41d4-a716-446655440000") UUID id) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        funcionarioService.remover(id);
+        return ResponseEntity.noContent().build();
     }
 }
