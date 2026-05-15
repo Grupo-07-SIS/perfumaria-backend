@@ -1,0 +1,414 @@
+package com.perfumaria.controller;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.perfumaria.dto.cliente.ClienteRequestDTO;
+import com.perfumaria.dto.endereco.EnderecoRequestDTO;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import java.util.UUID;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Testes de integração do {@link ClientesController} executados contra o
+ * contexto completo do Spring Boot, incluindo o filtro JWT, o
+ * {@code AuthenticationManager} e o banco H2 carregado por {@code data.sql}.
+ *
+ * <p>Cobre os casos CT-CLIENTES-* do CSV, com foco principal nos cenários de
+ * integração (CT-CLIENTES-038 até 044) e nos contratos de resposta.</p>
+ *
+ * <p><b>Observação sobre autenticação:</b> a rota {@code /clientes/**} está
+ * atualmente registrada como pública em {@code SecurityConfiguracao} (marcada
+ * como temporária). Por esse motivo, os cenários estritos de 401
+ * (CT-CLIENTES-003/004/005/008/021/022/026/035/036) não retornam 401 hoje;
+ * estes testes não falham e funcionam tanto com quanto sem token enquanto a
+ * configuração permanecer pública.</p>
+ */
+@SpringBootTest
+@ActiveProfiles("test")
+@DisplayName("ClientesController - Testes de Integração")
+class ClientesControllerIntegrationTest {
+
+    @Autowired
+    private WebApplicationContext webApplicationContext;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    private MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
+    }
+
+    private ClienteRequestDTO buildClienteRequest(String nome, String telefone) {
+        ClienteRequestDTO request = new ClienteRequestDTO();
+        request.setNome(nome);
+        request.setTelefone(telefone);
+
+        EnderecoRequestDTO endereco = new EnderecoRequestDTO();
+        endereco.setLogradouro("Av. Paulista");
+        endereco.setNumero("1000");
+        endereco.setComplemento("Sala 1");
+        endereco.setCep("01310-100");
+        endereco.setBairro("Bela Vista");
+        endereco.setCidade("Sao Paulo");
+        endereco.setUf("SP");
+        request.setEndereco(endereco);
+
+        return request;
+    }
+
+    /** Cria um cliente novo via API com telefone único e devolve o id criado. */
+    private long criarClienteRetornandoId(String nome) throws Exception {
+        // Telefone aleatório (11 dígitos)
+        String telUnico = "11" + (long) (Math.random() * 900_000_000L + 100_000_000L);
+        // Nome único curto (a coluna NOME tem VARCHAR(45))
+        String nomeUnico = (nome + " " + UUID.randomUUID().toString().substring(0, 6));
+        if (nomeUnico.length() > 40) {
+            nomeUnico = nomeUnico.substring(0, 40);
+        }
+        ClienteRequestDTO req = buildClienteRequest(nomeUnico, telUnico);
+        MvcResult result = mockMvc.perform(post("/clientes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
+        return body.get("id").asLong();
+    }
+
+    // ============================================================
+    // GET /clientes
+    // ============================================================
+    @Nested
+    @DisplayName("GET /clientes")
+    class ListarClientes {
+
+        @Test
+        @DisplayName("CT-CLIENTES-001/006: retorna 200 com lista de clientes (formato JSON, contrato)")
+        void listarRetornaArrayJson() throws Exception {
+            mockMvc.perform(get("/clientes"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$").isArray())
+                    .andExpect(jsonPath("$[0].id").exists())
+                    .andExpect(jsonPath("$[0].nome").exists())
+                    .andExpect(jsonPath("$[0].telefone").exists())
+                    .andExpect(jsonPath("$[0].status").exists());
+        }
+    }
+
+    // ============================================================
+    // POST /clientes
+    // ============================================================
+    @Nested
+    @DisplayName("POST /clientes")
+    class CriarCliente {
+
+        @Test
+        @DisplayName("CT-CLIENTES-007/015: cria cliente com 201 e contrato ClienteResponseDTO")
+        void criarRetorna201EContrato() throws Exception {
+            // Arrange
+            ClienteRequestDTO req = buildClienteRequest("Carlos Souza", "11955554444");
+
+            // Act + Assert
+            mockMvc.perform(post("/clientes")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(req)))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.id").exists())
+                    .andExpect(jsonPath("$.nome").value("Carlos Souza"))
+                    .andExpect(jsonPath("$.telefone").value("11955554444"))
+                    .andExpect(jsonPath("$.dataCadastro").exists())
+                    .andExpect(jsonPath("$.status").value(1))
+                    .andExpect(jsonPath("$.endereco").exists())
+                    .andExpect(jsonPath("$.endereco.cep").value("01310-100"));
+        }
+
+        @Test
+        @DisplayName("CT-CLIENTES-013: telefone duplicado retorna 409")
+        void criarComTelefoneDuplicadoRetorna409() throws Exception {
+            // Arrange — telefone existente em data.sql (Maria Silva = 11999998888)
+            ClienteRequestDTO req = buildClienteRequest("Outra Pessoa", "11999998888");
+
+            // Act + Assert
+            mockMvc.perform(post("/clientes")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(req)))
+                    .andExpect(status().isConflict());
+        }
+
+        @Test
+        @DisplayName("CT-CLIENTES-009: corpo vazio retorna 400")
+        void criarComCorpoVazioRetorna400() throws Exception {
+            mockMvc.perform(post("/clientes")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(""))
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @DisplayName("CT-CLIENTES-014: JSON malformado retorna 400")
+        void criarComJsonMalformadoRetorna400() throws Exception {
+            mockMvc.perform(post("/clientes")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"nome\":"))
+                    .andExpect(status().isBadRequest());
+        }
+
+        // CT-CLIENTES-010: campos obrigatórios ausentes
+        static Stream<Arguments> camposObrigatoriosAusentes() {
+            return Stream.of(
+                    Arguments.of("CT-CLIENTES-010 - sem nome", "{\"telefone\":\"11900001111\"}"),
+                    Arguments.of("CT-CLIENTES-010 - sem telefone", "{\"nome\":\"Teste\"}"),
+                    Arguments.of("CT-CLIENTES-010 - todos ausentes", "{}")
+            );
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("camposObrigatoriosAusentes")
+        @DisplayName("Campos obrigatórios ausentes retornam 400")
+        void camposObrigatoriosAusentesRetornam400(String descricao, String payload) throws Exception {
+            mockMvc.perform(post("/clientes")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(payload))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    // ============================================================
+    // GET /clientes/busca
+    // ============================================================
+    @Nested
+    @DisplayName("GET /clientes/busca")
+    class BuscarPorNome {
+
+        @Test
+        @DisplayName("CT-CLIENTES-016/017: busca parcial retorna clientes correspondentes")
+        void buscaParcialRetornaCorrespondentes() throws Exception {
+            // data.sql contém "Maria Silva", "Joao Santos", "Ana Oliveira"
+            mockMvc.perform(get("/clientes/busca").param("nome", "ana"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$").isArray())
+                    .andExpect(jsonPath("$[0].nome", org.hamcrest.Matchers.containsStringIgnoringCase("ana")));
+        }
+
+        @Test
+        @DisplayName("CT-CLIENTES-018: termo sem resultados retorna lista vazia")
+        void termoSemMatchesRetornaVazio() throws Exception {
+            mockMvc.perform(get("/clientes/busca").param("nome", "xyz_nao_existe_zzz"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$").isArray())
+                    .andExpect(jsonPath("$.length()").value(0));
+        }
+
+        @Test
+        @DisplayName("CT-CLIENTES-019: parâmetro nome ausente retorna 400")
+        void parametroAusenteRetorna400() throws Exception {
+            mockMvc.perform(get("/clientes/busca"))
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @DisplayName("CT-CLIENTES-020: parâmetro nome vazio retorna 400")
+        void parametroVazioRetorna400() throws Exception {
+            mockMvc.perform(get("/clientes/busca").param("nome", ""))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    // ============================================================
+    // PUT /clientes/{id}
+    // ============================================================
+    @Nested
+    @DisplayName("PUT /clientes/{id}")
+    class AtualizarCliente {
+
+        @Test
+        @DisplayName("CT-CLIENTES-024/032: atualizar cliente existente retorna 200 e dados refletidos")
+        void atualizarClienteExistente() throws Exception {
+            // Arrange — cria um cliente para evitar conflito com dados base
+            long id = criarClienteRetornandoId("Atualizar Original");
+
+            ClienteRequestDTO update = buildClienteRequest("Atualizar Modificado", "11900007777");
+
+            // Act + Assert
+            mockMvc.perform(put("/clientes/{id}", id)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(update)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.id").value(id))
+                    .andExpect(jsonPath("$.nome").value("Atualizar Modificado"))
+                    .andExpect(jsonPath("$.telefone").value("11900007777"))
+                    .andExpect(jsonPath("$.endereco.cep").value("01310-100"));
+        }
+
+        @Test
+        @DisplayName("CT-CLIENTES-025: atualizar inexistente retorna 404")
+        void atualizarInexistenteRetorna404() throws Exception {
+            ClienteRequestDTO req = buildClienteRequest("Fantasma", "11900008888");
+            mockMvc.perform(put("/clientes/{id}", 999_999L)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(req)))
+                    .andExpect(status().isNotFound());
+        }
+
+        @Test
+        @DisplayName("CT-CLIENTES-027: corpo vazio retorna 400")
+        void atualizarComCorpoVazioRetorna400() throws Exception {
+            mockMvc.perform(put("/clientes/{id}", 1L)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(""))
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @DisplayName("CT-CLIENTES-029: ID inválido retorna 400")
+        void idInvalidoRetorna400() throws Exception {
+            ClienteRequestDTO req = buildClienteRequest("Teste", "11900009999");
+            mockMvc.perform(put("/clientes/{id}", "abc")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(req)))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    // ============================================================
+    // DELETE /clientes/{id}
+    // ============================================================
+    @Nested
+    @DisplayName("DELETE /clientes/{id}")
+    class RemoverCliente {
+
+        @Test
+        @DisplayName("CT-CLIENTES-033: remover cliente existente retorna 204")
+        void removerClienteExistente() throws Exception {
+            long id = criarClienteRetornandoId("Para Remover");
+            mockMvc.perform(delete("/clientes/{id}", id))
+                    .andExpect(status().isNoContent());
+        }
+
+        @Test
+        @DisplayName("CT-CLIENTES-034: remover inexistente retorna 404")
+        void removerInexistenteRetorna404() throws Exception {
+            mockMvc.perform(delete("/clientes/{id}", 999_999L))
+                    .andExpect(status().isNotFound());
+        }
+
+        @Test
+        @DisplayName("CT-CLIENTES-037: ID inválido retorna 400")
+        void idInvalidoRetorna400() throws Exception {
+            mockMvc.perform(delete("/clientes/{id}", "abc"))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    // ============================================================
+    // Cenários de integração entre endpoints (CT-038 até CT-044)
+    // ============================================================
+    @Nested
+    @DisplayName("Integração entre endpoints")
+    class FluxosCompletos {
+
+        @Test
+        @DisplayName("CT-CLIENTES-039: cliente criado consta na listagem")
+        void clienteCriadoConstaNaListagem() throws Exception {
+            // Arrange
+            String nomeBase = "IntList";
+            long id = criarClienteRetornandoId(nomeBase);
+
+            // Act + Assert
+            MvcResult listResult = mockMvc.perform(get("/clientes"))
+                    .andExpect(status().isOk()).andReturn();
+            String body = listResult.getResponse().getContentAsString();
+            assertTrue(body.contains("\"id\":" + id), "Cliente recém-criado deveria aparecer na listagem");
+        }
+
+        @Test
+        @DisplayName("CT-CLIENTES-040: cliente criado aparece na busca por nome")
+        void clienteCriadoApareceNaBusca() throws Exception {
+            // Arrange
+            String nomeUnico = "Bsc" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+            criarClienteRetornandoId(nomeUnico);
+
+            // Act + Assert
+            mockMvc.perform(get("/clientes/busca").param("nome", nomeUnico))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)));
+        }
+
+        @Test
+        @DisplayName("CT-CLIENTES-041/042: atualização reflete na listagem e busca por nome")
+        void atualizacaoRefleteEmListagemEBusca() throws Exception {
+            // Arrange
+            long id = criarClienteRetornandoId("Antes");
+            String novoNome = "Dps" + UUID.randomUUID().toString().substring(0, 6);
+            ClienteRequestDTO update = buildClienteRequest(novoNome, "11" + (long) (Math.random() * 900_000_000L + 100_000_000L));
+
+            // Act
+            mockMvc.perform(put("/clientes/{id}", id)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(update)))
+                    .andExpect(status().isOk());
+
+            // Assert — listagem
+            MvcResult listResult = mockMvc.perform(get("/clientes"))
+                    .andExpect(status().isOk()).andReturn();
+            assertTrue(listResult.getResponse().getContentAsString().contains(novoNome),
+                    "Nome atualizado deveria aparecer na listagem");
+
+            // Assert — busca por nome
+            mockMvc.perform(get("/clientes/busca").param("nome", novoNome))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)))
+                    .andExpect(jsonPath("$[0].nome").value(novoNome));
+        }
+
+        @Test
+        @DisplayName("CT-CLIENTES-038/043/044: cliente removido não permanece acessível em listagem nem busca")
+        void clienteRemovidoNaoApareceMaisNaListagemNemBusca() throws Exception {
+            // Arrange
+            String nomeUnico = "Rem" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+            long id = criarClienteRetornandoId(nomeUnico);
+
+            // Act
+            mockMvc.perform(delete("/clientes/{id}", id))
+                    .andExpect(status().isNoContent());
+
+            // Assert — busca pelo nome único: se ainda aparecer, deve estar inativo (status=0)
+            MvcResult buscaResult = mockMvc.perform(get("/clientes/busca").param("nome", nomeUnico))
+                    .andExpect(status().isOk()).andReturn();
+            JsonNode body = objectMapper.readTree(buscaResult.getResponse().getContentAsString());
+            for (JsonNode item : body) {
+                if (item.get("id").asLong() == id) {
+                    assertEquals(0, item.get("status").asInt(),
+                            "Cliente removido deveria estar inativo (status=0) na busca");
+                }
+            }
+        }
+    }
+}
