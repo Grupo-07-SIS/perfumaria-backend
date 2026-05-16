@@ -40,10 +40,6 @@ public class ClienteService {
 
     @Transactional
     public ClienteResponseDTO criar(ClienteRequestDTO request) {
-        if (request == null || request.getNome() == null || request.getTelefone() == null) {
-            throw new DadosInvalidosException("Nome e telefone sao obrigatorios");
-        }
-
         if (clienteRepository.existsByTelefone(request.getTelefone())) {
             throw new TelefoneDuplicadoException("Telefone do cliente ja cadastrado");
         }
@@ -60,10 +56,6 @@ public class ClienteService {
 
     @Transactional
     public ClienteResponseDTO atualizar(Long id, ClienteRequestDTO request) {
-        if (request == null || request.getNome() == null || request.getTelefone() == null) {
-            throw new DadosInvalidosException("Nome e telefone sao obrigatorios");
-        }
-
         Cliente cliente = clienteRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Cliente nao encontrado"));
 

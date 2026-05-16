@@ -191,36 +191,6 @@ class ClienteServiceTest {
             assertThrows(TelefoneDuplicadoException.class, () -> clienteService.criar(request));
             verify(clienteRepository, never()).save(any());
         }
-
-        static Stream<Arguments> requestsInvalidos() {
-            return Stream.of(
-                    Arguments.of("request null", null),
-                    Arguments.of("sem nome", buildSemNome()),
-                    Arguments.of("sem telefone", buildSemTelefone())
-            );
-        }
-
-        private static ClienteRequestDTO buildSemNome() {
-            ClienteRequestDTO r = new ClienteRequestDTO();
-            r.setTelefone("11999998888");
-            return r;
-        }
-
-        private static ClienteRequestDTO buildSemTelefone() {
-            ClienteRequestDTO r = new ClienteRequestDTO();
-            r.setNome("Ana");
-            return r;
-        }
-
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("requestsInvalidos")
-        @DisplayName("deve lançar DadosInvalidosException para request inválido")
-        void deveLancarParaRequestInvalido(String descricao, ClienteRequestDTO request) {
-            // Act + Assert
-            assertThrows(DadosInvalidosException.class, () -> clienteService.criar(request));
-            verify(clienteRepository, never()).existsByTelefone(any());
-            verify(clienteRepository, never()).save(any());
-        }
     }
 
     // ============================================================
@@ -316,28 +286,6 @@ class ClienteServiceTest {
 
             // Act + Assert
             assertThrows(TelefoneDuplicadoException.class, () -> clienteService.atualizar(1L, request));
-            verify(clienteRepository, never()).save(any());
-        }
-
-        static Stream<Arguments> requestsInvalidosUpdate() {
-            ClienteRequestDTO semNome = new ClienteRequestDTO();
-            semNome.setTelefone("11999998888");
-            ClienteRequestDTO semTelefone = new ClienteRequestDTO();
-            semTelefone.setNome("Maria");
-            return Stream.of(
-                    Arguments.of("request null", null),
-                    Arguments.of("sem nome", semNome),
-                    Arguments.of("sem telefone", semTelefone)
-            );
-        }
-
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("requestsInvalidosUpdate")
-        @DisplayName("deve lançar DadosInvalidosException para request inválido na atualização")
-        void deveLancarParaRequestInvalido(String descricao, ClienteRequestDTO request) {
-            // Act + Assert
-            assertThrows(DadosInvalidosException.class, () -> clienteService.atualizar(1L, request));
-            verify(clienteRepository, never()).findById(any());
             verify(clienteRepository, never()).save(any());
         }
     }

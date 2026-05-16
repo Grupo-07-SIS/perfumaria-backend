@@ -207,17 +207,15 @@ class FornecedoresControllerTest {
         }
 
         @Test
-        @DisplayName("CT-FORNECEDORES-010: DadosInvalidosException (campos obrigatórios ausentes) → 400")
+        @DisplayName("CT-FORNECEDORES-010: Bean Validation rejeita campos obrigatórios ausentes com 400")
         void deveMapearCamposObrigatoriosAusentesPara400() throws Exception {
-            // Arrange
-            when(fornecedorService.criar(any(FornecedorRequestDTO.class)))
-                    .thenThrow(new DadosInvalidosException("Nome e organizacao sao obrigatorios"));
-
             // Act + Assert
             mockMvc.perform(post("/fornecedores")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{}"))
                     .andExpect(status().isBadRequest());
+
+            verify(fornecedorService, never()).criar(any());
         }
 
         @Test

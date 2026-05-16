@@ -1,0 +1,821 @@
+package com.perfumaria.controller;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.perfumaria.dto.auth.LoginRequestDTO;
+import com.perfumaria.dto.produto.ProdutoRequestDTO;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+
+
+@SpringBootTest
+@ActiveProfiles("test")
+@DisplayName("ProdutosController - Testes de Integração (TDD)")
+class ProdutosControllerIntegrationTest {
+
+    @Autowired
+    private WebApplicationContext webApplicationContext;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    private MockMvc mockMvc;
+    private String tokenValido;
+
+    private static final String EMAIL_ADMIN = "admin@perfumaria.com";
+    private static final String SENHA_ADMIN = "admin123";
+
+    private static final long CATEGORIA_PERFUME = 1L;
+    private static final long CATEGORIA_DECANT = 2L;
+    private static final long CATEGORIA_CREME = 3L;
+    private static final long CATEGORIA_INEXISTENTE = 999_999L;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
+                .apply(springSecurity())
+                .build();
+        tokenValido = login();
+    }
+
+    private String login() throws Exception {
+        LoginRequestDTO dto = new LoginRequestDTO();
+        dto.setEmail(EMAIL_ADMIN);
+        dto.setSenha(SENHA_ADMIN);
+        MvcResult result = mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(dto)))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
+        String token = body.get("accessToken").asText();
+        assertNotNull(token);
+        assertTrue(token.length() > 20);
+        return token;
+    }
+
+    private String bearer() {
+        return "Bearer " + tokenValido;
+    }
+
+    private ProdutoRequestDTO buildRequestUnico(String prefixoNome, Long fkCategoria) {
+        ProdutoRequestDTO req = new ProdutoRequestDTO();
+        req.setNome(prefixoNome + "-" + UUID.randomUUID().toString().substring(0, 6));
+        req.setMarca("MarcaTeste");
+        req.setPrecoVenda(199.90);
+        req.setPrecoCompra(99.90);
+        req.setVolume(100.0);
+        req.setFkCategoria(fkCategoria);
+        return req;
+    }
+
+    private long criarProdutoRetornandoId(String prefixoNome, Long fkCategoria) throws Exception {
+        return criarProdutoRetornandoBody(prefixoNome, fkCategoria).get("id").asLong();
+    }
+
+    private JsonNode criarProdutoRetornandoBody(String prefixoNome, Long fkCategoria) throws Exception {
+        ProdutoRequestDTO req = buildRequestUnico(prefixoNome, fkCategoria);
+        MvcResult result = mockMvc.perform(post("/produtos")
+                        .header(HttpHeaders.AUTHORIZATION, bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        ObjectNode body = (ObjectNode) objectMapper.readTree(result.getResponse().getContentAsString());
+        body.put("__nomeEnviado", req.getNome());
+        return body;
+    }
+
+    @Nested
+    @DisplayName("GET /produtos")
+    class ListarProdutos {
+
+        @Test
+        @DisplayName("CT-PRODUTOS-001/006: 200 + lista de produtos seguindo contrato")
+        void deveRetornar200ComListaDeProdutos() throws Exception {
+            mockMvc.perform(get("/produtos")
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isOk())
+                    .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(jsonPath("$").isArray())
+                    .andExpect(jsonPath("$.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(2)))
+                    .andExpect(jsonPath("$[0].id").exists())
+                    .andExpect(jsonPath("$[0].nome").exists())
+                    .andExpect(jsonPath("$[0].marca").exists())
+                    .andExpect(jsonPath("$[0].precoVenda").exists())
+                    .andExpect(jsonPath("$[0].fkCategoria").exists())
+                    .andExpect(jsonPath("$[0].categoriaNome").exists())
+                    .andExpect(jsonPath("$[0].fkOrganizacao").exists())
+                    .andExpect(jsonPath("$[0].organizacaoNome").exists());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-003: 401 sem header de autenticação")
+        void deveRetornar401SemAutenticacao() throws Exception {
+            mockMvc.perform(get("/produtos"))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-004: 401 com token inválido")
+        void deveRetornar401ComTokenInvalido() throws Exception {
+            mockMvc.perform(get("/produtos")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer token-invalido"))
+                    .andExpect(status().isUnauthorized());
+        }
+    }
+
+    @Nested
+    @DisplayName("GET /produtos/{id}")
+    class BuscarPorId {
+
+        @Test
+        @DisplayName("CT-PRODUTOS-018/023: 200 + contrato JSON do produto")
+        void deveRetornarProdutoExistente() throws Exception {
+            long id = criarProdutoRetornandoId("Busca", CATEGORIA_PERFUME);
+
+            mockMvc.perform(get("/produtos/{id}", id)
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.id").value(id))
+                    .andExpect(jsonPath("$.nome").exists())
+                    .andExpect(jsonPath("$.precoVenda").exists())
+                    .andExpect(jsonPath("$.fkCategoria").exists())
+                    .andExpect(jsonPath("$.fkOrganizacao").exists());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-019: 404 quando produto não existe")
+        void deveRetornar404QuandoNaoExiste() throws Exception {
+            mockMvc.perform(get("/produtos/{id}", 999_999L)
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isNotFound());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-020: 401 sem autenticação")
+        void deveRetornar401SemAutenticacao() throws Exception {
+            mockMvc.perform(get("/produtos/{id}", 1L))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-021: 401 com token inválido")
+        void deveRetornar401ComTokenInvalido() throws Exception {
+            mockMvc.perform(get("/produtos/{id}", 1L)
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer fake"))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-022: 400 quando ID não é numérico")
+        void deveRetornar400QuandoIdInvalido() throws Exception {
+            mockMvc.perform(get("/produtos/{id}", "id-invalido")
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Nested
+    @DisplayName("POST /produtos")
+    class CriarProduto {
+
+        @Test
+        @DisplayName("CT-PRODUTOS-007/017: 201 + corpo seguindo contrato")
+        void deveCriarProdutoComDadosValidos() throws Exception {
+            ProdutoRequestDTO req = buildRequestUnico("Novo", CATEGORIA_PERFUME);
+
+            mockMvc.perform(post("/produtos")
+                            .header(HttpHeaders.AUTHORIZATION, bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(req)))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.id").exists())
+                    .andExpect(jsonPath("$.nome").value(req.getNome()))
+                    .andExpect(jsonPath("$.marca").value(req.getMarca()))
+                    .andExpect(jsonPath("$.precoVenda").value(req.getPrecoVenda()))
+                    .andExpect(jsonPath("$.precoCompra").value(req.getPrecoCompra()))
+                    .andExpect(jsonPath("$.volume").value(req.getVolume()))
+                    .andExpect(jsonPath("$.fkCategoria").value(req.getFkCategoria()))
+                    .andExpect(jsonPath("$.categoriaNome").exists())
+                    .andExpect(jsonPath("$.fkOrganizacao").exists());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-008: 401 sem autenticação")
+        void deveRetornar401SemAutenticacao() throws Exception {
+            mockMvc.perform(post("/produtos")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{}"))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-009: 400 quando corpo está vazio")
+        void deveRetornar400QuandoCorpoVazio() throws Exception {
+            mockMvc.perform(post("/produtos")
+                            .header(HttpHeaders.AUTHORIZATION, bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(""))
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-010: 400 quando campos obrigatórios ausentes (sem nome)")
+        void deveRetornar400QuandoCamposObrigatoriosAusentes() throws Exception {
+            String semNome = "{\"marca\":\"X\",\"precoVenda\":10.0,\"volume\":50.0,\"fkCategoria\":1}";
+
+            mockMvc.perform(post("/produtos")
+                            .header(HttpHeaders.AUTHORIZATION, bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(semNome))
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-011: 400 quando preço é negativo")
+        void deveRetornar400QuandoPrecoNegativo() throws Exception {
+            ProdutoRequestDTO req = buildRequestUnico("PrecoNeg", CATEGORIA_PERFUME);
+            req.setPrecoVenda(-1.0);
+
+            mockMvc.perform(post("/produtos")
+                            .header(HttpHeaders.AUTHORIZATION, bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(req)))
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-011: 400 quando precoVenda é null")
+        void deveRetornar400QuandoPrecoNulo() throws Exception {
+            ProdutoRequestDTO req = buildRequestUnico("PrecoNull", CATEGORIA_PERFUME);
+            req.setPrecoVenda(null);
+
+            mockMvc.perform(post("/produtos")
+                            .header(HttpHeaders.AUTHORIZATION, bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(req)))
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-012: 400 quando volume é negativo")
+        void deveRetornar400QuandoVolumeNegativo() throws Exception {
+            ProdutoRequestDTO req = buildRequestUnico("VolNeg", CATEGORIA_PERFUME);
+            req.setVolume(-10.0);
+
+            mockMvc.perform(post("/produtos")
+                            .header(HttpHeaders.AUTHORIZATION, bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(req)))
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-013: 400 quando categoria não existe")
+        void deveRetornar400QuandoCategoriaInexistente() throws Exception {
+            ProdutoRequestDTO req = buildRequestUnico("CatInv", CATEGORIA_INEXISTENTE);
+
+            mockMvc.perform(post("/produtos")
+                            .header(HttpHeaders.AUTHORIZATION, bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(req)))
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-013: 400 quando fkCategoria é null")
+        void deveRetornar400QuandoFkCategoriaNula() throws Exception {
+            ProdutoRequestDTO req = buildRequestUnico("CatNull", null);
+
+            mockMvc.perform(post("/produtos")
+                            .header(HttpHeaders.AUTHORIZATION, bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(req)))
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-015: 400 quando tipo de dado é inválido (precoVenda como string)")
+        void deveRetornar400QuandoTipoDeDadoInvalido() throws Exception {
+            String invalido = "{\"nome\":\"X\",\"marca\":\"Y\",\"precoVenda\":\"abc\",\"volume\":10.0,\"fkCategoria\":1}";
+
+            mockMvc.perform(post("/produtos")
+                            .header(HttpHeaders.AUTHORIZATION, bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(invalido))
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-016: 400 quando JSON está malformado")
+        void deveRetornar400QuandoJsonMalformado() throws Exception {
+            mockMvc.perform(post("/produtos")
+                            .header(HttpHeaders.AUTHORIZATION, bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"nome\":\"X\","))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Nested
+    @DisplayName("PUT /produtos/{id}")
+    class AtualizarProduto {
+
+        @Test
+        @DisplayName("CT-PRODUTOS-024/035: 200 + corpo seguindo contrato")
+        void deveAtualizarProdutoComDadosValidos() throws Exception {
+            long id = criarProdutoRetornandoId("Antes", CATEGORIA_PERFUME);
+            ProdutoRequestDTO update = buildRequestUnico("Depois", CATEGORIA_PERFUME);
+            update.setPrecoVenda(999.99);
+
+            mockMvc.perform(put("/produtos/{id}", id)
+                            .header(HttpHeaders.AUTHORIZATION, bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(update)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.id").value(id))
+                    .andExpect(jsonPath("$.nome").value(update.getNome()))
+                    .andExpect(jsonPath("$.precoVenda").value(999.99));
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-025: 404 quando produto não existe")
+        void deveRetornar404QuandoProdutoInexistente() throws Exception {
+            ProdutoRequestDTO req = buildRequestUnico("X", CATEGORIA_PERFUME);
+
+            mockMvc.perform(put("/produtos/{id}", 999_999L)
+                            .header(HttpHeaders.AUTHORIZATION, bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(req)))
+                    .andExpect(status().isNotFound());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-026: 401 sem autenticação")
+        void deveRetornar401SemAutenticacao() throws Exception {
+            mockMvc.perform(put("/produtos/{id}", 1L)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{}"))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-027: 400 quando corpo vazio")
+        void deveRetornar400QuandoCorpoVazio() throws Exception {
+            mockMvc.perform(put("/produtos/{id}", 1L)
+                            .header(HttpHeaders.AUTHORIZATION, bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(""))
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-028: 400 quando campos obrigatórios ausentes")
+        void deveRetornar400QuandoCamposObrigatoriosAusentes() throws Exception {
+            long id = criarProdutoRetornandoId("CamposAus", CATEGORIA_PERFUME);
+            String semNome = "{\"marca\":\"X\",\"precoVenda\":10.0,\"volume\":50.0,\"fkCategoria\":1}";
+
+            mockMvc.perform(put("/produtos/{id}", id)
+                            .header(HttpHeaders.AUTHORIZATION, bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(semNome))
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-029: 400 quando ID não é numérico")
+        void deveRetornar400QuandoIdInvalido() throws Exception {
+            ProdutoRequestDTO req = buildRequestUnico("X", CATEGORIA_PERFUME);
+
+            mockMvc.perform(put("/produtos/{id}", "id-invalido")
+                            .header(HttpHeaders.AUTHORIZATION, bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(req)))
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-030: 400 quando JSON malformado")
+        void deveRetornar400QuandoJsonMalformado() throws Exception {
+            mockMvc.perform(put("/produtos/{id}", 1L)
+                            .header(HttpHeaders.AUTHORIZATION, bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"nome\":"))
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-031: 400 quando preço é negativo")
+        void deveRetornar400QuandoPrecoNegativo() throws Exception {
+            long id = criarProdutoRetornandoId("UpdPrecoNeg", CATEGORIA_PERFUME);
+            ProdutoRequestDTO req = buildRequestUnico("X", CATEGORIA_PERFUME);
+            req.setPrecoVenda(-10.0);
+
+            mockMvc.perform(put("/produtos/{id}", id)
+                            .header(HttpHeaders.AUTHORIZATION, bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(req)))
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-032: 400 quando volume é negativo")
+        void deveRetornar400QuandoVolumeNegativo() throws Exception {
+            long id = criarProdutoRetornandoId("UpdVolNeg", CATEGORIA_PERFUME);
+            ProdutoRequestDTO req = buildRequestUnico("X", CATEGORIA_PERFUME);
+            req.setVolume(-1.0);
+
+            mockMvc.perform(put("/produtos/{id}", id)
+                            .header(HttpHeaders.AUTHORIZATION, bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(req)))
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-033: 400 quando categoria inválida na atualização")
+        void deveRetornar400QuandoCategoriaInexistente() throws Exception {
+            long id = criarProdutoRetornandoId("UpdCatInv", CATEGORIA_PERFUME);
+            ProdutoRequestDTO req = buildRequestUnico("X", CATEGORIA_INEXISTENTE);
+
+            mockMvc.perform(put("/produtos/{id}", id)
+                            .header(HttpHeaders.AUTHORIZATION, bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(req)))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Nested
+    @DisplayName("DELETE /produtos/{id}")
+    class RemoverProduto {
+
+        @Test
+        @DisplayName("CT-PRODUTOS-036: 204 sem corpo")
+        void deveRemoverProdutoExistente() throws Exception {
+            long id = criarProdutoRetornandoId("Remover", CATEGORIA_PERFUME);
+
+            mockMvc.perform(delete("/produtos/{id}", id)
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isNoContent())
+                    .andExpect(content().string(""));
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-037: 404 quando produto não existe")
+        void deveRetornar404QuandoProdutoInexistente() throws Exception {
+            mockMvc.perform(delete("/produtos/{id}", 999_999L)
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isNotFound());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-038: 401 sem autenticação")
+        void deveRetornar401SemAutenticacao() throws Exception {
+            mockMvc.perform(delete("/produtos/{id}", 1L))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-039: 401 com token inválido")
+        void deveRetornar401ComTokenInvalido() throws Exception {
+            mockMvc.perform(delete("/produtos/{id}", 1L)
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer fake"))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-040: 400 quando ID não é numérico")
+        void deveRetornar400QuandoIdInvalido() throws Exception {
+            mockMvc.perform(delete("/produtos/{id}", "id-invalido")
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Nested
+    @DisplayName("GET /produtos/busca")
+    class BuscarPorNome {
+
+        @Test
+        @DisplayName("CT-PRODUTOS-042/049: 200 + lista compatível com termo")
+        void deveBuscarPorTermoExistente() throws Exception {
+            mockMvc.perform(get("/produtos/busca")
+                            .param("nome", "Sauvage")
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$").isArray())
+                    .andExpect(jsonPath("$.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)))
+                    .andExpect(jsonPath("$[0].nome", org.hamcrest.Matchers.containsStringIgnoringCase("sauvage")));
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-043: 200 com correspondência parcial (case insensitive)")
+        void deveBuscarComCorrespondenciaParcial() throws Exception {
+            mockMvc.perform(get("/produtos/busca")
+                            .param("nome", "sau")
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$").isArray())
+                    .andExpect(jsonPath("$.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)));
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-044: 200 com lista vazia quando termo não casa nenhum produto")
+        void deveRetornarListaVaziaSemMatch() throws Exception {
+            mockMvc.perform(get("/produtos/busca")
+                            .param("nome", "TermoQueNaoExisteEmNenhumProdutoXyz9999")
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$").isArray())
+                    .andExpect(jsonPath("$.length()").value(0));
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-045: 400 quando parâmetro nome ausente")
+        void deveRetornar400SemParametroNome() throws Exception {
+            mockMvc.perform(get("/produtos/busca")
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-046: 400 quando parâmetro nome vazio")
+        void deveRetornar400ComNomeVazio() throws Exception {
+            mockMvc.perform(get("/produtos/busca")
+                            .param("nome", "")
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-047: 401 sem autenticação")
+        void deveRetornar401SemAutenticacao() throws Exception {
+            mockMvc.perform(get("/produtos/busca").param("nome", "x"))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-048: 401 com token inválido")
+        void deveRetornar401ComTokenInvalido() throws Exception {
+            mockMvc.perform(get("/produtos/busca")
+                            .param("nome", "x")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer fake"))
+                    .andExpect(status().isUnauthorized());
+        }
+    }
+
+    @Nested
+    @DisplayName("GET /produtos/categoria/{categoriaId}")
+    class FiltrarPorCategoria {
+
+        @Test
+        @DisplayName("CT-PRODUTOS-050/055/056: 200 + todos os produtos da categoria")
+        void deveRetornarProdutosDaCategoria() throws Exception {
+            MvcResult result = mockMvc.perform(get("/produtos/categoria/{id}", CATEGORIA_PERFUME)
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$").isArray())
+                    .andExpect(jsonPath("$.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(2)))
+                    .andReturn();
+
+            JsonNode arr = objectMapper.readTree(result.getResponse().getContentAsString());
+            arr.forEach(item -> assertTrue(item.get("fkCategoria").asLong() == CATEGORIA_PERFUME,
+                    "Todos os produtos retornados devem pertencer à categoria " + CATEGORIA_PERFUME));
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-051: 200 com lista vazia quando categoria sem produtos")
+        void deveRetornarListaVaziaSemProdutos() throws Exception {
+            mockMvc.perform(get("/produtos/categoria/{id}", CATEGORIA_CREME)
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$").isArray());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-052: 401 sem autenticação")
+        void deveRetornar401SemAutenticacao() throws Exception {
+            mockMvc.perform(get("/produtos/categoria/{id}", 1L))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-053: 401 com token inválido")
+        void deveRetornar401ComTokenInvalido() throws Exception {
+            mockMvc.perform(get("/produtos/categoria/{id}", 1L)
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer fake"))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-054: 400 quando categoriaId não é numérico")
+        void deveRetornar400QuandoIdInvalido() throws Exception {
+            mockMvc.perform(get("/produtos/categoria/{id}", "categoria-x")
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Nested
+    @DisplayName("Fluxos completos")
+    class FluxosCompletos {
+
+        @Test
+        @DisplayName("CT-PRODUTOS-057: produto criado consta na listagem")
+        void produtoCriadoConstaNaListagem() throws Exception {
+            long id = criarProdutoRetornandoId("Fluxo1", CATEGORIA_PERFUME);
+
+            MvcResult listResult = mockMvc.perform(get("/produtos")
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isOk()).andReturn();
+            assertTrue(listResult.getResponse().getContentAsString().contains("\"id\":" + id),
+                    "Produto recém-criado deveria aparecer na listagem");
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-058: produto criado retornado por GET /{id}")
+        void produtoCriadoRetornadoPorId() throws Exception {
+            long id = criarProdutoRetornandoId("Fluxo2", CATEGORIA_PERFUME);
+
+            mockMvc.perform(get("/produtos/{id}", id)
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.id").value(id));
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-059: produto criado presente em /produtos/busca")
+        void produtoCriadoPresenteNaBuscaPorNome() throws Exception {
+            JsonNode body = criarProdutoRetornandoBody("BuscaParc", CATEGORIA_PERFUME);
+            String nomeCriado = body.get("__nomeEnviado").asText();
+            String termoParcial = nomeCriado.substring(0, 8);
+
+            mockMvc.perform(get("/produtos/busca")
+                            .param("nome", termoParcial)
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString(nomeCriado)));
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-060: produto criado presente no filtro por categoria")
+        void produtoCriadoPresenteNoFiltroPorCategoria() throws Exception {
+            long id = criarProdutoRetornandoId("Fluxo4", CATEGORIA_DECANT);
+
+            MvcResult result = mockMvc.perform(get("/produtos/categoria/{id}", CATEGORIA_DECANT)
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isOk()).andReturn();
+            assertTrue(result.getResponse().getContentAsString().contains("\"id\":" + id),
+                    "Produto criado na categoria Decant deveria aparecer no filtro da categoria");
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-061: dados atualizados refletem em GET /{id}")
+        void atualizacaoRefleteNaConsulta() throws Exception {
+            long id = criarProdutoRetornandoId("AntesUpd", CATEGORIA_PERFUME);
+            ProdutoRequestDTO update = buildRequestUnico("DepoisUpd", CATEGORIA_PERFUME);
+
+            mockMvc.perform(put("/produtos/{id}", id)
+                            .header(HttpHeaders.AUTHORIZATION, bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(update)))
+                    .andExpect(status().isOk());
+
+            mockMvc.perform(get("/produtos/{id}", id)
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.nome").value(update.getNome()));
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-062: produto atualizado encontrado por nome após PUT")
+        void atualizacaoRefleteNaBuscaPorNome() throws Exception {
+            long id = criarProdutoRetornandoId("OrigNome", CATEGORIA_PERFUME);
+            ProdutoRequestDTO update = buildRequestUnico("NovoNome", CATEGORIA_PERFUME);
+
+            mockMvc.perform(put("/produtos/{id}", id)
+                            .header(HttpHeaders.AUTHORIZATION, bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(update)))
+                    .andExpect(status().isOk());
+
+            mockMvc.perform(get("/produtos/busca")
+                            .param("nome", "NovoNome")
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString(update.getNome())));
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-063: produto atualizado para nova categoria aparece no filtro da nova categoria")
+        void atualizacaoRefleteNoFiltroPorCategoria() throws Exception {
+            long id = criarProdutoRetornandoId("CatUpd", CATEGORIA_PERFUME);
+            ProdutoRequestDTO update = buildRequestUnico("CatUpdNova", CATEGORIA_DECANT);
+
+            mockMvc.perform(put("/produtos/{id}", id)
+                            .header(HttpHeaders.AUTHORIZATION, bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(update)))
+                    .andExpect(status().isOk());
+
+            MvcResult result = mockMvc.perform(get("/produtos/categoria/{id}", CATEGORIA_DECANT)
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isOk()).andReturn();
+            assertTrue(result.getResponse().getContentAsString().contains("\"id\":" + id),
+                    "Produto após atualização de categoria deveria aparecer na nova categoria");
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-041/064: produto removido retorna 404 em GET /{id}")
+        void produtoRemovidoRetorna404NaConsulta() throws Exception {
+            long id = criarProdutoRetornandoId("RemBusca", CATEGORIA_PERFUME);
+
+            mockMvc.perform(delete("/produtos/{id}", id)
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isNoContent());
+
+            mockMvc.perform(get("/produtos/{id}", id)
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isNotFound());
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-065: produto removido não consta na listagem")
+        void produtoRemovidoAusenteDaListagem() throws Exception {
+            long id = criarProdutoRetornandoId("RemList", CATEGORIA_PERFUME);
+
+            mockMvc.perform(delete("/produtos/{id}", id)
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isNoContent());
+
+            MvcResult listResult = mockMvc.perform(get("/produtos")
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isOk()).andReturn();
+            assertTrue(!listResult.getResponse().getContentAsString().contains("\"id\":" + id + ","),
+                    "Produto removido não deveria mais constar na listagem");
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-066: produto removido ausente da busca por nome")
+        void produtoRemovidoAusenteDaBuscaPorNome() throws Exception {
+            JsonNode body = criarProdutoRetornandoBody("RemBuscaNome", CATEGORIA_PERFUME);
+            long id = body.get("id").asLong();
+            String nome = body.get("__nomeEnviado").asText();
+
+            mockMvc.perform(delete("/produtos/{id}", id)
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isNoContent());
+
+            MvcResult result = mockMvc.perform(get("/produtos/busca")
+                            .param("nome", nome)
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isOk()).andReturn();
+            assertTrue(!result.getResponse().getContentAsString().contains(nome),
+                    "Produto removido não deveria aparecer na busca por nome");
+        }
+
+        @Test
+        @DisplayName("CT-PRODUTOS-067: produto removido ausente do filtro por categoria")
+        void produtoRemovidoAusenteDoFiltroPorCategoria() throws Exception {
+            long id = criarProdutoRetornandoId("RemCat", CATEGORIA_DECANT);
+
+            mockMvc.perform(delete("/produtos/{id}", id)
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isNoContent());
+
+            MvcResult result = mockMvc.perform(get("/produtos/categoria/{id}", CATEGORIA_DECANT)
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isOk()).andReturn();
+            assertTrue(!result.getResponse().getContentAsString().contains("\"id\":" + id + ","),
+                    "Produto removido não deveria mais aparecer no filtro de categoria");
+        }
+    }
+}

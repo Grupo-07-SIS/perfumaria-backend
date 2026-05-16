@@ -43,8 +43,6 @@ public class FornecedorService {
 
     @Transactional
     public FornecedorResponseDTO criar(FornecedorRequestDTO request) {
-        validarRequest(request);
-
         if (request.getEmail() != null && fornecedorRepository.existsByEmail(request.getEmail())) {
             throw new EmailDuplicadoException("Email do fornecedor ja cadastrado");
         }
@@ -58,8 +56,6 @@ public class FornecedorService {
 
     @Transactional
     public FornecedorResponseDTO atualizar(Long id, FornecedorRequestDTO request) {
-        validarRequest(request);
-
         Fornecedor fornecedor = fornecedorRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Fornecedor nao encontrado"));
 
@@ -93,14 +89,6 @@ public class FornecedorService {
             throw new RecursoNaoEncontradoException("Fornecedor nao encontrado");
         }
         fornecedorRepository.deleteById(id);
-    }
-
-    private void validarRequest(FornecedorRequestDTO request) {
-        if (request == null
-                || request.getNome() == null || request.getNome().isBlank()
-                || request.getFkOrganizacao() == null) {
-            throw new DadosInvalidosException("Nome e organizacao sao obrigatorios");
-        }
     }
 
     private Organizacao resolverOrganizacao(Long idOrganizacao) {

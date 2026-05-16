@@ -1,25 +1,38 @@
 package com.perfumaria.dto.produto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 
 @Schema(description = "Dados para cadastro ou atualização de produto")
 public class ProdutoRequestDTO {
 
+    @NotBlank(message = "nome é obrigatório")
+    @Size(max = 45, message = "nome deve ter no máximo 45 caracteres")
     @Schema(description = "Nome do produto", example = "Sauvage Dior")
     private String nome;
 
+    @Size(max = 45, message = "marca deve ter no máximo 45 caracteres")
     @Schema(description = "Marca do produto", example = "Dior")
     private String marca;
 
+    @NotNull(message = "precoVenda é obrigatório")
+    @PositiveOrZero(message = "precoVenda não pode ser negativo")
     @Schema(description = "Preço de venda", example = "350.00")
     private Double precoVenda;
 
+    @PositiveOrZero(message = "precoCompra não pode ser negativo")
     @Schema(description = "Preço de compra", example = "200.00")
     private Double precoCompra;
 
+    @NotNull(message = "volume é obrigatório")
+    @PositiveOrZero(message = "volume não pode ser negativo")
     @Schema(description = "Volume em ml", example = "100.0")
     private Double volume;
 
+    @NotNull(message = "fkCategoria é obrigatório")
     @Schema(description = "ID da categoria", example = "1")
     private Long fkCategoria;
 

@@ -221,28 +221,6 @@ class FornecedorServiceTest {
         }
 
         @Test
-        @DisplayName("deve lançar DadosInvalidosException quando nome em branco")
-        void deveLancarQuandoNomeEmBranco() {
-            // Arrange
-            FornecedorRequestDTO req = buildRequest("   ", "contato@natura.com", 1L);
-
-            // Act + Assert
-            assertThrows(DadosInvalidosException.class, () -> fornecedorService.criar(req));
-            verify(fornecedorRepository, never()).save(any());
-        }
-
-        @Test
-        @DisplayName("deve lançar DadosInvalidosException quando fkOrganizacao é null")
-        void deveLancarQuandoOrganizacaoNula() {
-            // Arrange
-            FornecedorRequestDTO req = buildRequest("Natura", "contato@natura.com", null);
-
-            // Act + Assert
-            assertThrows(DadosInvalidosException.class, () -> fornecedorService.criar(req));
-            verify(fornecedorRepository, never()).save(any());
-        }
-
-        @Test
         @DisplayName("deve lançar DadosInvalidosException quando organização não existe")
         void deveLancarQuandoOrganizacaoInexistente() {
             // Arrange
@@ -309,17 +287,6 @@ class FornecedorServiceTest {
 
             // Act + Assert
             assertThrows(EmailDuplicadoException.class, () -> fornecedorService.atualizar(5L, req));
-            verify(fornecedorRepository, never()).save(any());
-        }
-
-        @Test
-        @DisplayName("deve lançar DadosInvalidosException quando request inválido (nome em branco)")
-        void deveLancarQuandoNomeEmBranco() {
-            // Arrange
-            FornecedorRequestDTO req = buildRequest("", "contato@natura.com", 1L);
-
-            // Act + Assert
-            assertThrows(DadosInvalidosException.class, () -> fornecedorService.atualizar(5L, req));
             verify(fornecedorRepository, never()).save(any());
         }
     }

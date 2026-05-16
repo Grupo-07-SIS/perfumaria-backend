@@ -3,6 +3,7 @@ package com.perfumaria.controller;
 import com.perfumaria.dto.error.ErrorResponseDTO;
 import com.perfumaria.dto.produto.ProdutoRequestDTO;
 import com.perfumaria.dto.produto.ProdutoResponseDTO;
+import com.perfumaria.service.ProdutoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -11,6 +12,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -22,6 +25,9 @@ import java.util.List;
 @Tag(name = "Produtos")
 public class ProdutosController {
 
+    @Autowired
+    private ProdutoService produtoService;
+
     @GetMapping
     @Operation(summary = "Listar todos os produtos", description = "Retorna a lista completa de produtos cadastrados, com dados de categoria e organizacao.")
     @ApiResponses({
@@ -29,7 +35,7 @@ public class ProdutosController {
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
     public ResponseEntity<List<ProdutoResponseDTO>> listar() {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        return ResponseEntity.ok(produtoService.listar());
     }
 
     @GetMapping("/{id}")
@@ -41,7 +47,7 @@ public class ProdutosController {
     })
     public ResponseEntity<ProdutoResponseDTO> buscarPorId(
             @PathVariable @Parameter(description = "ID do produto", example = "1") Long id) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        return ResponseEntity.ok(produtoService.buscarPorId(id));
     }
 
     @PostMapping
@@ -51,8 +57,9 @@ public class ProdutosController {
             @ApiResponse(responseCode = "400", description = "Dados invalidos", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
-    public ResponseEntity<ProdutoResponseDTO> criar(@RequestBody ProdutoRequestDTO request) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+    public ResponseEntity<ProdutoResponseDTO> criar(@Valid @RequestBody ProdutoRequestDTO request) {
+        ProdutoResponseDTO criado = produtoService.criar(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(criado);
     }
 
     @PutMapping("/{id}")
@@ -65,8 +72,8 @@ public class ProdutosController {
     })
     public ResponseEntity<ProdutoResponseDTO> atualizar(
             @PathVariable @Parameter(description = "ID do produto", example = "1") Long id,
-            @RequestBody ProdutoRequestDTO request) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+            @Valid @RequestBody ProdutoRequestDTO request) {
+        return ResponseEntity.ok(produtoService.atualizar(id, request));
     }
 
     @DeleteMapping("/{id}")
@@ -78,7 +85,8 @@ public class ProdutosController {
     })
     public ResponseEntity<Void> remover(
             @PathVariable @Parameter(description = "ID do produto", example = "1") Long id) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        produtoService.remover(id);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/busca")
@@ -89,7 +97,7 @@ public class ProdutosController {
     })
     public ResponseEntity<List<ProdutoResponseDTO>> buscarPorNome(
             @RequestParam @Parameter(description = "Termo de busca pelo nome do produto", example = "Sauvage") String nome) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        return ResponseEntity.ok(produtoService.buscarPorNome(nome));
     }
 
     @GetMapping("/categoria/{categoriaId}")
@@ -100,6 +108,6 @@ public class ProdutosController {
     })
     public ResponseEntity<List<ProdutoResponseDTO>> buscarPorCategoria(
             @PathVariable @Parameter(description = "ID da categoria", example = "1") Long categoriaId) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        return ResponseEntity.ok(produtoService.filtrarPorCategoria(categoriaId));
     }
 }

@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -57,7 +58,7 @@ public class FornecedoresController {
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
             @ApiResponse(responseCode = "409", description = "Email do fornecedor ja cadastrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
-    public ResponseEntity<FornecedorResponseDTO> criar(@RequestBody FornecedorRequestDTO request) {
+    public ResponseEntity<FornecedorResponseDTO> criar(@Valid @RequestBody FornecedorRequestDTO request) {
         FornecedorResponseDTO criado = fornecedorService.criar(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(criado);
     }
@@ -73,7 +74,7 @@ public class FornecedoresController {
     })
     public ResponseEntity<FornecedorResponseDTO> atualizar(
             @PathVariable @Parameter(description = "ID do fornecedor", example = "1") Long id,
-            @RequestBody FornecedorRequestDTO request) {
+            @Valid @RequestBody FornecedorRequestDTO request) {
         return ResponseEntity.ok(fornecedorService.atualizar(id, request));
     }
 
