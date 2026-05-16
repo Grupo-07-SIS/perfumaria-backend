@@ -1,0 +1,358 @@
+package com.perfumaria.service;
+
+import com.perfumaria.dto.fornecedor.FornecedorRequestDTO;
+import com.perfumaria.dto.fornecedor.FornecedorResponseDTO;
+import com.perfumaria.exception.DadosInvalidosException;
+import com.perfumaria.exception.EmailDuplicadoException;
+import com.perfumaria.exception.RecursoNaoEncontradoException;
+import com.perfumaria.model.Fornecedor;
+import com.perfumaria.model.Organizacao;
+import com.perfumaria.repository.FornecedorRepository;
+import com.perfumaria.repository.OrganizacaoRepository;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * Testes unitários puros do {@link FornecedorService}.
+ *
+ * <p>Mocka {@link FornecedorRepository} e {@link OrganizacaoRepository}. Não
+ * passa por MockMvc nem pela camada HTTP — valida apenas regras de negócio:
+ * verificação de email duplicado, resolução de FK de organização e remoção
+ * física. Padrão AAA + classes aninhadas por método público.</p>
+ */
+@ExtendWith(MockitoExtension.class)
+@DisplayName("FornecedorService - Testes Unitários")
+class FornecedorServiceTest {
+
+    @Mock
+    private FornecedorRepository fornecedorRepository;
+
+    @Mock
+    private OrganizacaoRepository organizacaoRepository;
+
+    @InjectMocks
+    private FornecedorService fornecedorService;
+
+    // ---------- Helpers ----------
+    private Organizacao buildOrganizacao(Long id) {
+        Organizacao org = new Organizacao();
+        org.setIdOrganizacao(id);
+        org.setNome("Perfumaria Central");
+        return org;
+    }
+
+    private Fornecedor buildFornecedor(Long id, String nome, String email) {
+        Fornecedor f = new Fornecedor();
+        f.setIdFornecedor(id);
+        f.setNome(nome);
+        f.setEmail(email);
+        f.setNumero("11987654321");
+        f.setOrganizacao(buildOrganizacao(1L));
+        return f;
+    }
+
+    private FornecedorRequestDTO buildRequest(String nome, String email, Long fkOrg) {
+        FornecedorRequestDTO req = new FornecedorRequestDTO();
+        req.setNome(nome);
+        req.setEmail(email);
+        req.setNumero("11987654321");
+        req.setFkOrganizacao(fkOrg);
+        return req;
+    }
+
+    // ============================================================
+    // listar()
+    // ============================================================
+    @Nested
+    @DisplayName("listar()")
+    class Listar {
+
+        @Test
+        @DisplayName("deve retornar lista mapeada para FornecedorResponseDTO")
+        void deveRetornarListaMapeada() {
+            // Arrange
+            Fornecedor f1 = buildFornecedor(1L, "Natura", "contato@natura.com");
+            Fornecedor f2 = buildFornecedor(2L, "O Boticário", "contato@boticario.com");
+            when(fornecedorRepository.findAll()).thenReturn(List.of(f1, f2));
+
+            // Act
+            List<FornecedorResponseDTO> resultado = fornecedorService.listar();
+
+            // Assert
+            assertEquals(2, resultado.size());
+            assertAll(
+                    () -> assertEquals("Natura", resultado.get(0).getNome()),
+                    () -> assertEquals("contato@natura.com", resultado.get(0).getEmail()),
+                    () -> assertEquals("Perfumaria Central", resultado.get(0).getOrganizacaoNome()),
+                    () -> assertEquals(1L, resultado.get(0).getFkOrganizacao())
+            );
+            verify(fornecedorRepository).findAll();
+        }
+
+        @Test
+        @DisplayName("deve retornar lista vazia quando repositório está vazio")
+        void deveRetornarListaVazia() {
+            // Arrange
+            when(fornecedorRepository.findAll()).thenReturn(Collections.emptyList());
+
+            // Act + Assert
+            assertEquals(0, fornecedorService.listar().size());
+        }
+    }
+
+    // ============================================================
+    // buscarPorId()
+    // ============================================================
+    @Nested
+    @DisplayName("buscarPorId()")
+    class BuscarPorId {
+
+        @Test
+        @DisplayName("deve retornar fornecedor mapeado quando ID existe")
+        void deveRetornarFornecedorExistente() {
+            // Arrange
+            Fornecedor f = buildFornecedor(10L, "Natura", "contato@natura.com");
+            when(fornecedorRepository.findById(10L)).thenReturn(Optional.of(f));
+
+            // Act
+            FornecedorResponseDTO resp = fornecedorService.buscarPorId(10L);
+
+            // Assert
+            assertAll(
+                    () -> assertEquals(10L, resp.getId()),
+                    () -> assertEquals("Natura", resp.getNome()),
+                    () -> assertEquals("contato@natura.com", resp.getEmail())
+            );
+        }
+
+        @Test
+        @DisplayName("deve lançar RecursoNaoEncontradoException quando ID não existe")
+        void deveLancarQuandoNaoEncontrado() {
+            // Arrange
+            when(fornecedorRepository.findById(999L)).thenReturn(Optional.empty());
+
+            // Act + Assert
+            assertThrows(RecursoNaoEncontradoException.class, () -> fornecedorService.buscarPorId(999L));
+        }
+    }
+
+    // ============================================================
+    // criar()
+    // ============================================================
+    @Nested
+    @DisplayName("criar()")
+    class Criar {
+
+        @Test
+        @DisplayName("deve criar fornecedor com dados válidos")
+        void deveCriarFornecedorValido() {
+            // Arrange
+            FornecedorRequestDTO req = buildRequest("Natura", "contato@natura.com", 1L);
+            when(fornecedorRepository.existsByEmail("contato@natura.com")).thenReturn(false);
+            when(organizacaoRepository.findById(1L)).thenReturn(Optional.of(buildOrganizacao(1L)));
+            when(fornecedorRepository.save(any(Fornecedor.class))).thenAnswer(inv -> {
+                Fornecedor f = inv.getArgument(0);
+                f.setIdFornecedor(42L);
+                return f;
+            });
+
+            // Act
+            FornecedorResponseDTO resp = fornecedorService.criar(req);
+
+            // Assert
+            ArgumentCaptor<Fornecedor> captor = ArgumentCaptor.forClass(Fornecedor.class);
+            verify(fornecedorRepository).save(captor.capture());
+            Fornecedor salvo = captor.getValue();
+            assertAll(
+                    () -> assertEquals("Natura", salvo.getNome()),
+                    () -> assertEquals("contato@natura.com", salvo.getEmail()),
+                    () -> assertEquals("11987654321", salvo.getNumero()),
+                    () -> assertNotNull(salvo.getOrganizacao())
+            );
+            assertEquals(42L, resp.getId());
+        }
+
+        @Test
+        @DisplayName("deve aceitar criação sem email (não chama existsByEmail)")
+        void deveAceitarCriacaoSemEmail() {
+            // Arrange
+            FornecedorRequestDTO req = buildRequest("Natura", null, 1L);
+            when(organizacaoRepository.findById(1L)).thenReturn(Optional.of(buildOrganizacao(1L)));
+            when(fornecedorRepository.save(any(Fornecedor.class))).thenAnswer(inv -> inv.getArgument(0));
+
+            // Act
+            fornecedorService.criar(req);
+
+            // Assert
+            verify(fornecedorRepository, never()).existsByEmail(any());
+            verify(fornecedorRepository).save(any(Fornecedor.class));
+        }
+
+        @Test
+        @DisplayName("deve lançar EmailDuplicadoException quando email já cadastrado")
+        void deveLancarQuandoEmailDuplicado() {
+            // Arrange
+            FornecedorRequestDTO req = buildRequest("Natura", "contato@natura.com", 1L);
+            when(fornecedorRepository.existsByEmail("contato@natura.com")).thenReturn(true);
+
+            // Act + Assert
+            assertThrows(EmailDuplicadoException.class, () -> fornecedorService.criar(req));
+            verify(fornecedorRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("deve lançar DadosInvalidosException quando nome em branco")
+        void deveLancarQuandoNomeEmBranco() {
+            // Arrange
+            FornecedorRequestDTO req = buildRequest("   ", "contato@natura.com", 1L);
+
+            // Act + Assert
+            assertThrows(DadosInvalidosException.class, () -> fornecedorService.criar(req));
+            verify(fornecedorRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("deve lançar DadosInvalidosException quando fkOrganizacao é null")
+        void deveLancarQuandoOrganizacaoNula() {
+            // Arrange
+            FornecedorRequestDTO req = buildRequest("Natura", "contato@natura.com", null);
+
+            // Act + Assert
+            assertThrows(DadosInvalidosException.class, () -> fornecedorService.criar(req));
+            verify(fornecedorRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("deve lançar DadosInvalidosException quando organização não existe")
+        void deveLancarQuandoOrganizacaoInexistente() {
+            // Arrange
+            FornecedorRequestDTO req = buildRequest("Natura", "contato@natura.com", 999L);
+            when(fornecedorRepository.existsByEmail("contato@natura.com")).thenReturn(false);
+            when(organizacaoRepository.findById(999L)).thenReturn(Optional.empty());
+
+            // Act + Assert
+            assertThrows(DadosInvalidosException.class, () -> fornecedorService.criar(req));
+            verify(fornecedorRepository, never()).save(any());
+        }
+    }
+
+    // ============================================================
+    // atualizar()
+    // ============================================================
+    @Nested
+    @DisplayName("atualizar()")
+    class Atualizar {
+
+        @Test
+        @DisplayName("deve atualizar fornecedor existente com dados válidos")
+        void deveAtualizarFornecedorValido() {
+            // Arrange
+            Fornecedor existente = buildFornecedor(5L, "Natura", "contato@natura.com");
+            when(fornecedorRepository.findById(5L)).thenReturn(Optional.of(existente));
+            when(fornecedorRepository.existsByEmailAndIdFornecedorNot("novo@natura.com", 5L)).thenReturn(false);
+            when(organizacaoRepository.findById(1L)).thenReturn(Optional.of(buildOrganizacao(1L)));
+            when(fornecedorRepository.save(any(Fornecedor.class))).thenAnswer(inv -> inv.getArgument(0));
+
+            FornecedorRequestDTO req = buildRequest("Natura Cosmética", "novo@natura.com", 1L);
+
+            // Act
+            fornecedorService.atualizar(5L, req);
+
+            // Assert
+            assertAll(
+                    () -> assertEquals("Natura Cosmética", existente.getNome()),
+                    () -> assertEquals("novo@natura.com", existente.getEmail())
+            );
+        }
+
+        @Test
+        @DisplayName("deve lançar RecursoNaoEncontradoException quando fornecedor não existe")
+        void deveLancarQuandoFornecedorNaoExiste() {
+            // Arrange
+            when(fornecedorRepository.findById(999L)).thenReturn(Optional.empty());
+            FornecedorRequestDTO req = buildRequest("Natura", "contato@natura.com", 1L);
+
+            // Act + Assert
+            assertThrows(RecursoNaoEncontradoException.class, () -> fornecedorService.atualizar(999L, req));
+            verify(fornecedorRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("deve lançar EmailDuplicadoException quando email pertence a outro fornecedor")
+        void deveLancarQuandoEmailDuplicado() {
+            // Arrange
+            Fornecedor existente = buildFornecedor(5L, "Natura", "contato@natura.com");
+            when(fornecedorRepository.findById(5L)).thenReturn(Optional.of(existente));
+            when(fornecedorRepository.existsByEmailAndIdFornecedorNot("outro@x.com", 5L)).thenReturn(true);
+
+            FornecedorRequestDTO req = buildRequest("Natura", "outro@x.com", 1L);
+
+            // Act + Assert
+            assertThrows(EmailDuplicadoException.class, () -> fornecedorService.atualizar(5L, req));
+            verify(fornecedorRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("deve lançar DadosInvalidosException quando request inválido (nome em branco)")
+        void deveLancarQuandoNomeEmBranco() {
+            // Arrange
+            FornecedorRequestDTO req = buildRequest("", "contato@natura.com", 1L);
+
+            // Act + Assert
+            assertThrows(DadosInvalidosException.class, () -> fornecedorService.atualizar(5L, req));
+            verify(fornecedorRepository, never()).save(any());
+        }
+    }
+
+    // ============================================================
+    // remover()
+    // ============================================================
+    @Nested
+    @DisplayName("remover()")
+    class Remover {
+
+        @Test
+        @DisplayName("deve excluir fornecedor existente (deleção física)")
+        void deveExcluirFornecedorExistente() {
+            // Arrange
+            when(fornecedorRepository.existsById(7L)).thenReturn(true);
+
+            // Act
+            fornecedorService.remover(7L);
+
+            // Assert
+            verify(fornecedorRepository, times(1)).deleteById(7L);
+        }
+
+        @Test
+        @DisplayName("deve lançar RecursoNaoEncontradoException quando fornecedor não existe")
+        void deveLancarQuandoFornecedorNaoExiste() {
+            // Arrange
+            when(fornecedorRepository.existsById(999L)).thenReturn(false);
+
+            // Act + Assert
+            assertThrows(RecursoNaoEncontradoException.class, () -> fornecedorService.remover(999L));
+            verify(fornecedorRepository, never()).deleteById(any(Long.class));
+        }
+    }
+}
