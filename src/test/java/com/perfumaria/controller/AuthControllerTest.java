@@ -102,7 +102,14 @@ class AuthControllerTest {
             when(authService.login(any(LoginRequestDTO.class))).thenReturn(esperado);
 
             // Act + Assert
-           
+            mockMvc.perform(post("/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(request)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.accessToken").value("jwt.token.fake"))
+                    .andExpect(jsonPath("$.tokenType").value("Bearer"))
+                    .andExpect(jsonPath("$.usuario.email").value("admin@perfumaria.com"));
+
             verify(authService).login(any(LoginRequestDTO.class));
         }
 
