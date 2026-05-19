@@ -3,6 +3,7 @@ package com.perfumaria.controller;
 import com.perfumaria.dto.error.ErrorResponseDTO;
 import com.perfumaria.dto.organizacao.OrganizacaoRequestDTO;
 import com.perfumaria.dto.organizacao.OrganizacaoResponseDTO;
+import com.perfumaria.service.OrganizacaoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -10,7 +11,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.http.HttpStatus;
+import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,6 +20,9 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/organizacoes")
 @Tag(name = "Organizações")
 public class OrganizacaoController {
+
+    @Autowired
+    private OrganizacaoService organizacaoService;
 
     @GetMapping("/{id}")
     @Operation(summary = "Buscar organização por ID", description = "Busca uma organizacao especifica pelo seu identificador unico.")
@@ -28,7 +33,7 @@ public class OrganizacaoController {
     })
     public ResponseEntity<OrganizacaoResponseDTO> buscarPorId(
             @PathVariable @Parameter(description = "ID da organizacao", example = "1") Long id) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        return ResponseEntity.ok(organizacaoService.buscarPorId(id));
     }
 
     @PatchMapping("/{id}/limite")
@@ -41,7 +46,7 @@ public class OrganizacaoController {
     })
     public ResponseEntity<OrganizacaoResponseDTO> atualizarLimite(
             @PathVariable @Parameter(description = "ID da organizacao", example = "1") Long id,
-            @RequestBody OrganizacaoRequestDTO request) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+            @Valid @RequestBody OrganizacaoRequestDTO request) {
+        return ResponseEntity.ok(organizacaoService.atualizarLimite(id, request));
     }
 }

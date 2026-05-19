@@ -1,17 +1,20 @@
 package com.perfumaria.model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
 import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
 
 @Entity
 public class Organizacao {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idOrganizacao;
     private String nome;
     @Column(name = "limite")
-    private Integer parametroIdeal;
+    private Integer limite;
 
     public Long getIdOrganizacao() {
         return idOrganizacao;
