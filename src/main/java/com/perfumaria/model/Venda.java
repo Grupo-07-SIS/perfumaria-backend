@@ -13,11 +13,13 @@ public class Venda {
     private Long idVenda;
     private LocalDate dataVenda;
     private Double valorTotal;
-    private String forma;
+    private Double subtotal;
+    private String tipoVenda;
     private Double desconto;
     private String tipo;
-    private LocalDateTime dataHora;
-    private Double valorFinal;
+    private LocalDateTime dataEnvio;
+    private Double valorFrete;
+    private Integer status;
 
     @ManyToOne
     @JoinColumn(name = "fkCliente")
@@ -47,12 +49,20 @@ public class Venda {
         this.valorTotal = valorTotal;
     }
 
-    public String getForma() {
-        return forma;
+    public Double getSubtotal() {
+        return subtotal;
     }
 
-    public void setForma(String forma) {
-        this.forma = forma;
+    public void setSubtotal(Double subtotal) {
+        this.subtotal = subtotal;
+    }
+
+    public String getTipoVenda() {
+        return tipoVenda;
+    }
+
+    public void setTipoVenda(String tipoVenda) {
+        this.tipoVenda = tipoVenda;
     }
 
     public Double getDesconto() {
@@ -71,20 +81,28 @@ public class Venda {
         this.tipo = tipo;
     }
 
-    public LocalDateTime getDataHora() {
-        return dataHora;
+    public LocalDateTime getDataEnvio() {
+        return dataEnvio;
     }
 
-    public void setDataHora(LocalDateTime dataHora) {
-        this.dataHora = dataHora;
+    public void setDataEnvio(LocalDateTime dataEnvio) {
+        this.dataEnvio = dataEnvio;
     }
 
-    public Double getValorFinal() {
-        return valorFinal;
+    public Double getValorFrete() {
+        return valorFrete;
     }
 
-    public void setValorFinal(Double valorFinal) {
-        this.valorFinal = valorFinal;
+    public void setValorFrete(Double valorFrete) {
+        this.valorFrete = valorFrete;
+    }
+
+    public Integer getStatus() {
+        return status;
+    }
+
+    public void setStatus(Integer status) {
+        this.status = status;
     }
 
     public Cliente getCliente() {
