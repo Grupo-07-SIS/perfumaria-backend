@@ -14,6 +14,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
+import jakarta.validation.Valid;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -61,7 +63,7 @@ public class ClientesController {
                         @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
                         @ApiResponse(responseCode = "409", description = "Telefone do cliente ja cadastrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
         })
-        public ResponseEntity<ClienteResponseDTO> criar(@RequestBody ClienteRequestDTO request) {
+        public ResponseEntity<ClienteResponseDTO> criar(@Valid @RequestBody ClienteRequestDTO request) {
                 return ResponseEntity.status(HttpStatus.CREATED).body(clienteService.criar(request));
         }
 
@@ -76,7 +78,7 @@ public class ClientesController {
         })
         public ResponseEntity<ClienteResponseDTO> atualizar(
                         @PathVariable @Parameter(description = "ID do cliente", example = "1") Long id,
-                        @RequestBody ClienteRequestDTO request) {
+                        @Valid @RequestBody ClienteRequestDTO request) {
                 return ResponseEntity.ok(clienteService.atualizar(id, request));
         }
 

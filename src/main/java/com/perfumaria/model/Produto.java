@@ -12,18 +12,24 @@ public class Produto {
     private Long idProduto;
     private String nome;
     private String marca;
-    private Double preco;
+
+    @Column(name = "precoPago")
+    private Double precoPago;
+
+    @Column(name = "precoVenda")
+    private Double precoVenda;
+
     private LocalDate dataCadastro;
     private Integer status;
     private Double volume;
-    private String codigo;
+    private String medida;
 
     @ManyToOne
     @JoinColumn(name = "fkCategoria")
     private Categoria categoria;
 
     @ManyToOne
-    @JoinColumn(name = "fkOrganizacao")
+    @JoinColumn(name = "Organizacao_idOrganizacao")
     private Organizacao organizacao;
 
     public Long getIdProduto() {
@@ -50,12 +56,20 @@ public class Produto {
         this.marca = marca;
     }
 
-    public Double getPreco() {
-        return preco;
+    public Double getPrecoPago() {
+        return precoPago;
     }
 
-    public void setPreco(Double preco) {
-        this.preco = preco;
+    public void setPrecoPago(Double precoPago) {
+        this.precoPago = precoPago;
+    }
+
+    public Double getPrecoVenda() {
+        return precoVenda;
+    }
+
+    public void setPrecoVenda(Double precoVenda) {
+        this.precoVenda = precoVenda;
     }
 
     public LocalDate getDataCadastro() {
@@ -82,12 +96,12 @@ public class Produto {
         this.volume = volume;
     }
 
-    public String getCodigo() {
-        return codigo;
+    public String getMedida() {
+        return medida;
     }
 
-    public void setCodigo(String codigo) {
-        this.codigo = codigo;
+    public void setMedida(String medida) {
+        this.medida = medida;
     }
 
     public Categoria getCategoria() {

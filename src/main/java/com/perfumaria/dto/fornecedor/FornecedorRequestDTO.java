@@ -2,19 +2,34 @@ package com.perfumaria.dto.fornecedor;
 
 import com.perfumaria.dto.endereco.EnderecoRequestDTO;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 @Schema(description = "Dados para cadastro ou atualização de fornecedor")
 public class FornecedorRequestDTO {
 
+    @NotBlank(message = "nome é obrigatório")
+    @Size(max = 45, message = "nome deve ter no máximo 45 caracteres")
     @Schema(description = "Nome do fornecedor", example = "Natura Cosméticos")
     private String nome;
 
+    @Size(max = 20, message = "numero deve ter no máximo 20 caracteres")
+    @Schema(description = "Telefone do fornecedor", example = "11987654321")
+    private String numero;
+
+    @Email(message = "email com formato inválido")
+    @Size(max = 100, message = "email deve ter no máximo 100 caracteres")
     @Schema(description = "Email do fornecedor", example = "contato@natura.com")
     private String email;
 
+    @NotNull(message = "fkOrganizacao é obrigatório")
     @Schema(description = "ID da organização vinculada", example = "1")
     private Long fkOrganizacao;
 
+    @Valid
     @Schema(description = "Endereço do fornecedor")
     private EnderecoRequestDTO endereco;
 
@@ -24,6 +39,14 @@ public class FornecedorRequestDTO {
 
     public void setNome(String nome) {
         this.nome = nome;
+    }
+
+    public String getNumero() {
+        return numero;
+    }
+
+    public void setNumero(String numero) {
+        this.numero = numero;
     }
 
     public String getEmail() {

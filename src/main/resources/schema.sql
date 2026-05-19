@@ -82,7 +82,7 @@ CREATE TABLE IF NOT EXISTS Produto (
     idProduto                 INT         NOT NULL AUTO_INCREMENT,
     nome                      VARCHAR(45) NOT NULL,
     marca                     VARCHAR(45) NULL,
-    precoPago                 INT         NULL,
+    precoPago                 DOUBLE      NULL,
     precoVenda                DOUBLE      NOT NULL,
     dataCadastro              DATE        NOT NULL,
     fkCategoria               INT         NOT NULL,

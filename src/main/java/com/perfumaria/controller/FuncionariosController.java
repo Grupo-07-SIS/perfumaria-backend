@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -58,7 +59,7 @@ public class FuncionariosController {
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
             @ApiResponse(responseCode = "409", description = "Email do funcionario ja cadastrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
-    public ResponseEntity<FuncionarioResponseDTO> criar(@RequestBody FuncionarioRequestDTO request) {
+    public ResponseEntity<FuncionarioResponseDTO> criar(@Valid @RequestBody FuncionarioRequestDTO request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(funcionarioService.criar(request));
     }
 
@@ -73,7 +74,7 @@ public class FuncionariosController {
     })
     public ResponseEntity<FuncionarioResponseDTO> atualizar(
             @PathVariable @Parameter(description = "ID do funcionario", example = "550e8400-e29b-41d4-a716-446655440000") UUID id,
-            @RequestBody FuncionarioRequestDTO request) {
+            @Valid @RequestBody FuncionarioRequestDTO request) {
         return ResponseEntity.ok(funcionarioService.atualizar(id, request));
     }
 

@@ -1,0 +1,98 @@
+package com.perfumaria.service;
+
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.perfumaria.dto.fornecedor.FornecedorRequestDTO;
+import com.perfumaria.dto.fornecedor.FornecedorResponseDTO;
+import com.perfumaria.exception.DadosInvalidosException;
+import com.perfumaria.exception.EmailDuplicadoException;
+import com.perfumaria.exception.RecursoNaoEncontradoException;
+import com.perfumaria.mapper.EnderecoMapper;
+import com.perfumaria.mapper.FornecedorMapper;
+import com.perfumaria.model.Fornecedor;
+import com.perfumaria.model.Organizacao;
+import com.perfumaria.repository.FornecedorRepository;
+import com.perfumaria.repository.OrganizacaoRepository;
+
+@Service
+public class FornecedorService {
+
+    @Autowired
+    private FornecedorRepository fornecedorRepository;
+
+    @Autowired
+    private OrganizacaoRepository organizacaoRepository;
+
+    @Transactional(readOnly = true)
+    public List<FornecedorResponseDTO> listar() {
+        return fornecedorRepository.findAll().stream()
+                .map(FornecedorMapper::toResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public FornecedorResponseDTO buscarPorId(Long id) {
+        Fornecedor fornecedor = fornecedorRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Fornecedor nao encontrado"));
+        return FornecedorMapper.toResponse(fornecedor);
+    }
+
+    @Transactional
+    public FornecedorResponseDTO criar(FornecedorRequestDTO request) {
+        if (request.getEmail() != null && fornecedorRepository.existsByEmail(request.getEmail())) {
+            throw new EmailDuplicadoException("Email do fornecedor ja cadastrado");
+        }
+
+        Organizacao organizacao = resolverOrganizacao(request.getFkOrganizacao());
+
+        Fornecedor fornecedor = FornecedorMapper.toEntity(request, organizacao);
+        Fornecedor salvo = fornecedorRepository.save(fornecedor);
+        return FornecedorMapper.toResponse(salvo);
+    }
+
+    @Transactional
+    public FornecedorResponseDTO atualizar(Long id, FornecedorRequestDTO request) {
+        Fornecedor fornecedor = fornecedorRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Fornecedor nao encontrado"));
+
+        if (request.getEmail() != null
+                && fornecedorRepository.existsByEmailAndIdFornecedorNot(request.getEmail(), id)) {
+            throw new EmailDuplicadoException("Email do fornecedor ja cadastrado");
+        }
+
+        Organizacao organizacao = resolverOrganizacao(request.getFkOrganizacao());
+
+        fornecedor.setNome(request.getNome());
+        fornecedor.setNumero(request.getNumero());
+        fornecedor.setEmail(request.getEmail());
+        fornecedor.setOrganizacao(organizacao);
+
+        if (request.getEndereco() == null) {
+            fornecedor.setEndereco(null);
+        } else if (fornecedor.getEndereco() == null) {
+            fornecedor.setEndereco(EnderecoMapper.toEntity(request.getEndereco()));
+        } else {
+            EnderecoMapper.updateEntity(request.getEndereco(), fornecedor.getEndereco());
+        }
+
+        Fornecedor salvo = fornecedorRepository.save(fornecedor);
+        return FornecedorMapper.toResponse(salvo);
+    }
+
+    @Transactional
+    public void remover(Long id) {
+        if (!fornecedorRepository.existsById(id)) {
+            throw new RecursoNaoEncontradoException("Fornecedor nao encontrado");
+        }
+        fornecedorRepository.deleteById(id);
+    }
+
+    private Organizacao resolverOrganizacao(Long idOrganizacao) {
+        return organizacaoRepository.findById(idOrganizacao)
+                .orElseThrow(() -> new DadosInvalidosException("Organizacao informada nao existe"));
+    }
+}
