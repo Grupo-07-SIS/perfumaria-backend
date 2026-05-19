@@ -1,0 +1,439 @@
+package com.perfumaria.service;
+
+import com.perfumaria.dto.produto.ProdutoResponseDTO;
+import com.perfumaria.dto.venda.ItemVendaRequestDTO;
+import com.perfumaria.dto.venda.VendaPatchRequestDTO;
+import com.perfumaria.dto.venda.VendaRequestDTO;
+import com.perfumaria.dto.venda.VendaResponseDTO;
+import com.perfumaria.exception.DadosInvalidosException;
+import com.perfumaria.exception.RecursoNaoEncontradoException;
+import com.perfumaria.model.Cliente;
+import com.perfumaria.model.ItensVenda;
+import com.perfumaria.model.Produto;
+import com.perfumaria.model.Venda;
+import com.perfumaria.repository.ClienteRepository;
+import com.perfumaria.repository.ItensVendaRepository;
+import com.perfumaria.repository.ProdutoRepository;
+import com.perfumaria.repository.VendaRepository;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.LocalDate;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("VendaService - Testes Unitários")
+class VendaServiceTest {
+
+    @Mock
+    private VendaRepository vendaRepository;
+
+    @Mock
+    private ItensVendaRepository itensVendaRepository;
+
+    @Mock
+    private ClienteRepository clienteRepository;
+
+    @Mock
+    private ProdutoRepository produtoRepository;
+
+    @InjectMocks
+    private VendaService vendaService;
+
+    // ---------- Helpers ----------
+    private Cliente buildCliente(Long id, String nome) {
+        Cliente c = new Cliente();
+        c.setIdCliente(id);
+        c.setNome(nome);
+        return c;
+    }
+
+    private Produto buildProduto(Long id, String nome, Double precoVenda) {
+        Produto p = new Produto();
+        p.setIdProduto(id);
+        p.setNome(nome);
+        p.setPrecoVenda(precoVenda);
+        return p;
+    }
+
+    private Venda buildVenda(Long id, Cliente cliente, LocalDate data, Double valorTotal) {
+        Venda v = new Venda();
+        v.setIdVenda(id);
+        v.setCliente(cliente);
+        v.setDataVenda(data);
+        v.setValorTotal(valorTotal);
+        v.setStatus(1);
+        return v;
+    }
+
+    private ItensVenda buildItem(Long id, Produto produto, Venda venda, Integer qtd, Double precoTotal) {
+        ItensVenda item = new ItensVenda();
+        item.setIdItensVenda(id);
+        item.setProduto(produto);
+        item.setVenda(venda);
+        item.setQuantidade(qtd);
+        item.setPrecoTotal(precoTotal);
+        return item;
+    }
+
+    private VendaRequestDTO buildVendaRequest(Long clienteId, List<ItemVendaRequestDTO> itens) {
+        VendaRequestDTO dto = new VendaRequestDTO();
+        dto.setClienteId(clienteId);
+        dto.setItens(itens);
+        dto.setForma("PIX");
+        dto.setTipo("PRESENCIAL");
+        return dto;
+    }
+
+    private ItemVendaRequestDTO buildItemRequest(Long produtoId, Integer quantidade) {
+        ItemVendaRequestDTO dto = new ItemVendaRequestDTO();
+        dto.setProdutoId(produtoId);
+        dto.setQuantidade(quantidade);
+        return dto;
+    }
+
+    // ============================================================
+    // listar()
+    // ============================================================
+    @Nested
+    @DisplayName("listar()")
+    class Listar {
+
+        @Test
+        @DisplayName("deve retornar lista de vendas sem itens")
+        void deveRetornarListaSemItens() {
+            Cliente cliente = buildCliente(1L, "Maria Silva");
+            Venda v1 = buildVenda(1L, cliente, LocalDate.of(2026, 3, 1), 599.90);
+            Venda v2 = buildVenda(2L, cliente, LocalDate.of(2026, 3, 15), 699.90);
+            when(vendaRepository.findAll()).thenReturn(List.of(v1, v2));
+
+            List<VendaResponseDTO> resultado = vendaService.listar();
+
+            assertAll(
+                    () -> assertEquals(2, resultado.size()),
+                    () -> assertEquals("Maria Silva", resultado.get(0).getClienteNome()),
+                    () -> assertNull(resultado.get(0).getItens()),
+                    () -> assertNull(resultado.get(1).getItens())
+            );
+        }
+
+        @Test
+        @DisplayName("deve retornar lista vazia quando não há vendas")
+        void deveRetornarListaVazia() {
+            when(vendaRepository.findAll()).thenReturn(Collections.emptyList());
+
+            List<VendaResponseDTO> resultado = vendaService.listar();
+
+            assertTrue(resultado.isEmpty());
+        }
+    }
+
+    // ============================================================
+    // buscarPorId()
+    // ============================================================
+    @Nested
+    @DisplayName("buscarPorId()")
+    class BuscarPorId {
+
+        @Test
+        @DisplayName("deve retornar venda com itens quando encontrada")
+        void deveRetornarVendaComItens() {
+            Cliente cliente = buildCliente(1L, "Maria Silva");
+            Produto produto = buildProduto(1L, "Sauvage", 599.90);
+            Venda venda = buildVenda(1L, cliente, LocalDate.of(2026, 3, 1), 599.90);
+            ItensVenda item = buildItem(1L, produto, venda, 1, 599.90);
+
+            when(vendaRepository.findById(1L)).thenReturn(Optional.of(venda));
+            when(itensVendaRepository.findByVenda(venda)).thenReturn(List.of(item));
+
+            VendaResponseDTO resultado = vendaService.buscarPorId(1L);
+
+            assertAll(
+                    () -> assertEquals(1L, resultado.getId()),
+                    () -> assertEquals("Maria Silva", resultado.getClienteNome()),
+                    () -> assertNotNull(resultado.getItens()),
+                    () -> assertEquals(1, resultado.getItens().size()),
+                    () -> assertEquals("Sauvage", resultado.getItens().get(0).getProdutoNome()),
+                    () -> assertEquals(599.90, resultado.getItens().get(0).getValorTotal())
+            );
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando venda não encontrada")
+        void deveLancarExcecaoQuandoNaoEncontrada() {
+            when(vendaRepository.findById(99L)).thenReturn(Optional.empty());
+
+            assertThrows(RecursoNaoEncontradoException.class,
+                    () -> vendaService.buscarPorId(99L));
+        }
+    }
+
+    // ============================================================
+    // criar()
+    // ============================================================
+    @Nested
+    @DisplayName("criar()")
+    class Criar {
+
+        @Test
+        @DisplayName("deve criar venda com itens calculando precoTotal = precoVenda * quantidade")
+        void deveCriarVendaComItens() {
+            Cliente cliente = buildCliente(1L, "Maria Silva");
+            Produto produto = buildProduto(1L, "Sauvage", 599.90);
+            ItemVendaRequestDTO itemReq = buildItemRequest(1L, 2);
+            VendaRequestDTO request = buildVendaRequest(1L, List.of(itemReq));
+
+            when(clienteRepository.findById(1L)).thenReturn(Optional.of(cliente));
+            when(produtoRepository.findById(1L)).thenReturn(Optional.of(produto));
+            when(vendaRepository.save(any(Venda.class))).thenAnswer(inv -> {
+                Venda v = inv.getArgument(0);
+                v.setIdVenda(1L);
+                return v;
+            });
+
+            vendaService.criar(request);
+
+            verify(vendaRepository).save(any(Venda.class));
+            verify(itensVendaRepository).save(any(ItensVenda.class));
+        }
+
+        @Test
+        @DisplayName("deve calcular valorTotal como soma dos precoTotal dos itens")
+        void deveCalcularValorTotal() {
+            Cliente cliente = buildCliente(1L, "Maria Silva");
+            Produto p1 = buildProduto(1L, "Sauvage", 599.90);
+            Produto p2 = buildProduto(2L, "Bleu de Chanel", 699.90);
+            ItemVendaRequestDTO item1 = buildItemRequest(1L, 1);
+            ItemVendaRequestDTO item2 = buildItemRequest(2L, 2);
+            VendaRequestDTO request = buildVendaRequest(1L, List.of(item1, item2));
+
+            when(clienteRepository.findById(1L)).thenReturn(Optional.of(cliente));
+            when(produtoRepository.findById(1L)).thenReturn(Optional.of(p1));
+            when(produtoRepository.findById(2L)).thenReturn(Optional.of(p2));
+            when(vendaRepository.save(any(Venda.class))).thenAnswer(inv -> {
+                Venda v = inv.getArgument(0);
+                v.setIdVenda(1L);
+                // valorTotal = 599.90*1 + 699.90*2 = 1999.70
+                assertEquals(1999.70, v.getValorTotal(), 0.01);
+                return v;
+            });
+
+            vendaService.criar(request);
+
+            verify(vendaRepository).save(any(Venda.class));
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando cliente não encontrado")
+        void deveLancarExcecaoClienteNaoEncontrado() {
+            ItemVendaRequestDTO itemReq = buildItemRequest(1L, 1);
+            VendaRequestDTO request = buildVendaRequest(99L, List.of(itemReq));
+
+            when(clienteRepository.findById(99L)).thenReturn(Optional.empty());
+
+            assertThrows(RecursoNaoEncontradoException.class,
+                    () -> vendaService.criar(request));
+            verify(vendaRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando produto não encontrado")
+        void deveLancarExcecaoProdutoNaoEncontrado() {
+            Cliente cliente = buildCliente(1L, "Maria Silva");
+            ItemVendaRequestDTO itemReq = buildItemRequest(99L, 1);
+            VendaRequestDTO request = buildVendaRequest(1L, List.of(itemReq));
+
+            when(clienteRepository.findById(1L)).thenReturn(Optional.of(cliente));
+            when(produtoRepository.findById(99L)).thenReturn(Optional.empty());
+
+            assertThrows(RecursoNaoEncontradoException.class,
+                    () -> vendaService.criar(request));
+            verify(vendaRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando lista de itens está vazia")
+        void deveLancarExcecaoItensVazio() {
+            VendaRequestDTO request = buildVendaRequest(1L, Collections.emptyList());
+
+            assertThrows(DadosInvalidosException.class,
+                    () -> vendaService.criar(request));
+            verify(vendaRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando lista de itens é null")
+        void deveLancarExcecaoItensNull() {
+            VendaRequestDTO request = buildVendaRequest(1L, null);
+            request.setItens(null);
+
+            assertThrows(DadosInvalidosException.class,
+                    () -> vendaService.criar(request));
+            verify(vendaRepository, never()).save(any());
+        }
+    }
+
+    // ============================================================
+    // atualizar()
+    // ============================================================
+    @Nested
+    @DisplayName("atualizar()")
+    class Atualizar {
+
+        @Test
+        @DisplayName("deve atualizar status da venda")
+        void deveAtualizarStatus() {
+            Cliente cliente = buildCliente(1L, "Maria Silva");
+            Venda venda = buildVenda(1L, cliente, LocalDate.of(2026, 3, 1), 599.90);
+            VendaPatchRequestDTO patch = new VendaPatchRequestDTO();
+            patch.setStatus("FINALIZADA");
+
+            when(vendaRepository.findById(1L)).thenReturn(Optional.of(venda));
+            when(vendaRepository.save(any(Venda.class))).thenReturn(venda);
+            when(itensVendaRepository.findByVenda(venda)).thenReturn(Collections.emptyList());
+
+            VendaResponseDTO resultado = vendaService.atualizar(1L, patch);
+
+            assertNotNull(resultado);
+            verify(vendaRepository).save(any(Venda.class));
+        }
+
+        @Test
+        @DisplayName("deve atualizar tipoPagamento da venda")
+        void deveAtualizarTipoPagamento() {
+            Cliente cliente = buildCliente(1L, "Maria Silva");
+            Venda venda = buildVenda(1L, cliente, LocalDate.of(2026, 3, 1), 599.90);
+            VendaPatchRequestDTO patch = new VendaPatchRequestDTO();
+            patch.setTipoPagamento("CARTAO");
+
+            when(vendaRepository.findById(1L)).thenReturn(Optional.of(venda));
+            when(vendaRepository.save(any(Venda.class))).thenReturn(venda);
+            when(itensVendaRepository.findByVenda(venda)).thenReturn(Collections.emptyList());
+
+            VendaResponseDTO resultado = vendaService.atualizar(1L, patch);
+
+            assertNotNull(resultado);
+            verify(vendaRepository).save(any(Venda.class));
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando venda não encontrada")
+        void deveLancarExcecaoQuandoNaoEncontrada() {
+            VendaPatchRequestDTO patch = new VendaPatchRequestDTO();
+            patch.setStatus("FINALIZADA");
+
+            when(vendaRepository.findById(99L)).thenReturn(Optional.empty());
+
+            assertThrows(RecursoNaoEncontradoException.class,
+                    () -> vendaService.atualizar(99L, patch));
+        }
+    }
+
+    // ============================================================
+    // remover()
+    // ============================================================
+    @Nested
+    @DisplayName("remover()")
+    class Remover {
+
+        @Test
+        @DisplayName("deve remover venda existente")
+        void deveRemoverVenda() {
+            when(vendaRepository.existsById(1L)).thenReturn(true);
+
+            vendaService.remover(1L);
+
+            verify(vendaRepository).deleteById(1L);
+        }
+
+        @Test
+        @DisplayName("deve lançar exceção quando venda não encontrada")
+        void deveLancarExcecaoQuandoNaoEncontrada() {
+            when(vendaRepository.existsById(99L)).thenReturn(false);
+
+            assertThrows(RecursoNaoEncontradoException.class,
+                    () -> vendaService.remover(99L));
+            verify(vendaRepository, never()).deleteById(anyLong());
+        }
+    }
+
+    // ============================================================
+    // buscarPorCliente()
+    // ============================================================
+    @Nested
+    @DisplayName("buscarPorCliente()")
+    class BuscarPorCliente {
+
+        @Test
+        @DisplayName("deve retornar vendas do cliente pelo nome")
+        void deveRetornarVendasDoCliente() {
+            Cliente cliente = buildCliente(1L, "Maria Silva");
+            Venda v1 = buildVenda(1L, cliente, LocalDate.of(2026, 3, 1), 599.90);
+            Venda v2 = buildVenda(2L, cliente, LocalDate.of(2026, 3, 15), 699.90);
+            when(vendaRepository.findByClienteNomeContainingIgnoreCase("Maria")).thenReturn(List.of(v1, v2));
+
+            List<VendaResponseDTO> resultado = vendaService.buscarPorCliente("Maria");
+
+            assertAll(
+                    () -> assertEquals(2, resultado.size()),
+                    () -> assertEquals("Maria Silva", resultado.get(0).getClienteNome())
+            );
+        }
+
+        @Test
+        @DisplayName("deve retornar lista vazia quando nenhuma venda encontrada")
+        void deveRetornarListaVazia() {
+            when(vendaRepository.findByClienteNomeContainingIgnoreCase("Inexistente"))
+                    .thenReturn(Collections.emptyList());
+
+            List<VendaResponseDTO> resultado = vendaService.buscarPorCliente("Inexistente");
+
+            assertTrue(resultado.isEmpty());
+        }
+    }
+
+    // ============================================================
+    // buscarItensParaVenda()
+    // ============================================================
+    @Nested
+    @DisplayName("buscarItensParaVenda()")
+    class BuscarItensParaVenda {
+
+        @Test
+        @DisplayName("deve retornar produtos pelo nome")
+        void deveRetornarProdutos() {
+            Produto p = buildProduto(1L, "Sauvage", 599.90);
+            when(produtoRepository.findByNomeContainingIgnoreCase("Sauvage")).thenReturn(List.of(p));
+
+            List<ProdutoResponseDTO> resultado = vendaService.buscarItensParaVenda("Sauvage");
+
+            assertAll(
+                    () -> assertEquals(1, resultado.size()),
+                    () -> assertEquals("Sauvage", resultado.get(0).getNome())
+            );
+        }
+
+        @Test
+        @DisplayName("deve retornar lista vazia quando nenhum produto encontrado")
+        void deveRetornarListaVazia() {
+            when(produtoRepository.findByNomeContainingIgnoreCase("XYZ"))
+                    .thenReturn(Collections.emptyList());
+
+            List<ProdutoResponseDTO> resultado = vendaService.buscarItensParaVenda("XYZ");
+
+            assertTrue(resultado.isEmpty());
+        }
+    }
+}

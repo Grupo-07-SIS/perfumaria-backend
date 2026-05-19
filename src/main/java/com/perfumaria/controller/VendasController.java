@@ -5,6 +5,7 @@ import com.perfumaria.dto.produto.ProdutoResponseDTO;
 import com.perfumaria.dto.venda.VendaPatchRequestDTO;
 import com.perfumaria.dto.venda.VendaRequestDTO;
 import com.perfumaria.dto.venda.VendaResponseDTO;
+import com.perfumaria.service.VendaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -13,6 +14,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -24,6 +27,9 @@ import java.util.List;
 @Tag(name = "Vendas")
 public class VendasController {
 
+    @Autowired
+    private VendaService vendaService;
+
     @GetMapping
     @Operation(summary = "Listar todas as vendas", description = "Retorna todas as vendas registradas no sistema com status, valores e dados do cliente. Sem itens e desconto.")
     @ApiResponses({
@@ -31,7 +37,7 @@ public class VendasController {
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
     public ResponseEntity<List<VendaResponseDTO>> listar() {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        return ResponseEntity.ok(vendaService.listar());
     }
 
     @GetMapping("/{id}")
@@ -43,7 +49,7 @@ public class VendasController {
     })
     public ResponseEntity<VendaResponseDTO> buscarPorId(
             @PathVariable @Parameter(description = "ID da venda", example = "1") Long id) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        return ResponseEntity.ok(vendaService.buscarPorId(id));
     }
 
     @GetMapping("/cliente")
@@ -54,7 +60,7 @@ public class VendasController {
     })
     public ResponseEntity<List<VendaResponseDTO>> listarPorCliente(
             @RequestParam @Parameter(description = "Nome do cliente", example = "Maria") String nomeCliente) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        return ResponseEntity.ok(vendaService.buscarPorCliente(nomeCliente));
     }
 
     @GetMapping("/itens-busca")
@@ -65,7 +71,7 @@ public class VendasController {
     })
     public ResponseEntity<List<ProdutoResponseDTO>> buscarItensParaVenda(
             @RequestParam @Parameter(description = "Termo de busca pelo nome do produto", example = "Sauvage") String nome) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        return ResponseEntity.ok(vendaService.buscarItensParaVenda(nome));
     }
 
     @PostMapping
@@ -75,8 +81,9 @@ public class VendasController {
             @ApiResponse(responseCode = "400", description = "Dados invalidos", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
-    public ResponseEntity<Void> criar(@RequestBody VendaRequestDTO request) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+    public ResponseEntity<Void> criar(@Valid @RequestBody VendaRequestDTO request) {
+        vendaService.criar(request);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
     @PatchMapping("/{id}")
@@ -89,8 +96,8 @@ public class VendasController {
     })
     public ResponseEntity<VendaResponseDTO> atualizar(
             @PathVariable @Parameter(description = "ID da venda", example = "1") Long id,
-            @RequestBody VendaPatchRequestDTO request) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+            @Valid @RequestBody VendaPatchRequestDTO request) {
+        return ResponseEntity.ok(vendaService.atualizar(id, request));
     }
 
     @DeleteMapping("/{id}")
@@ -102,6 +109,7 @@ public class VendasController {
     })
     public ResponseEntity<Void> remover(
             @PathVariable @Parameter(description = "ID da venda", example = "1") Long id) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        vendaService.remover(id);
+        return ResponseEntity.noContent().build();
     }
 }

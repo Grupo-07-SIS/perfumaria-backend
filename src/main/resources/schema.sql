@@ -133,12 +133,13 @@ CREATE TABLE IF NOT EXISTS Venda (
 );
 
 CREATE TABLE IF NOT EXISTS ItensVenda (
-    fkProduto  INT    NOT NULL,
-    fkCliente  INT    NOT NULL,
-    fkVenda    INT    NOT NULL,
-    quantidade INT    NOT NULL DEFAULT 1,
-    precoTotal DOUBLE NOT NULL,
-    PRIMARY KEY (fkProduto, fkVenda),
+    idItensVenda INT    NOT NULL AUTO_INCREMENT,
+    fkProduto    INT    NOT NULL,
+    fkCliente    INT    NOT NULL,
+    fkVenda      INT    NOT NULL,
+    quantidade   INT    NOT NULL DEFAULT 1,
+    precoTotal   DOUBLE NOT NULL,
+    PRIMARY KEY (idItensVenda),
     CONSTRAINT fk_itens_produto
         FOREIGN KEY (fkProduto)
         REFERENCES Produto (idProduto),

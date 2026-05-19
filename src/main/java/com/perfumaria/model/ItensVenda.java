@@ -16,6 +16,10 @@ public class ItensVenda {
     private Produto produto;
 
     @ManyToOne
+    @JoinColumn(name = "fkCliente")
+    private Cliente cliente;
+
+    @ManyToOne
     @JoinColumn(name = "fkVenda")
     private Venda venda;
 
@@ -49,6 +53,14 @@ public class ItensVenda {
 
     public void setProduto(Produto produto) {
         this.produto = produto;
+    }
+
+    public Cliente getCliente() {
+        return cliente;
+    }
+
+    public void setCliente(Cliente cliente) {
+        this.cliente = cliente;
     }
 
     public Venda getVenda() {
