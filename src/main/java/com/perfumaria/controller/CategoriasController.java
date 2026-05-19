@@ -3,6 +3,7 @@ package com.perfumaria.controller;
 import com.perfumaria.dto.categoria.CategoriaRequestDTO;
 import com.perfumaria.dto.categoria.CategoriaResponseDTO;
 import com.perfumaria.dto.error.ErrorResponseDTO;
+import com.perfumaria.service.CategoriaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -11,6 +12,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -22,6 +25,9 @@ import java.util.List;
 @Tag(name = "Categorias")
 public class CategoriasController {
 
+    @Autowired
+    private CategoriaService categoriaService;
+
     @GetMapping
     @Operation(summary = "Listar todas as categorias", description = "Retorna a lista completa de categorias de produtos disponiveis no sistema.")
     @ApiResponses({
@@ -29,7 +35,7 @@ public class CategoriasController {
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
     public ResponseEntity<List<CategoriaResponseDTO>> listar() {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        return ResponseEntity.ok(categoriaService.listar());
     }
 
     @GetMapping("/{id}")
@@ -41,7 +47,7 @@ public class CategoriasController {
     })
     public ResponseEntity<CategoriaResponseDTO> buscarPorId(
             @PathVariable @Parameter(description = "ID da categoria", example = "1") Long id) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        return ResponseEntity.ok(categoriaService.buscarPorId(id));
     }
 
     @PostMapping
@@ -52,8 +58,8 @@ public class CategoriasController {
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
             @ApiResponse(responseCode = "409", description = "Nome da categoria ja existe", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
-    public ResponseEntity<CategoriaResponseDTO> criar(@RequestBody CategoriaRequestDTO request) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+    public ResponseEntity<CategoriaResponseDTO> criar(@Valid @RequestBody CategoriaRequestDTO request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(categoriaService.criar(request));
     }
 
     @PutMapping("/{id}")
@@ -67,8 +73,8 @@ public class CategoriasController {
     })
     public ResponseEntity<CategoriaResponseDTO> atualizar(
             @PathVariable @Parameter(description = "ID da categoria", example = "1") Long id,
-            @RequestBody CategoriaRequestDTO request) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+            @Valid @RequestBody CategoriaRequestDTO request) {
+        return ResponseEntity.ok(categoriaService.atualizar(id, request));
     }
 
     @DeleteMapping("/{id}")
@@ -80,6 +86,7 @@ public class CategoriasController {
     })
     public ResponseEntity<Void> remover(
             @PathVariable @Parameter(description = "ID da categoria", example = "1") Long id) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        categoriaService.remover(id);
+        return ResponseEntity.noContent().build();
     }
 }
