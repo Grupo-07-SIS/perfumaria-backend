@@ -46,8 +46,7 @@ public class OpenApiConfig {
                         new Tag().name("Vendas").description("Registro, consulta e gerenciamento de vendas"),
                         new Tag().name("Decants Preço").description("Tabela de precos de decants (2ml, 3ml, 5ml, 10ml) por produto"),
                         new Tag().name("Organizações").description("CRUD de organizacoes (lojas/filiais)"),
-                        new Tag().name("Dashboard").description("Indicadores, graficos e metricas de desempenho em tempo real"),
-                        new Tag().name("Relatórios").description("Geracao de relatorios consolidados de vendas, estoque, clientes e financeiro")
+                        new Tag().name("Dashboard").description("Indicadores, graficos e metricas de desempenho em tempo real")
                 ));
     }
 }
