@@ -1,0 +1,87 @@
+package com.perfumaria.service;
+
+import com.perfumaria.dto.bodysplashpreco.BodySplashPrecoRequestDTO;
+import com.perfumaria.dto.bodysplashpreco.BodySplashPrecoResponseDTO;
+import com.perfumaria.exception.RecursoNaoEncontradoException;
+import com.perfumaria.mapper.BodySplashPrecoMapper;
+import com.perfumaria.model.BodySplashPreco;
+import com.perfumaria.model.Produto;
+import com.perfumaria.repository.BodySplashPrecoRepository;
+import com.perfumaria.repository.ProdutoRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+
+@Service
+public class BodySplashPrecoService {
+
+    @Autowired
+    private BodySplashPrecoRepository bodySplashPrecoRepository;
+
+    @Autowired
+    private ProdutoRepository produtoRepository;
+
+    @Transactional(readOnly = true)
+    public List<BodySplashPrecoResponseDTO> listar() {
+        return bodySplashPrecoRepository.findAll().stream()
+                .map(BodySplashPrecoMapper::toResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public BodySplashPrecoResponseDTO buscarPorId(Long id) {
+        BodySplashPreco entity = bodySplashPrecoRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Preco de body splash nao encontrado"));
+        return BodySplashPrecoMapper.toResponse(entity);
+    }
+
+    @Transactional(readOnly = true)
+    public BodySplashPrecoResponseDTO buscarPorProduto(Long produtoId) {
+        BodySplashPreco entity = bodySplashPrecoRepository.findByProduto_IdProduto(produtoId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Produto nao possui preco de body splash"));
+        return BodySplashPrecoMapper.toResponse(entity);
+    }
+
+    @Transactional
+    public BodySplashPrecoResponseDTO criar(BodySplashPrecoRequestDTO request) {
+        Produto produto = produtoRepository.findById(request.getProdutoId())
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Produto nao encontrado"));
+
+        if (bodySplashPrecoRepository.existsByProduto_IdProduto(request.getProdutoId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Produto ja possui preco de body splash");
+        }
+
+        BodySplashPreco entity = BodySplashPrecoMapper.toEntity(request, produto);
+        BodySplashPreco salvo = bodySplashPrecoRepository.save(entity);
+        return BodySplashPrecoMapper.toResponse(salvo);
+    }
+
+    @Transactional
+    public BodySplashPrecoResponseDTO atualizar(Long id, BodySplashPrecoRequestDTO request) {
+        BodySplashPreco entity = bodySplashPrecoRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Preco de body splash nao encontrado"));
+
+        Produto produto = produtoRepository.findById(request.getProdutoId())
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Produto nao encontrado"));
+
+        if (bodySplashPrecoRepository.existsByProduto_IdProdutoAndIdNot(request.getProdutoId(), id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Produto ja possui preco de body splash");
+        }
+
+        BodySplashPrecoMapper.atualizarEntity(entity, request, produto);
+        BodySplashPreco salvo = bodySplashPrecoRepository.save(entity);
+        return BodySplashPrecoMapper.toResponse(salvo);
+    }
+
+    @Transactional
+    public void remover(Long id) {
+        if (!bodySplashPrecoRepository.existsById(id)) {
+            throw new RecursoNaoEncontradoException("Preco de body splash nao encontrado");
+        }
+        bodySplashPrecoRepository.deleteById(id);
+    }
+}
