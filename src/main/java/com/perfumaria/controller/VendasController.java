@@ -3,8 +3,11 @@ package com.perfumaria.controller;
 import com.perfumaria.dto.error.ErrorResponseDTO;
 import com.perfumaria.dto.produto.ProdutoResponseDTO;
 import com.perfumaria.dto.venda.VendaPatchRequestDTO;
+import com.perfumaria.dto.venda.VendaRecenteDTO;
 import com.perfumaria.dto.venda.VendaRequestDTO;
 import com.perfumaria.dto.venda.VendaResponseDTO;
+import com.perfumaria.dto.venda.VendaResumoDTO;
+import com.perfumaria.dto.venda.VendasOnlineDTO;
 import com.perfumaria.service.VendaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -72,6 +75,37 @@ public class VendasController {
     public ResponseEntity<List<ProdutoResponseDTO>> buscarItensParaVenda(
             @RequestParam @Parameter(description = "Termo de busca pelo nome do produto", example = "Sauvage") String nome) {
         return ResponseEntity.ok(vendaService.buscarItensParaVenda(nome));
+    }
+
+    @GetMapping("/recentes")
+    @Operation(summary = "Vendas recentes", description = "Retorna as ultimas vendas registradas com nome do cliente, data e hora, meio de pagamento, status e preco.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Vendas recentes retornadas com sucesso", content = @Content(array = @ArraySchema(schema = @Schema(implementation = VendaRecenteDTO.class)))),
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    public ResponseEntity<List<VendaRecenteDTO>> vendasRecentes(
+            @RequestParam(defaultValue = "5") @Parameter(description = "Quantidade de vendas a retornar", example = "5") Integer limite) {
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+    }
+
+    @GetMapping("/resumo")
+    @Operation(summary = "Resumo geral de vendas", description = "Retorna o resumo consolidado de vendas: total, finalizadas, canceladas e faturamento total.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Resumo geral de vendas", content = @Content(schema = @Schema(implementation = VendaResumoDTO.class))),
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    public ResponseEntity<VendaResumoDTO> resumo() {
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+    }
+
+    @GetMapping("/online")
+    @Operation(summary = "Métricas de vendas online", description = "Retorna as metricas do canal de vendas online: pendentes, finalizadas e total de pedidos.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Metricas de vendas online", content = @Content(schema = @Schema(implementation = VendasOnlineDTO.class))),
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    public ResponseEntity<VendasOnlineDTO> vendasOnline() {
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @PostMapping

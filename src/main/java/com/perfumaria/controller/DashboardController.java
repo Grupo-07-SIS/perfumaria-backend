@@ -2,7 +2,6 @@ package com.perfumaria.controller;
 
 import com.perfumaria.dto.dashboard.*;
 import com.perfumaria.dto.error.ErrorResponseDTO;
-import com.perfumaria.dto.produto.ProdutoResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -22,74 +21,36 @@ import java.util.List;
 @Tag(name = "Dashboard")
 public class DashboardController {
 
-    @GetMapping("/kpis")
-    @Operation(summary = "KPIs consolidados do período", description = "Retorna indicadores-chave de desempenho (vendas, faturamento, ticket medio, estoque critico, pedidos) para o periodo selecionado.")
+    @GetMapping("/kpis-dashboard")
+    @Operation(summary = "KPIs do dashboard", description = "Retorna os KPIs do dashboard (vendas, faturamento, margem de lucro e clientes cadastrados) no periodo selecionado, com comparacao percentual em relacao ao periodo imediatamente anterior (dia -> 1 dia anterior; semana -> 7 dias anteriores; mes -> 30 dias anteriores).")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "KPIs calculados com sucesso", content = @Content(schema = @Schema(implementation = DashboardKpisDTO.class))),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
-    public ResponseEntity<DashboardKpisDTO> kpis(
-            @RequestParam @Parameter(description = "Periodo: diario, 7dias, 30dias, semestre", example = "30dias") String periodo) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
-    }
-
-    @GetMapping("/faturamento")
-    @Operation(summary = "Evolução do faturamento ao longo do tempo", description = "Retorna uma serie temporal com a evolucao do faturamento entre as datas informadas, agrupado pelo intervalo escolhido.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Serie temporal de faturamento", content = @Content(array = @ArraySchema(schema = @Schema(implementation = TimeSeriesDataPointDTO.class)))),
-            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
-    })
-    public ResponseEntity<List<TimeSeriesDataPointDTO>> faturamento(
-            @RequestParam @Parameter(description = "Data inicio (yyyy-MM-dd)", example = "2026-01-01") String dataInicio,
-            @RequestParam @Parameter(description = "Data fim (yyyy-MM-dd)", example = "2026-03-31") String dataFim,
-            @RequestParam @Parameter(description = "Intervalo: diario, semanal, mensal", example = "mensal") String intervalo) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
-    }
-
-    @GetMapping("/vendas")
-    @Operation(summary = "Volume de vendas ao longo do tempo", description = "Retorna uma serie temporal com a quantidade de vendas entre as datas informadas.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Serie temporal de vendas", content = @Content(array = @ArraySchema(schema = @Schema(implementation = TimeSeriesDataPointDTO.class)))),
-            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
-    })
-    public ResponseEntity<List<TimeSeriesDataPointDTO>> vendas(
-            @RequestParam @Parameter(description = "Data inicio (yyyy-MM-dd)", example = "2026-01-01") String dataInicio,
-            @RequestParam @Parameter(description = "Data fim (yyyy-MM-dd)", example = "2026-03-31") String dataFim,
-            @RequestParam @Parameter(description = "Intervalo: diario, semanal, mensal", example = "semanal") String intervalo) {
+    public ResponseEntity<DashboardKpisDTO> kpisDashboard(
+            @RequestParam @Parameter(description = "Periodo: dia, semana, mes", example = "mes") String periodo) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @GetMapping("/top-produtos")
-    @Operation(summary = "Ranking dos produtos mais vendidos", description = "Retorna um ranking com os produtos mais vendidos no periodo, ordenados por quantidade.")
+    @Operation(summary = "Ranking dos produtos mais vendidos", description = "Retorna o ranking dos produtos mais vendidos no periodo, ordenados pela quantidade vendida.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Top produtos retornados com sucesso", content = @Content(array = @ArraySchema(schema = @Schema(implementation = TopProdutoDTO.class)))),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
     public ResponseEntity<List<TopProdutoDTO>> topProdutos(
             @RequestParam(defaultValue = "5") @Parameter(description = "Quantidade no ranking", example = "5") Integer limite,
-            @RequestParam @Parameter(description = "Periodo: diario, 7dias, 30dias, semestre", example = "30dias") String periodo) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
-    }
-
-    @GetMapping("/receita-marca")
-    @Operation(summary = "Faturamento agrupado por marca", description = "Retorna o faturamento total agrupado por marca de produto no periodo.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Receita por marca", content = @Content(array = @ArraySchema(schema = @Schema(implementation = ReceitaMarcaDTO.class)))),
-            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
-    })
-    public ResponseEntity<List<ReceitaMarcaDTO>> receitaMarca(
-            @RequestParam @Parameter(description = "Periodo: diario, 7dias, 30dias, semestre", example = "30dias") String periodo) {
+            @RequestParam @Parameter(description = "Periodo: dia, semana, mes", example = "mes") String periodo) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @GetMapping("/distribuicao-categoria")
-    @Operation(summary = "Distribuição percentual de vendas por categoria", description = "Retorna a distribuicao percentual das vendas agrupadas por categoria de produto.")
+    @Operation(summary = "Faturamento por categoria", description = "Retorna o faturamento total agrupado por categoria de produto (sem filtro de periodo).")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Distribuicao por categoria", content = @Content(array = @ArraySchema(schema = @Schema(implementation = DistribuicaoCategoriaDTO.class)))),
+            @ApiResponse(responseCode = "200", description = "Faturamento por categoria", content = @Content(array = @ArraySchema(schema = @Schema(implementation = DistribuicaoCategoriaDTO.class)))),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
-    public ResponseEntity<List<DistribuicaoCategoriaDTO>> distribuicaoCategoria(
-            @RequestParam @Parameter(description = "Periodo: diario, 7dias, 30dias, semestre", example = "30dias") String periodo) {
+    public ResponseEntity<List<DistribuicaoCategoriaDTO>> distribuicaoCategoria() {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
@@ -119,12 +80,12 @@ public class DashboardController {
     }
 
     @GetMapping("/estoque-critico")
-    @Operation(summary = "Produtos com estoque abaixo do mínimo", description = "Retorna a lista de produtos cujo estoque esta abaixo do parametro ideal da organizacao.")
+    @Operation(summary = "Produtos em estoque crítico", description = "Retorna a lista de produtos em situacao de estoque critico, contendo apenas o nome do produto e as unidades vendidas.")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Produtos em estoque critico", content = @Content(array = @ArraySchema(schema = @Schema(implementation = ProdutoResponseDTO.class)))),
+            @ApiResponse(responseCode = "200", description = "Produtos em estoque critico", content = @Content(array = @ArraySchema(schema = @Schema(implementation = EstoqueCriticoDTO.class)))),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
-    public ResponseEntity<List<ProdutoResponseDTO>> estoqueCritico() {
+    public ResponseEntity<List<EstoqueCriticoDTO>> estoqueCritico() {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
