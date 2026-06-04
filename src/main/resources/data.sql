@@ -117,10 +117,3 @@ FROM Produto p
 JOIN Cliente c ON c.telefone = '11999998888'
 JOIN Venda v ON v.fkCliente = c.idCliente AND v.dataVenda = '2026-04-01' AND v.valorTotal = 1299.80
 WHERE p.nome = 'Bleu de Chanel';
-
-INSERT INTO ItensVenda (fkProduto, fkCliente, fkVenda, quantidade, precoTotal)
-SELECT p.idProduto, c.idCliente, v.idVenda, 1, 599.90
-FROM Produto p
-JOIN Cliente c ON c.telefone = '11988887777'
-JOIN Venda v ON v.fkCliente = c.idCliente AND v.dataVenda = '2026-04-10' AND v.valorTotal = 599.90
-WHERE p.nome = 'Sauvage';
