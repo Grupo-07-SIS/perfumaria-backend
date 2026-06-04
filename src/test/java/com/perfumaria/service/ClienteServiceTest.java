@@ -264,6 +264,27 @@ class ClienteServiceTest {
         }
 
         @Test
+        @DisplayName("deve criar novo endereço quando cliente não tem endereço e request tem endereço")
+        void deveCriarEnderecoQuandoClienteSemEndereco() {
+            // Arrange
+            Cliente existente = buildClienteEntity(1L, "Maria", "11999998888");
+            // existente.getEndereco() is null by default
+            when(clienteRepository.findById(1L)).thenReturn(Optional.of(existente));
+            when(clienteRepository.existsByTelefoneAndIdClienteNot("11999998888", 1L)).thenReturn(false);
+            when(clienteRepository.save(any(Cliente.class))).thenAnswer(inv -> inv.getArgument(0));
+            when(vendaRepository.countByClienteIdCliente(1L)).thenReturn(0);
+
+            ClienteRequestDTO request = buildClienteRequestComEndereco("Maria", "11999998888");
+
+            // Act
+            clienteService.atualizar(1L, request);
+
+            // Assert
+            assertNotNull(existente.getEndereco());
+            assertEquals("Rua das Flores", existente.getEndereco().getLogradouro());
+        }
+
+        @Test
         @DisplayName("deve lançar RecursoNaoEncontradoException quando cliente não existe")
         void deveLancarQuandoClienteNaoExiste() {
             // Arrange

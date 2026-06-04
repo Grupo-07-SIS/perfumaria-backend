@@ -1,10 +1,12 @@
 package com.perfumaria.service;
 
+import com.perfumaria.dto.endereco.EnderecoRequestDTO;
 import com.perfumaria.dto.fornecedor.FornecedorRequestDTO;
 import com.perfumaria.dto.fornecedor.FornecedorResponseDTO;
 import com.perfumaria.exception.DadosInvalidosException;
 import com.perfumaria.exception.EmailDuplicadoException;
 import com.perfumaria.exception.RecursoNaoEncontradoException;
+import com.perfumaria.model.Endereco;
 import com.perfumaria.model.Fornecedor;
 import com.perfumaria.model.Organizacao;
 import com.perfumaria.repository.FornecedorRepository;
@@ -25,6 +27,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -78,6 +81,18 @@ class FornecedorServiceTest {
         req.setNumero("11987654321");
         req.setFkOrganizacao(fkOrg);
         return req;
+    }
+
+    private EnderecoRequestDTO buildEnderecoRequest() {
+        EnderecoRequestDTO end = new EnderecoRequestDTO();
+        end.setLogradouro("Rua das Flores");
+        end.setNumero("123");
+        end.setComplemento("Sala 1");
+        end.setCep("01234-567");
+        end.setBairro("Centro");
+        end.setCidade("Sao Paulo");
+        end.setUf("SP");
+        return end;
     }
 
     // ============================================================
@@ -288,6 +303,71 @@ class FornecedorServiceTest {
             // Act + Assert
             assertThrows(EmailDuplicadoException.class, () -> fornecedorService.atualizar(5L, req));
             verify(fornecedorRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("não deve verificar duplicidade quando email é null")
+        void naoDeveVerificarEmailQuandoEmailNulo() {
+            // Arrange
+            Fornecedor existente = buildFornecedor(5L, "Natura", "contato@natura.com");
+            when(fornecedorRepository.findById(5L)).thenReturn(Optional.of(existente));
+            when(organizacaoRepository.findById(1L)).thenReturn(Optional.of(buildOrganizacao(1L)));
+            when(fornecedorRepository.save(any(Fornecedor.class))).thenAnswer(inv -> inv.getArgument(0));
+
+            FornecedorRequestDTO req = buildRequest("Natura", null, 1L);
+
+            // Act
+            fornecedorService.atualizar(5L, req);
+
+            // Assert
+            verify(fornecedorRepository, never()).existsByEmailAndIdFornecedorNot(any(), any());
+            verify(fornecedorRepository).save(any(Fornecedor.class));
+        }
+
+        @Test
+        @DisplayName("deve criar novo endereço quando fornecedor não tem endereço e request tem endereço")
+        void deveCriarEnderecoQuandoFornecedorSemEndereco() {
+            // Arrange
+            Fornecedor existente = buildFornecedor(5L, "Natura", "contato@natura.com");
+            // existente.getEndereco() is null by default
+            when(fornecedorRepository.findById(5L)).thenReturn(Optional.of(existente));
+            when(fornecedorRepository.existsByEmailAndIdFornecedorNot("contato@natura.com", 5L)).thenReturn(false);
+            when(organizacaoRepository.findById(1L)).thenReturn(Optional.of(buildOrganizacao(1L)));
+            when(fornecedorRepository.save(any(Fornecedor.class))).thenAnswer(inv -> inv.getArgument(0));
+
+            FornecedorRequestDTO req = buildRequest("Natura", "contato@natura.com", 1L);
+            req.setEndereco(buildEnderecoRequest());
+
+            // Act
+            fornecedorService.atualizar(5L, req);
+
+            // Assert
+            assertNotNull(existente.getEndereco());
+            assertEquals("Rua das Flores", existente.getEndereco().getLogradouro());
+        }
+
+        @Test
+        @DisplayName("deve atualizar endereço existente quando fornecedor e request têm endereço")
+        void deveAtualizarEnderecoExistente() {
+            // Arrange
+            Fornecedor existente = buildFornecedor(5L, "Natura", "contato@natura.com");
+            Endereco enderecoAtual = new Endereco();
+            enderecoAtual.setLogradouro("Av. Paulista");
+            existente.setEndereco(enderecoAtual);
+            when(fornecedorRepository.findById(5L)).thenReturn(Optional.of(existente));
+            when(fornecedorRepository.existsByEmailAndIdFornecedorNot("contato@natura.com", 5L)).thenReturn(false);
+            when(organizacaoRepository.findById(1L)).thenReturn(Optional.of(buildOrganizacao(1L)));
+            when(fornecedorRepository.save(any(Fornecedor.class))).thenAnswer(inv -> inv.getArgument(0));
+
+            FornecedorRequestDTO req = buildRequest("Natura", "contato@natura.com", 1L);
+            req.setEndereco(buildEnderecoRequest());
+
+            // Act
+            fornecedorService.atualizar(5L, req);
+
+            // Assert
+            assertSame(enderecoAtual, existente.getEndereco());
+            assertEquals("Rua das Flores", existente.getEndereco().getLogradouro());
         }
     }
 
