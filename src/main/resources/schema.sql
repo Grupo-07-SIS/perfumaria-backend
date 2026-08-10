@@ -114,6 +114,22 @@ CREATE TABLE IF NOT EXISTS DecantsPreco (
         ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS BodySplashPreco (
+    idBodySplashPreco INT            NOT NULL AUTO_INCREMENT,
+    Produto_idProduto INT            NOT NULL,
+    preco10ml         DECIMAL(10,2)  NULL,
+    preco15ml         DECIMAL(10,2)  NULL,
+    preco20ml         DECIMAL(10,2)  NULL,
+    preco25ml         DECIMAL(10,2)  NULL,
+    preco30ml         DECIMAL(10,2)  NULL,
+    PRIMARY KEY (idBodySplashPreco),
+    CONSTRAINT uq_bodysplash_produto UNIQUE (Produto_idProduto),
+    CONSTRAINT fk_bodysplash_produto
+        FOREIGN KEY (Produto_idProduto)
+        REFERENCES Produto (idProduto)
+        ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS Venda (
     idVenda    INT         NOT NULL AUTO_INCREMENT,
     fkCliente  INT         NOT NULL,
