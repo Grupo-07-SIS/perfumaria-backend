@@ -68,6 +68,7 @@ class ClienteServiceTest {
         cliente.setIdCliente(id);
         cliente.setNome(nome);
         cliente.setTelefone(telefone);
+        cliente.setEmail(nome.toLowerCase().replace(" ", ".") + "@email.com");
         cliente.setStatus(1);
         cliente.setDataCadastro(LocalDate.now());
         return cliente;
@@ -77,6 +78,7 @@ class ClienteServiceTest {
         ClienteRequestDTO request = new ClienteRequestDTO();
         request.setNome(nome);
         request.setTelefone(telefone);
+        request.setEmail(nome.toLowerCase().replace(" ", ".") + "@email.com");
         return request;
     }
 

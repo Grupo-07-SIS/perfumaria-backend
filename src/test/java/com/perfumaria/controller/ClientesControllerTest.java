@@ -16,14 +16,18 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
@@ -80,6 +84,7 @@ class ClientesControllerTest {
         dto.setId(id);
         dto.setNome(nome);
         dto.setTelefone(telefone);
+        dto.setEmail(nome.toLowerCase().replace(" ", ".") + "@email.com");
         dto.setStatus(1);
         dto.setTotalPedidos(0);
         dto.setDataCadastro(LocalDate.now());
@@ -102,6 +107,7 @@ class ClientesControllerTest {
         ClienteRequestDTO request = new ClienteRequestDTO();
         request.setNome(nome);
         request.setTelefone(telefone);
+        request.setEmail(nome.toLowerCase().replace(" ", ".") + "@email.com");
 
         EnderecoRequestDTO endereco = new EnderecoRequestDTO();
         endereco.setLogradouro("Rua das Flores");
@@ -126,22 +132,24 @@ class ClientesControllerTest {
         @DisplayName("CT-CLIENTES-001/006: 200 + contrato JSON da listagem")
         void deveSerializarListagemConformeContrato() throws Exception {
             // Arrange
-            when(clienteService.listar()).thenReturn(List.of(
-                    buildClienteResponse(1L, "Maria Silva", "11999998888"),
-                    buildClienteResponse(2L, "Joao Santos", "11988887777")));
+                List<ClienteResponseDTO> clientes = new ArrayList<>();
+                clientes.add(buildClienteResponse(1L, "Maria Silva", "11999998888"));
+                clientes.add(buildClienteResponse(2L, "Joao Santos", "11988887777"));
+                when(clienteService.listar(anyInt(), anyInt(), any(), any(), any()))
+                    .thenReturn(new PageImpl<>(clientes, PageRequest.of(0, 20), clientes.size()));
 
             // Act + Assert
             mockMvc.perform(get("/clientes"))
                     .andExpect(status().isOk())
                     .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                    .andExpect(jsonPath("$").isArray())
-                    .andExpect(jsonPath("$.length()").value(2))
-                    .andExpect(jsonPath("$[0].id").value(1))
-                    .andExpect(jsonPath("$[0].nome").value("Maria Silva"))
-                    .andExpect(jsonPath("$[0].telefone").value("11999998888"))
-                    .andExpect(jsonPath("$[0].status").value(1))
-                    .andExpect(jsonPath("$[0].endereco.cep").value("01234-567"))
-                    .andExpect(jsonPath("$[0].endereco.cidade").value("Sao Paulo"));
+                    .andExpect(jsonPath("$.content").isArray())
+                    .andExpect(jsonPath("$.content.length()").value(2))
+                    .andExpect(jsonPath("$.content[0].id").value(1))
+                    .andExpect(jsonPath("$.content[0].nome").value("Maria Silva"))
+                    .andExpect(jsonPath("$.content[0].telefone").value("11999998888"))
+                    .andExpect(jsonPath("$.content[0].status").value(1))
+                    .andExpect(jsonPath("$.content[0].endereco.cep").value("01234-567"))
+                    .andExpect(jsonPath("$.content[0].endereco.cidade").value("Sao Paulo"));
         }
     }
 
