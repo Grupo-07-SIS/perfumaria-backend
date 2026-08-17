@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.perfumaria.dto.auth.LoginRequestDTO;
 import com.perfumaria.dto.produto.ProdutoRequestDTO;
+import com.perfumaria.model.Genero;
+import com.perfumaria.model.Medida;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -91,6 +93,9 @@ class ProdutosControllerIntegrationTest {
         req.setPrecoVenda(199.90);
         req.setPrecoCompra(99.90);
         req.setVolume(100.0);
+                req.setGenero(Genero.UNISSEX);
+                req.setMedida(Medida.ML);
+                req.setEstoqueAtual(10);
         req.setFkCategoria(fkCategoria);
         return req;
     }
@@ -123,16 +128,16 @@ class ProdutosControllerIntegrationTest {
                             .header(HttpHeaders.AUTHORIZATION, bearer()))
                     .andExpect(status().isOk())
                     .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                    .andExpect(jsonPath("$").isArray())
-                    .andExpect(jsonPath("$.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(2)))
-                    .andExpect(jsonPath("$[0].id").exists())
-                    .andExpect(jsonPath("$[0].nome").exists())
-                    .andExpect(jsonPath("$[0].marca").exists())
-                    .andExpect(jsonPath("$[0].precoVenda").exists())
-                    .andExpect(jsonPath("$[0].fkCategoria").exists())
-                    .andExpect(jsonPath("$[0].categoriaNome").exists())
-                    .andExpect(jsonPath("$[0].fkOrganizacao").exists())
-                    .andExpect(jsonPath("$[0].organizacaoNome").exists());
+                                        .andExpect(jsonPath("$.content").isArray())
+                                        .andExpect(jsonPath("$.content.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(2)))
+                                        .andExpect(jsonPath("$.content[0].id").exists())
+                                        .andExpect(jsonPath("$.content[0].nome").exists())
+                                        .andExpect(jsonPath("$.content[0].marca").exists())
+                                        .andExpect(jsonPath("$.content[0].precoVenda").exists())
+                                        .andExpect(jsonPath("$.content[0].fkCategoria").exists())
+                                        .andExpect(jsonPath("$.content[0].categoriaNome").exists())
+                                        .andExpect(jsonPath("$.content[0].fkOrganizacao").exists())
+                                        .andExpect(jsonPath("$.content[0].organizacaoNome").exists());
         }
 
         @Test
