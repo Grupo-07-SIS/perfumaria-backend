@@ -19,6 +19,7 @@ public class Cliente {
     @Column(name = "idCliente")
     private Long idCliente;
     private String nome;
+    private String email;
     private LocalDate dataCadastro;
     private String telefone;
     private Integer status;
@@ -48,6 +49,14 @@ public class Cliente {
 
     public void setDataCadastro(LocalDate dataCadastro) {
         this.dataCadastro = dataCadastro;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
     }
 
     public String getTelefone() {

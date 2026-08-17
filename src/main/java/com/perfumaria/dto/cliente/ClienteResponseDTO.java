@@ -20,6 +20,9 @@ public class ClienteResponseDTO {
     @Schema(description = "Telefone do cliente", example = "11999998888")
     private String telefone;
 
+    @Schema(description = "Email do cliente", example = "cliente@email.com")
+    private String email;
+
     @Schema(description = "Data de cadastro", example = "2026-01-15")
     private LocalDate dataCadastro;
 
@@ -59,6 +62,14 @@ public class ClienteResponseDTO {
 
     public void setTelefone(String telefone) {
         this.telefone = telefone;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
     }
 
     public LocalDate getDataCadastro() {

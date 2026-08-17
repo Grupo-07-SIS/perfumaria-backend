@@ -17,6 +17,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -37,8 +38,25 @@ public class ClientesController {
                         @ApiResponse(responseCode = "200", description = "Lista de clientes retornada com sucesso", content = @Content(array = @ArraySchema(schema = @Schema(implementation = ClienteResponseDTO.class)))),
                         @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
         })
-        public ResponseEntity<List<ClienteResponseDTO>> listar() {
-                return ResponseEntity.ok(clienteService.listar());
+        public ResponseEntity<Page<ClienteResponseDTO>> listar(
+                        @RequestParam(defaultValue = "0") @Parameter(description = "Pagina", example = "0") int page,
+                        @RequestParam(defaultValue = "20") @Parameter(description = "Tamanho da pagina", example = "20") int size,
+                        @RequestParam(required = false) @Parameter(description = "Filtro por nome", example = "Maria") String nome,
+                        @RequestParam(required = false) @Parameter(description = "Filtro por status", example = "1") Integer status,
+                        @RequestParam(required = false) @Parameter(description = "Ordenacao no formato campo,direcao", example = "nome,asc") String sort) {
+                return ResponseEntity.ok(clienteService.listar(page, size, nome, status, sort));
+        }
+
+        @GetMapping("/{id}")
+        @Operation(summary = "Buscar cliente por ID", description = "Busca um cliente especifico pelo seu identificador unico.")
+        @ApiResponses({
+                        @ApiResponse(responseCode = "200", description = "Cliente encontrado", content = @Content(schema = @Schema(implementation = ClienteResponseDTO.class))),
+                        @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+                        @ApiResponse(responseCode = "404", description = "Cliente nao encontrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+        })
+        public ResponseEntity<ClienteResponseDTO> buscarPorId(
+                        @PathVariable @Parameter(description = "ID do cliente", example = "1") Long id) {
+                return ResponseEntity.ok(clienteService.buscarPorId(id));
         }
 
         @GetMapping("/busca")

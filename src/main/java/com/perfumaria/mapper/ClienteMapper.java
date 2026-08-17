@@ -11,6 +11,7 @@ public class ClienteMapper {
         Cliente cliente = new Cliente();
         cliente.setNome(dto.getNome());
         cliente.setTelefone(dto.getTelefone());
+        cliente.setEmail(dto.getEmail());
         cliente.setEndereco(EnderecoMapper.toEntity(dto.getEndereco()));
         return cliente;
     }
@@ -22,6 +23,7 @@ public class ClienteMapper {
         dto.setNome(cliente.getNome());
         dto.setDataCadastro(cliente.getDataCadastro());
         dto.setTelefone(cliente.getTelefone());
+        dto.setEmail(cliente.getEmail());
         dto.setStatus(cliente.getStatus());
         dto.setEndereco(EnderecoMapper.toResponse(cliente.getEndereco()));
         return dto;
