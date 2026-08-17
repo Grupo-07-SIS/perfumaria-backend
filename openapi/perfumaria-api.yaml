@@ -28,12 +28,12 @@ tags:
     description: Registro, consulta e gerenciamento de vendas
   - name: Decants Preço
     description: Tabela de precos de decants (2ml, 3ml, 5ml, 10ml) por produto
+  - name: Body Splash Preço
+    description: Tabela de preços de body splash por produto
   - name: Organizações
     description: CRUD de organizacoes (lojas/filiais)
   - name: Dashboard
     description: Indicadores, graficos e metricas de desempenho em tempo real
-  - name: Relatórios
-    description: Geracao de relatorios consolidados de vendas, estoque, clientes e financeiro
 
 security:
   - bearerAuth: []
@@ -79,17 +79,36 @@ paths:
   /clientes:
     get:
       tags: [Clientes]
-      summary: Listar todos os clientes
-      description: Retorna a lista completa de clientes cadastrados, incluindo endereco.
+      summary: Listar clientes com paginação e filtros
+      description: Retorna clientes paginados, incluindo endereco.
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 1
+        - name: nome
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: email
+          in: query
+          required: false
+          schema:
+            type: string
+            format: email
       responses:
         '200':
-          description: Lista de clientes retornada com sucesso
+          description: Página de clientes retornada com sucesso
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ClienteResponseDTO'
+                $ref: '#/components/schemas/ClientePage'
         '401':
           $ref: '#/components/responses/Unauthorized'
     post:
@@ -139,6 +158,22 @@ paths:
           $ref: '#/components/responses/Unauthorized'
 
   /clientes/{id}:
+    get:
+      tags: [Clientes]
+      summary: Buscar cliente por ID
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200':
+          description: Cliente encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClienteResponseDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
     put:
       tags: [Clientes]
       summary: Atualizar cliente
@@ -384,17 +419,51 @@ paths:
   /produtos:
     get:
       tags: [Produtos]
-      summary: Listar todos os produtos
-      description: Retorna a lista completa de produtos cadastrados, com dados de categoria e organizacao.
+      summary: Listar produtos com paginação e filtros
+      description: Retorna produtos paginados, com dados de categoria e organizacao.
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+        - name: status
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 1
+        - name: marca
+          in: query
+          schema:
+            type: string
+        - name: genero
+          in: query
+          schema:
+            $ref: '#/components/schemas/Genero'
+        - name: medida
+          in: query
+          schema:
+            $ref: '#/components/schemas/Medida'
+        - name: nome
+          in: query
+          schema:
+            type: string
+        - name: categoriaId
+          in: query
+          schema:
+            type: integer
+            format: int64
+        - name: ordenacao
+          in: query
+          description: Ordenação no formato campo,direção.
+          schema:
+            type: string
+            default: nome,asc
       responses:
         '200':
-          description: Lista de produtos retornada com sucesso
+          description: Página de produtos retornada com sucesso
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ProdutoResponseDTO'
+                $ref: '#/components/schemas/ProdutoPage'
         '401':
           $ref: '#/components/responses/Unauthorized'
     post:
@@ -579,6 +648,7 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+
     put:
       tags: [Categorias]
       summary: Atualizar categoria
@@ -618,20 +688,50 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /categorias/contagem-produtos:
+    get:
+      tags: [Categorias]
+      summary: Categorias com quantidade de produtos (legado)
+      description: Rota preservada no runtime, ainda não implementada.
+      responses:
+        '501':
+          description: Funcionalidade ainda não implementada
+
   /vendas:
     get:
       tags: [Vendas]
-      summary: Listar todas as vendas
-      description: Retorna todas as vendas registradas no sistema com status, valores e dados do cliente. Sem itens e desconto.
+      summary: Listar vendas com paginação e filtros
+      description: Retorna vendas paginadas com status, valores e dados do cliente.
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+        - name: tipoVenda
+          in: query
+          schema:
+            $ref: '#/components/schemas/TipoVenda'
+        - name: vendaFinalizada
+          in: query
+          schema:
+            type: boolean
+        - name: vendaCancelada
+          in: query
+          schema:
+            type: boolean
+        - name: canalVendaOnline
+          in: query
+          schema:
+            $ref: '#/components/schemas/CanalVendaOnline'
+        - name: nomeCliente
+          in: query
+          schema:
+            type: string
       responses:
         '200':
-          description: Lista de vendas retornada com sucesso
+          description: Página de vendas retornada com sucesso
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/VendaResponseDTO'
+                $ref: '#/components/schemas/VendaPage'
         '401':
           $ref: '#/components/responses/Unauthorized'
     post:
@@ -757,20 +857,58 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /vendas/recentes:
+    get:
+      tags: [Vendas]
+      summary: Vendas recentes (legado)
+      description: Rota preservada no runtime, ainda não implementada.
+      parameters:
+        - name: limite
+          in: query
+          schema:
+            type: integer
+            default: 5
+      responses:
+        '501':
+          description: Funcionalidade ainda não implementada
+
+  /vendas/resumo:
+    get:
+      tags: [Vendas]
+      summary: Resumo geral de vendas (legado)
+      description: Rota preservada no runtime, ainda não implementada.
+      responses:
+        '501':
+          description: Funcionalidade ainda não implementada
+
+  /vendas/online:
+    get:
+      tags: [Vendas]
+      summary: Métricas de vendas online (legado)
+      description: Rota preservada no runtime, ainda não implementada.
+      responses:
+        '501':
+          description: Funcionalidade ainda não implementada
+
   /decants:
     get:
       tags: [Decants Preço]
-      summary: Listar todos os preços de decants
-      description: Retorna a tabela completa de precos de decants para todos os produtos.
+      summary: Listar preços de decants com paginação
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+        - name: perfumeId
+          in: query
+          schema:
+            type: integer
+            format: int64
       responses:
         '200':
-          description: Lista de preços de decants
+          description: Página de preços de decants
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/DecantsPrecoResponseDTO'
+                $ref: '#/components/schemas/DecantsPrecoPage'
         '401':
           $ref: '#/components/responses/Unauthorized'
     post:
@@ -854,27 +992,93 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
-  /decants/produto/{produtoId}:
+  /body-splash:
     get:
-      tags: [Decants Preço]
-      summary: Buscar preço de decant por produto
-      description: Retorna os precos de decant associados a um produto especifico.
+      tags: [Body Splash Preço]
+      summary: Listar preços de body splash com paginação
       parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
         - name: produtoId
-          in: path
-          required: true
+          in: query
           schema:
             type: integer
             format: int64
       responses:
         '200':
-          description: Preço de decant do produto
+          description: Página de preços de body splash
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DecantsPrecoResponseDTO'
+                $ref: '#/components/schemas/BodySplashPrecoPage'
         '401':
           $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Body Splash Preço]
+      summary: Criar preço de body splash
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BodySplashPrecoRequestDTO'
+      responses:
+        '201':
+          description: Preço de body splash criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BodySplashPrecoResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /body-splash/{id}:
+    get:
+      tags: [Body Splash Preço]
+      summary: Buscar preço de body splash por ID
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200':
+          description: Preço de body splash encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BodySplashPrecoResponseDTO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Body Splash Preço]
+      summary: Atualizar preço de body splash
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BodySplashPrecoRequestDTO'
+      responses:
+        '200':
+          description: Preço de body splash atualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BodySplashPrecoResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Body Splash Preço]
+      summary: Remover preço de body splash
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '204':
+          description: Preço de body splash removido
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -900,48 +1104,29 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
-  /organizacoes/{id}/limite:
-    patch:
-      tags: [Organizações]
-      summary: Atualizar limite da organização
-      description: Atualiza o parametro ideal (limite) de estoque de uma organizacao.
-      parameters:
-        - $ref: '#/components/parameters/IdPathParam'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/OrganizacaoRequestDTO'
-      responses:
-        '200':
-          description: Limite atualizado com sucesso
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/OrganizacaoResponseDTO'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
-
   # --------------------
   # Dashboard
   # --------------------
   /dashboard/kpis:
     get:
       tags: [Dashboard]
-      summary: KPIs consolidados do período
-      description: Retorna indicadores-chave de desempenho (vendas, faturamento, ticket medio, estoque critico, pedidos) para o periodo selecionado.
+      summary: KPIs consolidados do dashboard
+      description: Retorna métricas de vendas, produtos, clientes e estoque no período informado.
       parameters:
-        - name: periodo
+        - name: dataInicio
           in: query
-          required: true
+          required: false
           schema:
             type: string
-          description: "Período: diario, 7dias, 30dias, semestre"
+            format: date
+          description: Data inicial inclusiva no formato yyyy-MM-dd.
+        - name: dataFim
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          description: Data final inclusiva no formato yyyy-MM-dd.
       responses:
         '200':
           description: KPIs calculados com sucesso
@@ -949,450 +1134,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DashboardKpisDTO'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-
-  /dashboard/faturamento:
-    get:
-      tags: [Dashboard]
-      summary: Evolução do faturamento ao longo do tempo
-      description: Retorna uma serie temporal com a evolucao do faturamento entre as datas informadas.
-      parameters:
-        - name: dataInicio
-          in: query
-          required: true
-          schema:
-            type: string
-          description: "Data início (yyyy-MM-dd)"
-        - name: dataFim
-          in: query
-          required: true
-          schema:
-            type: string
-          description: "Data fim (yyyy-MM-dd)"
-        - name: intervalo
-          in: query
-          required: true
-          schema:
-            type: string
-          description: "Intervalo: diario, semanal, mensal"
-      responses:
-        '200':
-          description: Série temporal de faturamento
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/TimeSeriesDataPointDTO'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-
-  /dashboard/vendas:
-    get:
-      tags: [Dashboard]
-      summary: Volume de vendas ao longo do tempo
-      description: Retorna uma serie temporal com a quantidade de vendas entre as datas informadas.
-      parameters:
-        - name: dataInicio
-          in: query
-          required: true
-          schema:
-            type: string
-          description: "Data início (yyyy-MM-dd)"
-        - name: dataFim
-          in: query
-          required: true
-          schema:
-            type: string
-          description: "Data fim (yyyy-MM-dd)"
-        - name: intervalo
-          in: query
-          required: true
-          schema:
-            type: string
-          description: "Intervalo: diario, semanal, mensal"
-      responses:
-        '200':
-          description: Série temporal de vendas
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/TimeSeriesDataPointDTO'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-
-  /dashboard/top-produtos:
-    get:
-      tags: [Dashboard]
-      summary: Ranking dos produtos mais vendidos
-      description: Retorna um ranking com os produtos mais vendidos no periodo, ordenados por quantidade.
-      parameters:
-        - name: limite
-          in: query
-          required: false
-          schema:
-            type: integer
-            default: 5
-          description: Quantidade no ranking
-        - name: periodo
-          in: query
-          required: true
-          schema:
-            type: string
-          description: "Período: diario, 7dias, 30dias, semestre"
-      responses:
-        '200':
-          description: Top produtos retornados com sucesso
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/TopProdutoDTO'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-
-  /dashboard/receita-marca:
-    get:
-      tags: [Dashboard]
-      summary: Faturamento agrupado por marca
-      description: Retorna o faturamento total agrupado por marca de produto no periodo.
-      parameters:
-        - name: periodo
-          in: query
-          required: true
-          schema:
-            type: string
-          description: "Período: diario, 7dias, 30dias, semestre"
-      responses:
-        '200':
-          description: Receita por marca
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ReceitaMarcaDTO'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-
-  /dashboard/distribuicao-categoria:
-    get:
-      tags: [Dashboard]
-      summary: Distribuição percentual de vendas por categoria
-      description: Retorna a distribuicao percentual das vendas agrupadas por categoria de produto.
-      parameters:
-        - name: periodo
-          in: query
-          required: true
-          schema:
-            type: string
-          description: "Período: diario, 7dias, 30dias, semestre"
-      responses:
-        '200':
-          description: Distribuição por categoria
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/DistribuicaoCategoriaDTO'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-
-  /dashboard/evolucao-clientes:
-    get:
-      tags: [Dashboard]
-      summary: Crescimento da base de clientes ao longo do tempo
-      description: Retorna uma serie temporal mostrando a evolucao da quantidade de clientes cadastrados.
-      parameters:
-        - name: dataInicio
-          in: query
-          required: true
-          schema:
-            type: string
-          description: "Data início (yyyy-MM-dd)"
-        - name: dataFim
-          in: query
-          required: true
-          schema:
-            type: string
-          description: "Data fim (yyyy-MM-dd)"
-        - name: intervalo
-          in: query
-          required: true
-          schema:
-            type: string
-          description: "Intervalo: diario, semanal, mensal"
-      responses:
-        '200':
-          description: Série temporal de clientes
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/TimeSeriesDataPointDTO'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-
-  /dashboard/volume-produtos:
-    get:
-      tags: [Dashboard]
-      summary: Distribuição de vendas por volume de produto
-      description: Retorna a distribuicao das vendas agrupadas pelo volume dos produtos vendidos.
-      parameters:
-        - name: dataInicio
-          in: query
-          required: true
-          schema:
-            type: string
-          description: "Data início (yyyy-MM-dd)"
-        - name: dataFim
-          in: query
-          required: true
-          schema:
-            type: string
-          description: "Data fim (yyyy-MM-dd)"
-      responses:
-        '200':
-          description: Distribuição por volume
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/DistribuicaoCategoriaDTO'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-
-  /dashboard/estoque-critico:
-    get:
-      tags: [Dashboard]
-      summary: Produtos com estoque abaixo do mínimo
-      description: Retorna a lista de produtos cujo estoque esta abaixo do parametro ideal da organizacao.
-      responses:
-        '200':
-          description: Produtos em estoque crítico
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ProdutoResponseDTO'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-
-  /dashboard/produtos-parados:
-    get:
-      tags: [Dashboard]
-      summary: Produtos sem vendas no período
-      description: Retorna produtos que nao tiveram nenhuma venda no numero de dias informado.
-      parameters:
-        - name: diasSemVenda
-          in: query
-          required: false
-          schema:
-            type: integer
-            default: 30
-          description: Dias sem venda
-      responses:
-        '200':
-          description: Produtos parados
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ProdutoParadoDTO'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-
-  /dashboard/clientes-ativos:
-    get:
-      tags: [Dashboard]
-      summary: Quantidade de clientes ativos no período
-      description: Retorna a quantidade de clientes que realizaram pelo menos uma compra no periodo.
-      parameters:
-        - name: periodo
-          in: query
-          required: true
-          schema:
-            type: string
-          description: "Período: diario, 7dias, 30dias, semestre"
-      responses:
-        '200':
-          description: Clientes ativos
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ClientesAtivosDTO'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-
-  /dashboard/margem-lucro:
-    get:
-      tags: [Dashboard]
-      summary: Margem de lucro no período
-      description: Calcula a margem de lucro (receita - custo) e o percentual de margem no periodo.
-      parameters:
-        - name: periodo
-          in: query
-          required: true
-          schema:
-            type: string
-          description: "Período: diario, 7dias, 30dias, semestre"
-      responses:
-        '200':
-          description: Margem de lucro
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MargemLucroDTO'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-
-  /dashboard/giro-estoque:
-    get:
-      tags: [Dashboard]
-      summary: Giro de estoque por produto
-      description: Retorna o indice de giro de estoque de cada produto, indicando a velocidade de renovacao do estoque.
-      responses:
-        '200':
-          description: Giro de estoque
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/GiroEstoqueDTO'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-
-  /dashboard/funil-vendas:
-    get:
-      tags: [Dashboard]
-      summary: Métricas do funil de vendas
-      description: Retorna metricas do funil de vendas total de pedidos, pedidos ganhos e taxa de conversao no periodo.
-      parameters:
-        - name: periodo
-          in: query
-          required: true
-          schema:
-            type: string
-          description: "Período: diario, 7dias, 30dias, semestre"
-      responses:
-        '200':
-          description: Funil de vendas
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/FunilVendasDTO'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-
-  # --------------------
-  # Relatórios
-  # --------------------
-  /relatorios/vendas:
-    get:
-      tags: [Relatórios]
-      summary: Relatório de vendas do período
-      description: Gera um relatorio consolidado de vendas com quantidade, faturamento, ticket medio e produtos mais vendidos no periodo.
-      parameters:
-        - name: dataInicio
-          in: query
-          required: true
-          schema:
-            type: string
-          description: "Data início (yyyy-MM-dd)"
-        - name: dataFim
-          in: query
-          required: true
-          schema:
-            type: string
-          description: "Data fim (yyyy-MM-dd)"
-      responses:
-        '200':
-          description: Relatório de vendas gerado com sucesso
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RelatorioVendasDTO'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-
-  /relatorios/estoque:
-    get:
-      tags: [Relatórios]
-      summary: Relatório de estoque
-      description: Gera um relatorio de estoque com produtos em nivel critico, produtos sem movimentacao e quantidade total em estoque.
-      responses:
-        '200':
-          description: Relatório de estoque gerado com sucesso
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RelatorioEstoqueDTO'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-
-  /relatorios/clientes:
-    get:
-      tags: [Relatórios]
-      summary: Relatório de clientes do período
-      description: Gera um relatorio com novos clientes, clientes ativos e frequencia media de compras no periodo.
-      parameters:
-        - name: dataInicio
-          in: query
-          required: true
-          schema:
-            type: string
-          description: "Data início (yyyy-MM-dd)"
-        - name: dataFim
-          in: query
-          required: true
-          schema:
-            type: string
-          description: "Data fim (yyyy-MM-dd)"
-      responses:
-        '200':
-          description: Relatório de clientes gerado com sucesso
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RelatorioClientesDTO'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-
-  /relatorios/financeiro:
-    get:
-      tags: [Relatórios]
-      summary: Relatório financeiro do período
-      description: Gera um relatorio financeiro com receita total, custo total e margem de lucro no periodo.
-      parameters:
-        - name: dataInicio
-          in: query
-          required: true
-          schema:
-            type: string
-          description: "Data início (yyyy-MM-dd)"
-        - name: dataFim
-          in: query
-          required: true
-          schema:
-            type: string
-          description: "Data fim (yyyy-MM-dd)"
-      responses:
-        '200':
-          description: Relatório financeiro gerado com sucesso
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RelatorioFinanceiroDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
 
@@ -1411,6 +1154,24 @@ components:
       schema:
         type: integer
         format: int64
+    PageParam:
+      name: page
+      in: query
+      required: false
+      description: Índice da página, iniciando em zero.
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    SizeParam:
+      name: size
+      in: query
+      required: false
+      description: Quantidade de registros por página.
+      schema:
+        type: integer
+        minimum: 1
+        default: 20
 
   responses:
     BadRequest:
@@ -1451,6 +1212,145 @@ components:
             $ref: '#/components/schemas/ErrorResponseDTO'
 
   schemas:
+    Genero:
+      type: string
+      enum: [MASCULINO, FEMININO, UNISSEX]
+
+    Medida:
+      type: string
+      enum: [ML, L, G, UNIDADE]
+
+    TipoVenda:
+      type: string
+      enum: [PRESENCIAL, ONLINE]
+
+    CanalVendaOnline:
+      type: string
+      enum: [WHATSAPP, SITE]
+
+    TipoDesconto:
+      type: string
+      enum: [VALOR, PERCENTUAL]
+
+    StatusVenda:
+      type: string
+      enum: [PENDENTE, FINALIZADA, CANCELADA]
+
+    PageMetadata:
+      type: object
+      properties:
+        size:
+          type: integer
+        number:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+        first:
+          type: boolean
+        last:
+          type: boolean
+        numberOfElements:
+          type: integer
+        empty:
+          type: boolean
+        pageable:
+          type: object
+          additionalProperties: true
+        sort:
+          type: object
+          additionalProperties: true
+
+    ClientePage:
+      allOf:
+        - $ref: '#/components/schemas/PageMetadata'
+        - type: object
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/ClienteResponseDTO'
+
+    ProdutoPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMetadata'
+        - type: object
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/ProdutoResponseDTO'
+
+    VendaPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMetadata'
+        - type: object
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/VendaResponseDTO'
+
+    DecantsPrecoPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMetadata'
+        - type: object
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/DecantsPrecoResponseDTO'
+
+    BodySplashPrecoPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMetadata'
+        - type: object
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/BodySplashPrecoResponseDTO'
+
+    BodySplashPrecoRequestDTO:
+      type: object
+      required: [produtoId]
+      properties:
+        produtoId:
+          type: integer
+          format: int64
+        preco10ml:
+          type: number
+        preco15ml:
+          type: number
+        preco20ml:
+          type: number
+        preco25ml:
+          type: number
+        preco30ml:
+          type: number
+
+    BodySplashPrecoResponseDTO:
+      type: object
+      description: O runtime retorna produtoNome, sem produtoId.
+      properties:
+        id:
+          type: integer
+          format: int64
+        produtoNome:
+          type: string
+        preco10ml:
+          type: number
+        preco15ml:
+          type: number
+        preco20ml:
+          type: number
+        preco25ml:
+          type: number
+        preco30ml:
+          type: number
+
     # --------------------
     # Entities
     # --------------------
@@ -1620,9 +1520,9 @@ components:
     DecantsPrecoRequestDTO:
       type: object
       required:
-        - produtoId
+        - perfumeId
       properties:
-        produtoId:
+        perfumeId:
           type: integer
           format: int64
         preco2ml:
@@ -1644,10 +1544,10 @@ components:
         id:
           type: integer
           format: int64
-        produtoId:
+        perfumeId:
           type: integer
           format: int64
-        nomeProduto:
+        perfumeNome:
           type: string
         preco2ml:
           type: number
@@ -1767,12 +1667,15 @@ components:
 
     ClienteRequestDTO:
       type: object
-      required: [nome, telefone]
+      required: [nome, telefone, email]
       properties:
         nome:
           type: string
         telefone:
           type: string
+        email:
+          type: string
+          format: email
         endereco:
           $ref: '#/components/schemas/EnderecoRequestDTO'
 
@@ -1788,6 +1691,9 @@ components:
           type: integer
         telefone:
           type: string
+        email:
+          type: string
+          format: email
         dataCadastro:
           type: string
           format: date
@@ -1830,9 +1736,14 @@ components:
 
     FornecedorRequestDTO:
       type: object
-      required: [nome, email]
+      required: [nome, cnpj, fkOrganizacao]
       properties:
         nome:
+          type: string
+        cnpj:
+          type: string
+          pattern: '^\d{14}$'
+        numero:
           type: string
         email:
           type: string
@@ -1850,6 +1761,11 @@ components:
           type: integer
           format: int64
         nome:
+          type: string
+        cnpj:
+          type: string
+          pattern: '^\d{14}$'
+        numero:
           type: string
         email:
           type: string
@@ -1883,7 +1799,7 @@ components:
 
     ProdutoRequestDTO:
       type: object
-      required: [nome, marca, precoVenda, fkCategoria]
+      required: [nome, precoVenda, fkCategoria]
       properties:
         nome:
           type: string
@@ -1898,6 +1814,18 @@ components:
         volume:
           type: number
           format: double
+          nullable: true
+        genero:
+          allOf:
+            - $ref: '#/components/schemas/Genero'
+          nullable: true
+        medida:
+          allOf:
+            - $ref: '#/components/schemas/Medida'
+          nullable: true
+        estoqueAtual:
+          type: integer
+          minimum: 0
         fkCategoria:
           type: integer
 
@@ -1920,8 +1848,13 @@ components:
         volume:
           type: number
           format: double
-        codigo:
-          type: string
+          nullable: true
+        genero:
+          $ref: '#/components/schemas/Genero'
+        medida:
+          $ref: '#/components/schemas/Medida'
+        estoqueAtual:
+          type: integer
         status:
           type: integer
         dataCadastro:
@@ -1986,7 +1919,7 @@ components:
     # --------------------
     VendaRequestDTO:
       type: object
-      required: [clienteId, itens]
+      required: [clienteId, tipoVenda, itens]
       properties:
         clienteId:
           type: integer
@@ -1996,8 +1929,12 @@ components:
         desconto:
           type: number
           format: double
-        tipo:
-          type: string
+        tipoDesconto:
+          $ref: '#/components/schemas/TipoDesconto'
+        tipoVenda:
+          $ref: '#/components/schemas/TipoVenda'
+        canalVendaOnline:
+          $ref: '#/components/schemas/CanalVendaOnline'
         itens:
           type: array
           items:
@@ -2028,7 +1965,16 @@ components:
           type: string
           format: date-time
         status:
-          type: string
+          $ref: '#/components/schemas/StatusVenda'
+        tipoVenda:
+          $ref: '#/components/schemas/TipoVenda'
+        canalVendaOnline:
+          $ref: '#/components/schemas/CanalVendaOnline'
+        tipoDesconto:
+          $ref: '#/components/schemas/TipoDesconto'
+        desconto:
+          type: number
+          format: double
         subtotal:
           type: number
           format: double
@@ -2039,8 +1985,6 @@ components:
           type: number
           format: double
         forma:
-          type: string
-        tipo:
           type: string
         valorFinal:
           type: number
@@ -2068,7 +2012,13 @@ components:
       type: object
       properties:
         status:
-          type: string
+          $ref: '#/components/schemas/StatusVenda'
+        tipoVenda:
+          $ref: '#/components/schemas/TipoVenda'
+        canalVendaOnline:
+          $ref: '#/components/schemas/CanalVendaOnline'
+        tipoDesconto:
+          $ref: '#/components/schemas/TipoDesconto'
         tipoPagamento:
           type: string
 
@@ -2101,200 +2051,33 @@ components:
     DashboardKpisDTO:
       type: object
       properties:
-        vendasNoPeriodo:
-          type: integer
-        faturamento:
-          type: number
-          format: double
-        ticketMedio:
-          type: number
-          format: double
-        estoqueCritico:
-          type: integer
-        pedidosPendentes:
-          type: integer
-        pedidosEnviados:
-          type: integer
-        totalPedidos:
-          type: integer
-        taxaConversao:
-          type: number
-          format: double
-
-    TimeSeriesDataPointDTO:
-      type: object
-      properties:
-        data:
-          type: string
-        valor:
-          type: number
-          format: double
-
-    TopProdutoDTO:
-      type: object
-      properties:
-        produtoId:
-          type: integer
-          format: int64
-        nome:
-          type: string
-        quantidadeVendida:
-          type: integer
-        receita:
-          type: number
-          format: double
-
-    ReceitaMarcaDTO:
-      type: object
-      properties:
-        marca:
-          type: string
-        receita:
-          type: number
-          format: double
-
-    DistribuicaoCategoriaDTO:
-      type: object
-      properties:
-        categoria:
-          type: string
-        percentual:
-          type: number
-          format: double
-        total:
-          type: number
-          format: double
-
-    FaturamentoPeriodoDTO:
-      type: object
-      properties:
-        periodo:
-          type: string
-        valor:
-          type: number
-          format: double
-        variacaoPercentual:
-          type: number
-          format: double
-
-    ClientesAtivosDTO:
-      type: object
-      properties:
-        periodo:
-          type: string
-        quantidade:
-          type: integer
-
-    ProdutoParadoDTO:
-      type: object
-      properties:
-        produtoId:
-          type: integer
-          format: int64
-        nome:
-          type: string
-        diasSemVenda:
-          type: integer
-
-    GiroEstoqueDTO:
-      type: object
-      properties:
-        produtoId:
-          type: integer
-          format: int64
-        nome:
-          type: string
-        giro:
-          type: number
-          format: double
-
-    MargemLucroDTO:
-      type: object
-      properties:
-        receita:
-          type: number
-          format: double
-        custo:
-          type: number
-          format: double
-        margem:
-          type: number
-          format: double
-        margemPercentual:
-          type: number
-          format: double
-
-    FunilVendasDTO:
-      type: object
-      properties:
-        pedidos:
-          type: integer
-        ganhos:
-          type: integer
-        taxaConversao:
-          type: number
-          format: double
-
-    # --------------------
-    # Relatórios DTOs
-    # --------------------
-    RelatorioVendasDTO:
-      type: object
-      properties:
-        periodoInicio:
-          type: string
-        periodoFim:
-          type: string
-        quantidadeVendas:
-          type: integer
         faturamentoTotal:
           type: number
           format: double
+        totalVendas:
+          type: integer
+          format: int64
         ticketMedio:
           type: number
           format: double
-        produtosMaisVendidos:
-          type: array
-          items:
-            $ref: '#/components/schemas/TopProdutoDTO'
-
-    RelatorioEstoqueDTO:
-      type: object
-      properties:
-        produtosEstoqueCritico:
-          type: array
-          items:
-            $ref: '#/components/schemas/ProdutoResponseDTO'
-        produtosSemMovimentacao:
-          type: array
-          items:
-            $ref: '#/components/schemas/ProdutoParadoDTO'
-        quantidadeTotalEstoque:
+        totalProdutos:
           type: integer
-
-    RelatorioClientesDTO:
-      type: object
-      properties:
-        novosClientes:
+          format: int64
+        totalClientes:
           type: integer
-        clientesAtivos:
+          format: int64
+        estoqueCritico:
           type: integer
-        frequenciaCompras:
-          type: number
-          format: double
-
-    RelatorioFinanceiroDTO:
-      type: object
-      properties:
-        receitaTotal:
-          type: number
-          format: double
-        custoTotal:
-          type: number
-          format: double
-        margemLucro:
-          type: number
-          format: double
+          format: int64
+        vendasPorStatus:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+          example:
+            PENDENTE: 2
+            FINALIZADA: 8
+            CANCELADA: 1
 
     ErrorResponseDTO:
       type: object

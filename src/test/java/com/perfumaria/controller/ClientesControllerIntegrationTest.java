@@ -73,6 +73,7 @@ class ClientesControllerIntegrationTest {
         ClienteRequestDTO request = new ClienteRequestDTO();
         request.setNome(nome);
         request.setTelefone(telefone);
+        request.setEmail(telefone + "@email.com");
 
         EnderecoRequestDTO endereco = new EnderecoRequestDTO();
         endereco.setLogradouro("Av. Paulista");
@@ -118,11 +119,14 @@ class ClientesControllerIntegrationTest {
         void listarRetornaArrayJson() throws Exception {
             mockMvc.perform(get("/clientes"))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$").isArray())
-                    .andExpect(jsonPath("$[0].id").exists())
-                    .andExpect(jsonPath("$[0].nome").exists())
-                    .andExpect(jsonPath("$[0].telefone").exists())
-                    .andExpect(jsonPath("$[0].status").exists());
+                    .andExpect(jsonPath("$.content").isArray())
+                    .andExpect(jsonPath("$.number").value(0))
+                    .andExpect(jsonPath("$.size").value(20))
+                    .andExpect(jsonPath("$.content[0].id").exists())
+                    .andExpect(jsonPath("$.content[0].nome").exists())
+                    .andExpect(jsonPath("$.content[0].telefone").exists())
+                    .andExpect(jsonPath("$.content[0].email").exists())
+                    .andExpect(jsonPath("$.content[0].status").exists());
         }
     }
 

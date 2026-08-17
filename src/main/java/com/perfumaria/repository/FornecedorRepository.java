@@ -10,4 +10,8 @@ public interface FornecedorRepository extends JpaRepository<Fornecedor, Long> {
     boolean existsByEmail(String email);
 
     boolean existsByEmailAndIdFornecedorNot(String email, Long idFornecedor);
+
+    boolean existsByCnpj(String cnpj);
+
+    boolean existsByCnpjAndIdFornecedorNot(String cnpj, Long idFornecedor);
 }

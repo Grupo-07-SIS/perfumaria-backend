@@ -4,6 +4,7 @@ import com.perfumaria.dto.cliente.ClienteRequestDTO;
 import com.perfumaria.dto.cliente.ClienteResponseDTO;
 import com.perfumaria.dto.endereco.EnderecoRequestDTO;
 import com.perfumaria.exception.DadosInvalidosException;
+import com.perfumaria.exception.EmailDuplicadoException;
 import com.perfumaria.exception.RecursoNaoEncontradoException;
 import com.perfumaria.exception.TelefoneDuplicadoException;
 import com.perfumaria.model.Cliente;
@@ -63,11 +64,13 @@ class ClienteServiceTest {
     private ClienteService clienteService;
 
     // ---------- Helpers ----------
+    //todo: email não é telefone + @email.com
     private Cliente buildClienteEntity(Long id, String nome, String telefone) {
         Cliente cliente = new Cliente();
         cliente.setIdCliente(id);
         cliente.setNome(nome);
         cliente.setTelefone(telefone);
+        cliente.setEmail(telefone + "@email.com");
         cliente.setStatus(1);
         cliente.setDataCadastro(LocalDate.now());
         return cliente;
@@ -77,6 +80,7 @@ class ClienteServiceTest {
         ClienteRequestDTO request = new ClienteRequestDTO();
         request.setNome(nome);
         request.setTelefone(telefone);
+        request.setEmail(telefone + "@email.com");
         return request;
     }
 
@@ -172,6 +176,7 @@ class ClienteServiceTest {
             assertAll(
                     () -> assertEquals("Ana", salvo.getNome()),
                     () -> assertEquals("11977776666", salvo.getTelefone()),
+                    () -> assertEquals("11977776666@email.com", salvo.getEmail()),
                     () -> assertEquals(1, salvo.getStatus()),
                     () -> assertEquals(LocalDate.now(), salvo.getDataCadastro()),
                     () -> assertNotNull(salvo.getEndereco())
@@ -189,6 +194,17 @@ class ClienteServiceTest {
 
             // Act + Assert
             assertThrows(TelefoneDuplicadoException.class, () -> clienteService.criar(request));
+            verify(clienteRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("deve normalizar email e rejeitar duplicidade")
+        void deveLancarQuandoEmailDuplicadoNormalizado() {
+            ClienteRequestDTO request = buildClienteRequest("Ana", "11900001111");
+            request.setEmail("  ANA@EMAIL.COM  ");
+            when(clienteRepository.existsByEmail("ana@email.com")).thenReturn(true);
+
+            assertThrows(EmailDuplicadoException.class, () -> clienteService.criar(request));
             verify(clienteRepository, never()).save(any());
         }
     }

@@ -68,6 +68,7 @@ class FornecedorServiceTest {
         Fornecedor f = new Fornecedor();
         f.setIdFornecedor(id);
         f.setNome(nome);
+        f.setCnpj("12345678000195");
         f.setEmail(email);
         f.setNumero("11987654321");
         f.setOrganizacao(buildOrganizacao(1L));
@@ -77,6 +78,7 @@ class FornecedorServiceTest {
     private FornecedorRequestDTO buildRequest(String nome, String email, Long fkOrg) {
         FornecedorRequestDTO req = new FornecedorRequestDTO();
         req.setNome(nome);
+        req.setCnpj("12345678000195");
         req.setEmail(email);
         req.setNumero("11987654321");
         req.setFkOrganizacao(fkOrg);
@@ -184,6 +186,7 @@ class FornecedorServiceTest {
             // Arrange
             FornecedorRequestDTO req = buildRequest("Natura", "contato@natura.com", 1L);
             when(fornecedorRepository.existsByEmail("contato@natura.com")).thenReturn(false);
+            when(fornecedorRepository.existsByCnpj("12345678000195")).thenReturn(false);
             when(organizacaoRepository.findById(1L)).thenReturn(Optional.of(buildOrganizacao(1L)));
             when(fornecedorRepository.save(any(Fornecedor.class))).thenAnswer(inv -> {
                 Fornecedor f = inv.getArgument(0);
@@ -200,6 +203,7 @@ class FornecedorServiceTest {
             Fornecedor salvo = captor.getValue();
             assertAll(
                     () -> assertEquals("Natura", salvo.getNome()),
+                    () -> assertEquals("12345678000195", salvo.getCnpj()),
                     () -> assertEquals("contato@natura.com", salvo.getEmail()),
                     () -> assertEquals("11987654321", salvo.getNumero()),
                     () -> assertNotNull(salvo.getOrganizacao())
@@ -263,6 +267,7 @@ class FornecedorServiceTest {
             Fornecedor existente = buildFornecedor(5L, "Natura", "contato@natura.com");
             when(fornecedorRepository.findById(5L)).thenReturn(Optional.of(existente));
             when(fornecedorRepository.existsByEmailAndIdFornecedorNot("novo@natura.com", 5L)).thenReturn(false);
+            when(fornecedorRepository.existsByCnpjAndIdFornecedorNot("12345678000195", 5L)).thenReturn(false);
             when(organizacaoRepository.findById(1L)).thenReturn(Optional.of(buildOrganizacao(1L)));
             when(fornecedorRepository.save(any(Fornecedor.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -274,6 +279,7 @@ class FornecedorServiceTest {
             // Assert
             assertAll(
                     () -> assertEquals("Natura Cosmética", existente.getNome()),
+                    () -> assertEquals("12345678000195", existente.getCnpj()),
                     () -> assertEquals("novo@natura.com", existente.getEmail())
             );
         }

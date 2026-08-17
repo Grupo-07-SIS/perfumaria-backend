@@ -9,14 +9,21 @@ import com.perfumaria.exception.DadosInvalidosException;
 import com.perfumaria.exception.RecursoNaoEncontradoException;
 import com.perfumaria.mapper.VendaMapper;
 import com.perfumaria.model.Cliente;
+import com.perfumaria.model.CanalVendaOnline;
 import com.perfumaria.model.ItensVenda;
 import com.perfumaria.model.Produto;
+import com.perfumaria.model.StatusVenda;
+import com.perfumaria.model.TipoVenda;
 import com.perfumaria.model.Venda;
 import com.perfumaria.repository.ClienteRepository;
 import com.perfumaria.repository.ItensVendaRepository;
 import com.perfumaria.repository.ProdutoRepository;
 import com.perfumaria.repository.VendaRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,10 +46,33 @@ public class VendaService {
     private ProdutoRepository produtoRepository;
 
     @Transactional(readOnly = true)
-    public List<VendaResponseDTO> listar() {
-        return vendaRepository.findAll().stream()
-                .map(VendaMapper::toResponse)
-                .toList();
+    public Page<VendaResponseDTO> listar(int page, int size, TipoVenda tipoVenda,
+                                         Boolean vendaFinalizada, Boolean vendaCancelada,
+                                         CanalVendaOnline canalVendaOnline, String nomeCliente) {
+        validarFiltros(page, size, vendaFinalizada, vendaCancelada);
+
+        Specification<Venda> filtros = Specification.where(null);
+        if (tipoVenda != null) {
+            filtros = filtros.and((root, query, cb) -> cb.equal(root.get("tipoVenda"), tipoVenda));
+        }
+        if (Boolean.TRUE.equals(vendaFinalizada)) {
+            filtros = filtros.and((root, query, cb) -> cb.equal(root.get("status"), StatusVenda.FINALIZADA));
+        }
+        if (Boolean.TRUE.equals(vendaCancelada)) {
+            filtros = filtros.and((root, query, cb) -> cb.equal(root.get("status"), StatusVenda.CANCELADA));
+        }
+        if (canalVendaOnline != null) {
+            filtros = filtros.and((root, query, cb) -> cb.equal(root.get("canalVendaOnline"), canalVendaOnline));
+        }
+        if (nomeCliente != null && !nomeCliente.isBlank()) {
+            String termo = "%" + nomeCliente.trim().toLowerCase() + "%";
+            filtros = filtros.and((root, query, cb) ->
+                    cb.like(cb.lower(root.join("cliente").get("nome")), termo));
+        }
+
+        return vendaRepository.findAll(filtros,
+                        PageRequest.of(page, size, Sort.by("dataVenda").descending().and(Sort.by("idVenda").descending())))
+                .map(VendaMapper::toResponse);
     }
 
     @Transactional(readOnly = true)
@@ -65,10 +95,12 @@ public class VendaService {
         Venda venda = new Venda();
         venda.setCliente(cliente);
         venda.setDataVenda(LocalDate.now());
-        venda.setTipoVenda(request.getForma());
-        venda.setTipo(request.getTipo());
+        venda.setFormaPagamento(request.getForma());
+        venda.setTipoVenda(request.getTipoVenda());
+        venda.setCanalVendaOnline(normalizarCanal(request.getTipoVenda(), request.getCanalVendaOnline()));
         venda.setDesconto(request.getDesconto());
-        venda.setStatus(1);
+        venda.setTipoDesconto(request.getTipoDesconto());
+        venda.setStatus(StatusVenda.PENDENTE);
 
         double valorTotal = 0.0;
         for (ItemVendaRequestDTO itemReq : request.getItens()) {
@@ -100,10 +132,19 @@ public class VendaService {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Venda nao encontrada"));
 
         if (request.getStatus() != null) {
-            venda.setStatus(VendaMapper.mapStatusToInt(request.getStatus()));
+            venda.setStatus(request.getStatus());
         }
         if (request.getTipoPagamento() != null) {
-            venda.setTipoVenda(request.getTipoPagamento());
+            venda.setFormaPagamento(request.getTipoPagamento());
+        }
+        if (request.getTipoVenda() != null) {
+            venda.setTipoVenda(request.getTipoVenda());
+        }
+        if (request.getTipoDesconto() != null) {
+            venda.setTipoDesconto(request.getTipoDesconto());
+        }
+        if (request.getTipoVenda() != null || request.getCanalVendaOnline() != null) {
+            venda.setCanalVendaOnline(normalizarCanal(venda.getTipoVenda(), request.getCanalVendaOnline()));
         }
 
         Venda salva = vendaRepository.save(venda);
@@ -131,5 +172,24 @@ public class VendaService {
         return produtoRepository.findByNomeContainingIgnoreCase(nome).stream()
                 .map(VendaMapper::toProdutoResponse)
                 .toList();
+    }
+
+    private void validarFiltros(int page, int size, Boolean vendaFinalizada, Boolean vendaCancelada) {
+        if (page < 0 || size < 1 || size > 100) {
+            throw new DadosInvalidosException("Paginacao invalida: page deve ser maior ou igual a 0 e size entre 1 e 100");
+        }
+        if (Boolean.TRUE.equals(vendaFinalizada) && Boolean.TRUE.equals(vendaCancelada)) {
+            throw new DadosInvalidosException("vendaFinalizada e vendaCancelada nao podem ser true ao mesmo tempo");
+        }
+    }
+
+    private CanalVendaOnline normalizarCanal(TipoVenda tipoVenda, CanalVendaOnline canalVendaOnline) {
+        if (tipoVenda == null) {
+            throw new DadosInvalidosException("Tipo de venda e obrigatorio");
+        }
+        if (tipoVenda == TipoVenda.ONLINE && canalVendaOnline == null) {
+            throw new DadosInvalidosException("Canal da venda online e obrigatorio");
+        }
+        return tipoVenda == TipoVenda.PRESENCIAL ? null : canalVendaOnline;
     }
 }

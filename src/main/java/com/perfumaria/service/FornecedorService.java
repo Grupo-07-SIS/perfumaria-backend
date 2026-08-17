@@ -43,6 +43,9 @@ public class FornecedorService {
 
     @Transactional
     public FornecedorResponseDTO criar(FornecedorRequestDTO request) {
+        if (fornecedorRepository.existsByCnpj(request.getCnpj())) {
+            throw new DadosInvalidosException("CNPJ do fornecedor ja cadastrado");
+        }
         if (request.getEmail() != null && fornecedorRepository.existsByEmail(request.getEmail())) {
             throw new EmailDuplicadoException("Email do fornecedor ja cadastrado");
         }
@@ -63,10 +66,14 @@ public class FornecedorService {
                 && fornecedorRepository.existsByEmailAndIdFornecedorNot(request.getEmail(), id)) {
             throw new EmailDuplicadoException("Email do fornecedor ja cadastrado");
         }
+        if (fornecedorRepository.existsByCnpjAndIdFornecedorNot(request.getCnpj(), id)) {
+            throw new DadosInvalidosException("CNPJ do fornecedor ja cadastrado");
+        }
 
         Organizacao organizacao = resolverOrganizacao(request.getFkOrganizacao());
 
         fornecedor.setNome(request.getNome());
+        fornecedor.setCnpj(request.getCnpj());
         fornecedor.setNumero(request.getNumero());
         fornecedor.setEmail(request.getEmail());
         fornecedor.setOrganizacao(organizacao);

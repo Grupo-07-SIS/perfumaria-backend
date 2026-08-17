@@ -78,6 +78,7 @@ class FornecedoresControllerTest {
         FornecedorResponseDTO dto = new FornecedorResponseDTO();
         dto.setId(id);
         dto.setNome(nome);
+        dto.setCnpj("12345678000195");
         dto.setEmail(email);
         dto.setNumero("11987654321");
         dto.setFkOrganizacao(1L);
@@ -88,6 +89,7 @@ class FornecedoresControllerTest {
     private FornecedorRequestDTO buildRequest(String nome, String email) {
         FornecedorRequestDTO req = new FornecedorRequestDTO();
         req.setNome(nome);
+        req.setCnpj("12345678000195");
         req.setEmail(email);
         req.setNumero("11987654321");
         req.setFkOrganizacao(1L);

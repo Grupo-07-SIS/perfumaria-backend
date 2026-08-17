@@ -1,5 +1,9 @@
 package com.perfumaria.dto.venda;
 
+import com.perfumaria.model.CanalVendaOnline;
+import com.perfumaria.model.StatusVenda;
+import com.perfumaria.model.TipoDesconto;
+import com.perfumaria.model.TipoVenda;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
@@ -20,7 +24,19 @@ public class VendaResponseDTO {
     private String dataHora;
 
     @Schema(description = "Status da venda", example = "FINALIZADA")
-    private String status;
+    private StatusVenda status;
+
+    @Schema(description = "Tipo de venda", example = "PRESENCIAL")
+    private TipoVenda tipoVenda;
+
+    @Schema(description = "Canal da venda online", example = "WHATSAPP")
+    private CanalVendaOnline canalVendaOnline;
+
+    @Schema(description = "Tipo do desconto", example = "VALOR")
+    private TipoDesconto tipoDesconto;
+
+    @Schema(description = "Desconto aplicado", example = "10.00")
+    private Double desconto;
 
     @Schema(description = "Subtotal da venda", example = "700.00")
     private Double subtotal;
@@ -33,9 +49,6 @@ public class VendaResponseDTO {
 
     @Schema(description = "Forma de pagamento", example = "PIX")
     private String forma;
-
-    @Schema(description = "Tipo de venda", example = "PRESENCIAL")
-    private String tipo;
 
     @Schema(description = "Valor final após desconto", example = "705.00")
     private Double valorFinal;
@@ -75,12 +88,44 @@ public class VendaResponseDTO {
         this.dataHora = dataHora;
     }
 
-    public String getStatus() {
+    public StatusVenda getStatus() {
         return status;
     }
 
-    public void setStatus(String status) {
+    public void setStatus(StatusVenda status) {
         this.status = status;
+    }
+
+    public TipoVenda getTipoVenda() {
+        return tipoVenda;
+    }
+
+    public void setTipoVenda(TipoVenda tipoVenda) {
+        this.tipoVenda = tipoVenda;
+    }
+
+    public CanalVendaOnline getCanalVendaOnline() {
+        return canalVendaOnline;
+    }
+
+    public void setCanalVendaOnline(CanalVendaOnline canalVendaOnline) {
+        this.canalVendaOnline = canalVendaOnline;
+    }
+
+    public TipoDesconto getTipoDesconto() {
+        return tipoDesconto;
+    }
+
+    public void setTipoDesconto(TipoDesconto tipoDesconto) {
+        this.tipoDesconto = tipoDesconto;
+    }
+
+    public Double getDesconto() {
+        return desconto;
+    }
+
+    public void setDesconto(Double desconto) {
+        this.desconto = desconto;
     }
 
     public Double getSubtotal() {
@@ -113,14 +158,6 @@ public class VendaResponseDTO {
 
     public void setForma(String forma) {
         this.forma = forma;
-    }
-
-    public String getTipo() {
-        return tipo;
-    }
-
-    public void setTipo(String tipo) {
-        this.tipo = tipo;
     }
 
     public Double getValorFinal() {

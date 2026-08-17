@@ -1,14 +1,16 @@
 package com.perfumaria.dto.decantspreco;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
 
 @Schema(description = "Dados para cadastro ou atualização de preços de decant")
 public class DecantsPrecoRequestDTO {
 
-    @Schema(description = "ID do produto associado", example = "1")
-    private Long produtoId;
+    @NotNull
+    @Schema(description = "ID do perfume associado", example = "1")
+    private Long perfumeId;
 
     @Schema(description = "Preço do decant de 2ml", example = "25.00")
     private BigDecimal preco2ml;
@@ -22,12 +24,12 @@ public class DecantsPrecoRequestDTO {
     @Schema(description = "Preço do decant de 10ml", example = "90.00")
     private BigDecimal preco10ml;
 
-    public Long getProdutoId() {
-        return produtoId;
+    public Long getPerfumeId() {
+        return perfumeId;
     }
 
-    public void setProdutoId(Long produtoId) {
-        this.produtoId = produtoId;
+    public void setPerfumeId(Long perfumeId) {
+        this.perfumeId = perfumeId;
     }
 
     public BigDecimal getPreco2ml() {

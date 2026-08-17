@@ -14,11 +14,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -83,24 +85,37 @@ class BodySplashPrecoServiceTest {
         void deveRetornarLista() {
             Produto p1 = buildProduto(1L, "Body Splash Sauvage");
             Produto p2 = buildProduto(2L, "Body Splash Bleu");
-            when(bodySplashPrecoRepository.findAll())
-                    .thenReturn(List.of(buildEntity(1L, p1), buildEntity(2L, p2)));
+                when(bodySplashPrecoRepository.findAll(any(Pageable.class)))
+                    .thenReturn(new PageImpl<>(List.of(buildEntity(1L, p1), buildEntity(2L, p2))));
 
-            List<BodySplashPrecoResponseDTO> resultado = bodySplashPrecoService.listar();
+                Page<BodySplashPrecoResponseDTO> resultado = bodySplashPrecoService.listar(0, 20, null);
 
             assertAll(
-                    () -> assertEquals(2, resultado.size()),
-                    () -> assertEquals("Body Splash Sauvage", resultado.get(0).getNomeProduto()),
-                    () -> assertEquals(new BigDecimal("20.00"), resultado.get(0).getPreco10ml())
+                    () -> assertEquals(2, resultado.getTotalElements()),
+                    () -> assertEquals("Body Splash Sauvage", resultado.getContent().get(0).getProdutoNome()),
+                    () -> assertEquals(new BigDecimal("20.00"), resultado.getContent().get(0).getPreco10ml())
             );
         }
 
         @Test
-        @DisplayName("deve retornar lista vazia quando não há registros")
-        void deveRetornarListaVazia() {
-            when(bodySplashPrecoRepository.findAll()).thenReturn(Collections.emptyList());
+            @DisplayName("deve filtrar por produto")
+            void deveFiltrarPorProduto() {
+                Produto produto = buildProduto(1L, "Body Splash Sauvage");
+                when(bodySplashPrecoRepository.findByProduto_IdProduto(eq(1L), any(Pageable.class)))
+                    .thenReturn(new PageImpl<>(List.of(buildEntity(1L, produto))));
 
-            assertTrue(bodySplashPrecoService.listar().isEmpty());
+                Page<BodySplashPrecoResponseDTO> resultado = bodySplashPrecoService.listar(0, 20, 1L);
+
+                assertEquals("Body Splash Sauvage", resultado.getContent().get(0).getProdutoNome());
+            }
+
+            @Test
+            @DisplayName("deve rejeitar paginação inválida")
+            void deveRejeitarPaginacaoInvalida() {
+                assertThrows(com.perfumaria.exception.DadosInvalidosException.class,
+                    () -> bodySplashPrecoService.listar(-1, 20, null));
+                assertThrows(com.perfumaria.exception.DadosInvalidosException.class,
+                    () -> bodySplashPrecoService.listar(0, 101, null));
         }
     }
 
@@ -121,8 +136,7 @@ class BodySplashPrecoServiceTest {
 
             assertAll(
                     () -> assertEquals(1L, resultado.getId()),
-                    () -> assertEquals(1L, resultado.getProdutoId()),
-                    () -> assertEquals("Body Splash Sauvage", resultado.getNomeProduto())
+                    () -> assertEquals("Body Splash Sauvage", resultado.getProdutoNome())
             );
         }
 
@@ -133,35 +147,6 @@ class BodySplashPrecoServiceTest {
 
             assertThrows(RecursoNaoEncontradoException.class,
                     () -> bodySplashPrecoService.buscarPorId(99L));
-        }
-    }
-
-    // ============================================================
-    // buscarPorProduto()
-    // ============================================================
-    @Nested
-    @DisplayName("buscarPorProduto()")
-    class BuscarPorProduto {
-
-        @Test
-        @DisplayName("deve retornar preço quando produto possui body splash")
-        void deveRetornarPreco() {
-            Produto p = buildProduto(1L, "Body Splash Sauvage");
-            when(bodySplashPrecoRepository.findByProduto_IdProduto(1L))
-                    .thenReturn(Optional.of(buildEntity(1L, p)));
-
-            BodySplashPrecoResponseDTO resultado = bodySplashPrecoService.buscarPorProduto(1L);
-
-            assertEquals(1L, resultado.getProdutoId());
-        }
-
-        @Test
-        @DisplayName("deve lançar exceção quando produto não possui body splash")
-        void deveLancarExcecao() {
-            when(bodySplashPrecoRepository.findByProduto_IdProduto(99L)).thenReturn(Optional.empty());
-
-            assertThrows(RecursoNaoEncontradoException.class,
-                    () -> bodySplashPrecoService.buscarPorProduto(99L));
         }
     }
 
@@ -190,7 +175,7 @@ class BodySplashPrecoServiceTest {
 
             assertAll(
                     () -> assertEquals(1L, resultado.getId()),
-                    () -> assertEquals(1L, resultado.getProdutoId()),
+                    () -> assertEquals("Body Splash Sauvage", resultado.getProdutoNome()),
                     () -> assertEquals(new BigDecimal("20.00"), resultado.getPreco10ml())
             );
             verify(bodySplashPrecoRepository).save(any(BodySplashPreco.class));

@@ -6,7 +6,6 @@ import com.perfumaria.dto.error.ErrorResponseDTO;
 import com.perfumaria.service.BodySplashPrecoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -14,11 +13,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/body-splash")
@@ -31,11 +29,14 @@ public class BodySplashPrecoController {
     @GetMapping
     @Operation(summary = "Listar todos os preços de body splash", description = "Retorna a tabela completa de precos de body splash para todos os produtos.")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Lista de precos de body splash retornada com sucesso", content = @Content(array = @ArraySchema(schema = @Schema(implementation = BodySplashPrecoResponseDTO.class)))),
+            @ApiResponse(responseCode = "200", description = "Pagina de precos de body splash retornada com sucesso"),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
-    public ResponseEntity<List<BodySplashPrecoResponseDTO>> listar() {
-        return ResponseEntity.ok(bodySplashPrecoService.listar());
+        public ResponseEntity<Page<BodySplashPrecoResponseDTO>> listar(
+                        @RequestParam(defaultValue = "0") int page,
+                        @RequestParam(defaultValue = "20") int size,
+                        @RequestParam(required = false) Long produtoId) {
+                return ResponseEntity.ok(bodySplashPrecoService.listar(page, size, produtoId));
     }
 
     @GetMapping("/{id}")
@@ -48,18 +49,6 @@ public class BodySplashPrecoController {
     public ResponseEntity<BodySplashPrecoResponseDTO> buscarPorId(
             @PathVariable @Parameter(description = "ID do registro de preco", example = "1") Long id) {
         return ResponseEntity.ok(bodySplashPrecoService.buscarPorId(id));
-    }
-
-    @GetMapping("/produto/{produtoId}")
-    @Operation(summary = "Buscar preço de body splash por produto", description = "Retorna os precos de body splash associados a um produto especifico.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Preco de body splash do produto", content = @Content(schema = @Schema(implementation = BodySplashPrecoResponseDTO.class))),
-            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
-            @ApiResponse(responseCode = "404", description = "Produto nao possui preco de body splash", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
-    })
-    public ResponseEntity<BodySplashPrecoResponseDTO> buscarPorProduto(
-            @PathVariable @Parameter(description = "ID do produto", example = "1") Long produtoId) {
-        return ResponseEntity.ok(bodySplashPrecoService.buscarPorProduto(produtoId));
     }
 
     @PostMapping

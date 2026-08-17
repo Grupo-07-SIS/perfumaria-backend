@@ -93,6 +93,7 @@ class FornecedoresControllerIntegrationTest {
     private FornecedorRequestDTO buildRequestUnico(String prefixoNome) {
         FornecedorRequestDTO req = new FornecedorRequestDTO();
         req.setNome(prefixoNome);
+        req.setCnpj(String.format("%014d", Math.abs(UUID.randomUUID().getMostSignificantBits()) % 100000000000000L));
         req.setNumero("11987654321");
         req.setEmail(prefixoNome.toLowerCase().replaceAll("\\s+", "")
                 + UUID.randomUUID().toString().substring(0, 6) + "@fornecedor.com");

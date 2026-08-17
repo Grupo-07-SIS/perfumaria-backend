@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 @Schema(description = "Dados para cadastro ou atualização de fornecedor")
@@ -15,6 +16,11 @@ public class FornecedorRequestDTO {
     @Size(max = 45, message = "nome deve ter no máximo 45 caracteres")
     @Schema(description = "Nome do fornecedor", example = "Natura Cosméticos")
     private String nome;
+
+    @NotBlank(message = "cnpj é obrigatório")
+    @Pattern(regexp = "\\d{14}", message = "cnpj deve conter 14 dígitos")
+    @Schema(description = "CNPJ do fornecedor, somente dígitos", example = "12345678000195")
+    private String cnpj;
 
     @Size(max = 20, message = "numero deve ter no máximo 20 caracteres")
     @Schema(description = "Telefone do fornecedor", example = "11987654321")
@@ -39,6 +45,14 @@ public class FornecedorRequestDTO {
 
     public void setNome(String nome) {
         this.nome = nome;
+    }
+
+    public String getCnpj() {
+        return cnpj;
+    }
+
+    public void setCnpj(String cnpj) {
+        this.cnpj = cnpj;
     }
 
     public String getNumero() {

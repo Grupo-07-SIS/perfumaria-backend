@@ -24,13 +24,13 @@ INSERT INTO Categoria (nome) VALUES ('Decant');
 INSERT INTO Categoria (nome) VALUES ('Creme');
 
 -- Clientes
-INSERT INTO Cliente (nome, dataCadastro, telefone, status) VALUES ('Maria Silva', '2026-01-15', '11999998888', 1);
-INSERT INTO Cliente (nome, dataCadastro, telefone, status) VALUES ('Joao Santos', '2026-02-20', '11988887777', 1);
-INSERT INTO Cliente (nome, dataCadastro, telefone, status) VALUES ('Ana Oliveira', '2026-03-10', '11977776666', 1);
+INSERT INTO Cliente (nome, dataCadastro, telefone, email, status) VALUES ('Maria Silva', '2026-01-15', '11999998888', 'maria@email.com', 1);
+INSERT INTO Cliente (nome, dataCadastro, telefone, email, status) VALUES ('Joao Santos', '2026-02-20', '11988887777', 'joao@email.com', 1);
+INSERT INTO Cliente (nome, dataCadastro, telefone, email, status) VALUES ('Ana Oliveira', '2026-03-10', '11977776666', 'ana@email.com', 1);
 
 -- Fornecedores
-INSERT INTO Fornecedor (fkOrganizacao, nome, email)
-SELECT idOrganizacao, 'Natura', 'contato@natura.com'
+INSERT INTO Fornecedor (fkOrganizacao, nome, cnpj, email)
+SELECT idOrganizacao, 'Natura', '12345678000195', 'contato@natura.com'
 FROM Organizacao
 WHERE nome = 'Perfumaria Central';
 
@@ -56,36 +56,36 @@ FROM Fornecedor f
 WHERE f.email = 'contato@natura.com';
 
 -- Produtos para vendas
-INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, Organizacao_idOrganizacao)
-SELECT 'Sauvage', 'Dior', 350, 599.90, '2026-01-01', c.idCategoria, 1, 100, 'ml', o.idOrganizacao
+INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
+SELECT 'Sauvage', 'Dior', 350, 599.90, '2026-01-01', c.idCategoria, 1, 100, 'ML', 'MASCULINO', 12, o.idOrganizacao
 FROM Categoria c
 JOIN Organizacao o ON o.nome = 'Perfumaria Central'
 WHERE c.nome = 'Perfume';
 
-INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, Organizacao_idOrganizacao)
-SELECT 'Bleu de Chanel', 'Chanel', 400, 699.90, '2026-01-01', c.idCategoria, 1, 100, 'ml', o.idOrganizacao
+INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
+SELECT 'Bleu de Chanel', 'Chanel', 400, 699.90, '2026-01-01', c.idCategoria, 1, 100, 'ML', 'MASCULINO', 8, o.idOrganizacao
 FROM Categoria c
 JOIN Organizacao o ON o.nome = 'Perfumaria Central'
 WHERE c.nome = 'Perfume';
 
 -- Vendas (para testar totalPedidos)
-INSERT INTO Venda (fkCliente, dataVenda, valorTotal, status)
-SELECT c.idCliente, '2026-03-01', 599.90, 1
+INSERT INTO Venda (fkCliente, dataVenda, valorTotal, subtotal, tipoVenda, desconto, tipoDesconto, status)
+SELECT c.idCliente, '2026-03-01', 599.90, 599.90, 'PRESENCIAL', 0, 'VALOR', 'FINALIZADA'
 FROM Cliente c
 WHERE c.telefone = '11999998888';
 
-INSERT INTO Venda (fkCliente, dataVenda, valorTotal, status)
-SELECT c.idCliente, '2026-03-15', 699.90, 1
+INSERT INTO Venda (fkCliente, dataVenda, valorTotal, subtotal, tipoVenda, canalVendaOnline, desconto, tipoDesconto, status)
+SELECT c.idCliente, '2026-03-15', 699.90, 699.90, 'ONLINE', 'WHATSAPP', 10, 'PERCENTUAL', 'PENDENTE'
 FROM Cliente c
 WHERE c.telefone = '11999998888';
 
-INSERT INTO Venda (fkCliente, dataVenda, valorTotal, status)
-SELECT c.idCliente, '2026-04-01', 1299.80, 1
+INSERT INTO Venda (fkCliente, dataVenda, valorTotal, subtotal, tipoVenda, canalVendaOnline, desconto, tipoDesconto, status)
+SELECT c.idCliente, '2026-04-01', 1299.80, 1299.80, 'ONLINE', 'SITE', 50, 'VALOR', 'FINALIZADA'
 FROM Cliente c
 WHERE c.telefone = '11999998888';
 
-INSERT INTO Venda (fkCliente, dataVenda, valorTotal, status)
-SELECT c.idCliente, '2026-04-10', 599.90, 1
+INSERT INTO Venda (fkCliente, dataVenda, valorTotal, subtotal, tipoVenda, desconto, tipoDesconto, status)
+SELECT c.idCliente, '2026-04-10', 599.90, 599.90, 'PRESENCIAL', 0, 'VALOR', 'CANCELADA'
 FROM Cliente c
 WHERE c.telefone = '11988887777';
 

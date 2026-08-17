@@ -3,9 +3,9 @@ package com.perfumaria.mapper;
 import com.perfumaria.dto.produto.ProdutoResponseDTO;
 import com.perfumaria.dto.venda.ItemVendaResponseDTO;
 import com.perfumaria.dto.venda.VendaResponseDTO;
-import com.perfumaria.exception.DadosInvalidosException;
 import com.perfumaria.model.ItensVenda;
 import com.perfumaria.model.Produto;
+import com.perfumaria.model.TipoDesconto;
 import com.perfumaria.model.Venda;
 
 import java.util.List;
@@ -21,12 +21,15 @@ public class VendaMapper {
         dto.setClienteNome(venda.getCliente() != null ? venda.getCliente().getNome() : null);
         dto.setDataVenda(venda.getDataVenda() != null ? venda.getDataVenda().toString() : null);
         dto.setDataHora(venda.getDataEnvio() != null ? venda.getDataEnvio().toString() : null);
-        dto.setStatus(mapStatus(venda.getStatus()));
+        dto.setStatus(venda.getStatus());
+        dto.setTipoVenda(venda.getTipoVenda());
+        dto.setCanalVendaOnline(venda.getCanalVendaOnline());
+        dto.setTipoDesconto(venda.getTipoDesconto());
+        dto.setDesconto(venda.getDesconto());
         dto.setSubtotal(venda.getSubtotal());
         dto.setFrete(venda.getValorFrete());
         dto.setValorTotal(venda.getValorTotal());
-        dto.setForma(venda.getTipoVenda());
-        dto.setTipo(venda.getTipo());
+        dto.setForma(venda.getFormaPagamento());
         dto.setValorFinal(calcularValorFinal(venda));
         return dto;
     }
@@ -46,21 +49,14 @@ public class VendaMapper {
         return dto;
     }
 
-    private static String mapStatus(Integer status) {
-        if (status == null) return null;
-        return switch (status) {
-            case 1 -> "ATIVA";
-            case 2 -> "FINALIZADA";
-            case 3 -> "CANCELADA";
-            default -> String.valueOf(status);
-        };
-    }
-
     private static Double calcularValorFinal(Venda venda) {
         Double total = venda.getValorTotal() != null ? venda.getValorTotal() : 0.0;
         Double desconto = venda.getDesconto() != null ? venda.getDesconto() : 0.0;
         Double frete = venda.getValorFrete() != null ? venda.getValorFrete() : 0.0;
-        return total - desconto + frete;
+        double valorDesconto = venda.getTipoDesconto() == TipoDesconto.PERCENTUAL
+                ? total * desconto / 100
+                : desconto;
+        return total - valorDesconto + frete;
     }
 
     public static ProdutoResponseDTO toProdutoResponse(Produto produto) {
@@ -72,12 +68,4 @@ public class VendaMapper {
         return dto;
     }
 
-    public static Integer mapStatusToInt(String status) {
-        return switch (status.toUpperCase()) {
-            case "ATIVA" -> 1;
-            case "FINALIZADA" -> 2;
-            case "CANCELADA" -> 3;
-            default -> throw new DadosInvalidosException("Status invalido: " + status);
-        };
-    }
 }

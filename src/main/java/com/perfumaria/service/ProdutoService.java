@@ -2,8 +2,13 @@ package com.perfumaria.service;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -15,6 +20,8 @@ import com.perfumaria.exception.DadosInvalidosException;
 import com.perfumaria.exception.RecursoNaoEncontradoException;
 import com.perfumaria.mapper.ProdutoMapper;
 import com.perfumaria.model.Categoria;
+import com.perfumaria.model.Genero;
+import com.perfumaria.model.Medida;
 import com.perfumaria.model.Organizacao;
 import com.perfumaria.model.Produto;
 import com.perfumaria.model.Usuario;
@@ -24,6 +31,13 @@ import com.perfumaria.repository.UsuarioRepository;
 
 @Service
 public class ProdutoService {
+
+    private static final Map<String, String> CAMPOS_ORDENACAO = Map.of(
+            "nome", "nome",
+            "marca", "marca",
+            "precoVenda", "precoVenda",
+            "dataCadastro", "dataCadastro",
+            "estoqueAtual", "estoqueAtual");
 
     @Autowired
     private ProdutoRepository produtoRepository;
@@ -39,6 +53,44 @@ public class ProdutoService {
         return produtoRepository.findAll().stream()
                 .map(ProdutoMapper::toResponse)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Page<ProdutoResponseDTO> listar(int page, int size, Integer status, String marca,
+            Genero genero, Medida medida, String nome, Long categoriaId, String ordenacao) {
+        validarPaginacao(page, size);
+        Sort sort = resolverOrdenacao(ordenacao);
+        Specification<Produto> filtros = Specification.where(null);
+
+        if (status != null) {
+            filtros = filtros.and((root, query, cb) -> cb.equal(root.get("status"), status));
+        }
+        if (marca != null && !marca.isBlank()) {
+            String termo = "%" + marca.trim().toLowerCase() + "%";
+            filtros = filtros.and((root, query, cb) -> cb.like(cb.lower(root.get("marca")), termo));
+        }
+        if (genero != null) {
+            filtros = filtros.and((root, query, cb) -> cb.equal(root.get("genero"), genero));
+        }
+        if (medida != null) {
+            filtros = filtros.and((root, query, cb) -> cb.equal(root.get("medida"), medida));
+        }
+        if (nome != null && !nome.isBlank()) {
+            String termo = "%" + nome.trim().toLowerCase() + "%";
+            filtros = filtros.and((root, query, cb) -> cb.like(cb.lower(root.get("nome")), termo));
+        }
+        if (categoriaId != null) {
+            filtros = filtros.and((root, query, cb) -> cb.equal(root.get("categoria").get("idCategoria"), categoriaId));
+        }
+
+        return produtoRepository.findAll(filtros, PageRequest.of(page, size, sort))
+                .map(ProdutoMapper::toResponse);
+    }
+
+    private void validarPaginacao(int page, int size) {
+        if (page < 0 || size < 1 || size > 100) {
+            throw new DadosInvalidosException("Paginacao invalida: page deve ser maior ou igual a 0 e size entre 1 e 100");
+        }
     }
 
     @Transactional(readOnly = true)
@@ -71,6 +123,9 @@ public class ProdutoService {
         produto.setPrecoVenda(request.getPrecoVenda());
         produto.setPrecoPago(request.getPrecoCompra());
         produto.setVolume(request.getVolume());
+        produto.setGenero(request.getGenero());
+        produto.setMedida(request.getMedida());
+        produto.setEstoqueAtual(request.getEstoqueAtual() == null ? 0 : request.getEstoqueAtual());
         produto.setCategoria(categoria);
 
         Produto salvo = produtoRepository.save(produto);
@@ -105,6 +160,25 @@ public class ProdutoService {
     private Categoria resolverCategoria(Long idCategoria) {
         return categoriaRepository.findById(idCategoria)
                 .orElseThrow(() -> new DadosInvalidosException("Categoria informada nao existe"));
+    }
+
+    private Sort resolverOrdenacao(String ordenacao) {
+        String[] partes = ordenacao == null ? new String[0] : ordenacao.split(",", -1);
+        String campoInformado = partes.length > 0 && !partes[0].isBlank() ? partes[0].trim() : "nome";
+        String campo = CAMPOS_ORDENACAO.get(campoInformado);
+        if (campo == null || partes.length > 2) {
+            throw new DadosInvalidosException("Ordenacao invalida");
+        }
+
+        Sort.Direction direcao = Sort.Direction.ASC;
+        if (partes.length == 2 && !partes[1].isBlank()) {
+            try {
+                direcao = Sort.Direction.fromString(partes[1].trim());
+            } catch (IllegalArgumentException ex) {
+                throw new DadosInvalidosException("Direcao de ordenacao invalida");
+            }
+        }
+        return Sort.by(direcao, campo);
     }
 
     private Organizacao obterOrganizacaoDoUsuarioAutenticado() {

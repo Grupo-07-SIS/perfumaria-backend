@@ -1,31 +1,64 @@
 package com.perfumaria.dto.dashboard;
 
+import com.perfumaria.model.StatusVenda;
 import io.swagger.v3.oas.annotations.media.Schema;
+
+import java.util.Map;
 
 @Schema(description = "KPIs consolidados do dashboard no período")
 public class DashboardKpisDTO {
 
-    @Schema(description = "Quantidade total de vendas no período com variação vs. período anterior")
-    private VariacaoQuantidadeDTO vendasNoPeriodo;
+    @Schema(description = "Faturamento total das vendas finalizadas no período", example = "2599.60")
+    private Double faturamentoTotal;
 
-    @Schema(description = "Faturamento total no período com variação vs. período anterior")
-    private VariacaoValorDTO faturamentoNoPeriodo;
+    @Schema(description = "Quantidade de vendas no período", example = "4")
+    private Long totalVendas;
 
-    @Schema(description = "Margem de lucro no período (valor absoluto e percentual)")
-    private MargemLucroResumoDTO margemLucro;
+    @Schema(description = "Valor médio das vendas finalizadas no período", example = "649.90")
+    private Double ticketMedio;
 
-    @Schema(description = "Quantidade de clientes cadastrados no período", example = "18")
-    private Integer clientesCadastradosNoPeriodo;
+    @Schema(description = "Quantidade total de produtos cadastrados", example = "12")
+    private Long totalProdutos;
 
-    public VariacaoQuantidadeDTO getVendasNoPeriodo() { return vendasNoPeriodo; }
-    public void setVendasNoPeriodo(VariacaoQuantidadeDTO vendasNoPeriodo) { this.vendasNoPeriodo = vendasNoPeriodo; }
+    @Schema(description = "Quantidade total de clientes cadastrados", example = "8")
+    private Long totalClientes;
 
-    public VariacaoValorDTO getFaturamentoNoPeriodo() { return faturamentoNoPeriodo; }
-    public void setFaturamentoNoPeriodo(VariacaoValorDTO faturamentoNoPeriodo) { this.faturamentoNoPeriodo = faturamentoNoPeriodo; }
+    @Schema(description = "Quantidade de produtos com cinco unidades ou menos em estoque", example = "3")
+    private Long estoqueCritico;
 
-    public MargemLucroResumoDTO getMargemLucro() { return margemLucro; }
-    public void setMargemLucro(MargemLucroResumoDTO margemLucro) { this.margemLucro = margemLucro; }
+    @Schema(description = "Quantidade de vendas no período agrupada por status")
+    private Map<StatusVenda, Long> vendasPorStatus;
 
-    public Integer getClientesCadastradosNoPeriodo() { return clientesCadastradosNoPeriodo; }
-    public void setClientesCadastradosNoPeriodo(Integer clientesCadastradosNoPeriodo) { this.clientesCadastradosNoPeriodo = clientesCadastradosNoPeriodo; }
+    public DashboardKpisDTO(Double faturamentoTotal, Long totalVendas, Double ticketMedio,
+                            Long totalProdutos, Long totalClientes, Long estoqueCritico,
+                            Map<StatusVenda, Long> vendasPorStatus) {
+        this.faturamentoTotal = faturamentoTotal;
+        this.totalVendas = totalVendas;
+        this.ticketMedio = ticketMedio;
+        this.totalProdutos = totalProdutos;
+        this.totalClientes = totalClientes;
+        this.estoqueCritico = estoqueCritico;
+        this.vendasPorStatus = vendasPorStatus;
+    }
+
+    public Double getFaturamentoTotal() { return faturamentoTotal; }
+    public void setFaturamentoTotal(Double faturamentoTotal) { this.faturamentoTotal = faturamentoTotal; }
+
+    public Long getTotalVendas() { return totalVendas; }
+    public void setTotalVendas(Long totalVendas) { this.totalVendas = totalVendas; }
+
+    public Double getTicketMedio() { return ticketMedio; }
+    public void setTicketMedio(Double ticketMedio) { this.ticketMedio = ticketMedio; }
+
+    public Long getTotalProdutos() { return totalProdutos; }
+    public void setTotalProdutos(Long totalProdutos) { this.totalProdutos = totalProdutos; }
+
+    public Long getTotalClientes() { return totalClientes; }
+    public void setTotalClientes(Long totalClientes) { this.totalClientes = totalClientes; }
+
+    public Long getEstoqueCritico() { return estoqueCritico; }
+    public void setEstoqueCritico(Long estoqueCritico) { this.estoqueCritico = estoqueCritico; }
+
+    public Map<StatusVenda, Long> getVendasPorStatus() { return vendasPorStatus; }
+    public void setVendasPorStatus(Map<StatusVenda, Long> vendasPorStatus) { this.vendasPorStatus = vendasPorStatus; }
 }
