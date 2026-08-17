@@ -1,7 +1,3 @@
--- =============================================
--- Schema SQL - Sistema de Perfumaria (H2)
--- =============================================
-
 CREATE TABLE IF NOT EXISTS TipoUsuario (
     idTipoUsuario INT          NOT NULL AUTO_INCREMENT,
     funcao        VARCHAR(45)  NOT NULL,
@@ -27,10 +23,12 @@ CREATE TABLE IF NOT EXISTS Categoria (
 CREATE TABLE IF NOT EXISTS Cliente (
     idCliente    INT         NOT NULL AUTO_INCREMENT,
     nome         VARCHAR(45) NOT NULL,
+    email        VARCHAR(120) NOT NULL,
     dataCadastro DATE        NOT NULL,
     telefone     CHAR(11)    NULL,
     status       TINYINT     NOT NULL DEFAULT 1,
     PRIMARY KEY (idCliente),
+    CONSTRAINT uq_cliente_email UNIQUE (email),
     CONSTRAINT uq_cliente_telefone UNIQUE (telefone)
 );
 
@@ -87,10 +85,15 @@ CREATE TABLE IF NOT EXISTS Produto (
     dataCadastro              DATE        NOT NULL,
     fkCategoria               INT         NOT NULL,
     status                    TINYINT     NOT NULL DEFAULT 1,
+    genero                    VARCHAR(20) NOT NULL,
     volume                    DOUBLE      NULL,
-    medida                    VARCHAR(45) NULL,
+    medida                    VARCHAR(10) NOT NULL,
+    estoqueAtual              INT         NOT NULL DEFAULT 0,
     Organizacao_idOrganizacao INT         NOT NULL,
     PRIMARY KEY (idProduto),
+    CONSTRAINT chk_produto_genero CHECK (genero IN ('MASCULINO', 'FEMININO', 'UNISSEX')),
+    CONSTRAINT chk_produto_medida CHECK (medida IN ('ML', 'G')),
+    CONSTRAINT chk_produto_estoque CHECK (estoqueAtual >= 0),
     CONSTRAINT fk_produto_categoria
         FOREIGN KEY (fkCategoria)
         REFERENCES Categoria (idCategoria),

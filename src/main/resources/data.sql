@@ -25,9 +25,9 @@ INSERT INTO Categoria (nome) VALUES ('Decant');
 INSERT INTO Categoria (nome) VALUES ('Creme');
 
 -- Clientes
-INSERT INTO Cliente (nome, dataCadastro, telefone, status) VALUES ('Maria Silva', '2026-01-15', '11999998888', 1);
-INSERT INTO Cliente (nome, dataCadastro, telefone, status) VALUES ('Joao Santos', '2026-02-20', '11988887777', 1);
-INSERT INTO Cliente (nome, dataCadastro, telefone, status) VALUES ('Ana Oliveira', '2026-03-10', '11977776666', 1);
+INSERT INTO Cliente (nome, email, dataCadastro, telefone, status) VALUES ('Maria Silva', 'maria.silva@perfumaria.com', '2026-01-15', '11999998888', 1);
+INSERT INTO Cliente (nome, email, dataCadastro, telefone, status) VALUES ('Joao Santos', 'joao.santos@perfumaria.com', '2026-02-20', '11988887777', 1);
+INSERT INTO Cliente (nome, email, dataCadastro, telefone, status) VALUES ('Ana Oliveira', 'ana.oliveira@perfumaria.com', '2026-03-10', '11977776666', 1);
 
 -- Fornecedores
 INSERT INTO Fornecedor (fkOrganizacao, nome, email)
@@ -57,14 +57,14 @@ FROM Fornecedor f
 WHERE f.email = 'contato@natura.com';
 
 -- Produtos para vendas
-INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, Organizacao_idOrganizacao)
-SELECT 'Sauvage', 'Dior', 350, 599.90, '2026-01-01', c.idCategoria, 1, 100, 'ml', o.idOrganizacao
+INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, genero, volume, medida, estoqueAtual, Organizacao_idOrganizacao)
+SELECT 'Sauvage', 'Dior', 350, 599.90, '2026-01-01', c.idCategoria, 1, 'MASCULINO', 100, 'ML', 15, o.idOrganizacao
 FROM Categoria c
 JOIN Organizacao o ON o.nome = 'Perfumaria Central'
 WHERE c.nome = 'Perfume';
 
-INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, Organizacao_idOrganizacao)
-SELECT 'Bleu de Chanel', 'Chanel', 400, 699.90, '2026-01-01', c.idCategoria, 1, 100, 'ml', o.idOrganizacao
+INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, genero, volume, medida, estoqueAtual, Organizacao_idOrganizacao)
+SELECT 'Bleu de Chanel', 'Chanel', 400, 699.90, '2026-01-01', c.idCategoria, 1, 'MASCULINO', 100, 'ML', 12, o.idOrganizacao
 FROM Categoria c
 JOIN Organizacao o ON o.nome = 'Perfumaria Central'
 WHERE c.nome = 'Perfume';
