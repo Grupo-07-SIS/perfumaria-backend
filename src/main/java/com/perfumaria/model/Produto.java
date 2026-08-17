@@ -22,7 +22,14 @@ public class Produto {
     private LocalDate dataCadastro;
     private Integer status;
     private Double volume;
-    private String medida;
+
+    @Enumerated(EnumType.STRING)
+    private Genero genero;
+
+    @Enumerated(EnumType.STRING)
+    private Medida medida;
+
+    private Integer estoqueAtual;
 
     @ManyToOne
     @JoinColumn(name = "fkCategoria")
@@ -96,12 +103,28 @@ public class Produto {
         this.volume = volume;
     }
 
-    public String getMedida() {
+    public Genero getGenero() {
+        return genero;
+    }
+
+    public void setGenero(Genero genero) {
+        this.genero = genero;
+    }
+
+    public Medida getMedida() {
         return medida;
     }
 
-    public void setMedida(String medida) {
+    public void setMedida(Medida medida) {
         this.medida = medida;
+    }
+
+    public Integer getEstoqueAtual() {
+        return estoqueAtual;
+    }
+
+    public void setEstoqueAtual(Integer estoqueAtual) {
+        this.estoqueAtual = estoqueAtual;
     }
 
     public Categoria getCategoria() {

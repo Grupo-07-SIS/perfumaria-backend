@@ -3,6 +3,8 @@ package com.perfumaria.controller;
 import com.perfumaria.dto.error.ErrorResponseDTO;
 import com.perfumaria.dto.produto.ProdutoRequestDTO;
 import com.perfumaria.dto.produto.ProdutoResponseDTO;
+import com.perfumaria.model.Genero;
+import com.perfumaria.model.Medida;
 import com.perfumaria.service.ProdutoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -14,6 +16,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -34,8 +37,17 @@ public class ProdutosController {
             @ApiResponse(responseCode = "200", description = "Lista de produtos retornada com sucesso", content = @Content(array = @ArraySchema(schema = @Schema(implementation = ProdutoResponseDTO.class)))),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
-    public ResponseEntity<List<ProdutoResponseDTO>> listar() {
-        return ResponseEntity.ok(produtoService.listar());
+        public ResponseEntity<Page<ProdutoResponseDTO>> listar(
+                        @RequestParam(defaultValue = "0") @Parameter(description = "Pagina", example = "0") int page,
+                        @RequestParam(defaultValue = "20") @Parameter(description = "Tamanho da pagina", example = "20") int size,
+                        @RequestParam(required = false) @Parameter(description = "Filtro por nome", example = "Sauvage") String nome,
+                        @RequestParam(required = false) @Parameter(description = "Filtro por categoria", example = "1") Long categoriaId,
+                        @RequestParam(required = false) @Parameter(description = "Filtro por status", example = "1") Integer status,
+                        @RequestParam(required = false) @Parameter(description = "Filtro por marca", example = "Dior") String marca,
+                        @RequestParam(required = false) @Parameter(description = "Filtro por genero", example = "MASCULINO") Genero genero,
+                        @RequestParam(required = false) @Parameter(description = "Filtro por medida", example = "ML") Medida medida,
+                        @RequestParam(required = false) @Parameter(description = "Ordenacao no formato campo,direcao", example = "nome,asc") String sort) {
+                return ResponseEntity.ok(produtoService.listar(page, size, nome, categoriaId, status, marca, genero, medida, sort));
     }
 
     @GetMapping("/{id}")

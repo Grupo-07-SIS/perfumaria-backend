@@ -1,5 +1,7 @@
 package com.perfumaria.dto.produto;
 
+import com.perfumaria.model.Genero;
+import com.perfumaria.model.Medida;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 @Schema(description = "Produto retornado pela API")
@@ -23,8 +25,14 @@ public class ProdutoResponseDTO {
     @Schema(description = "Volume em ml", example = "100.0")
     private Double volume;
 
-    @Schema(description = "Código do produto", example = "DIOR-SAU-100")
-    private String codigo;
+    @Schema(description = "Genero do produto", example = "UNISSEX")
+    private Genero genero;
+
+    @Schema(description = "Medida base", example = "ML")
+    private Medida medida;
+
+    @Schema(description = "Quantidade em estoque", example = "10")
+    private Integer estoqueAtual;
 
     @Schema(description = "Status (1=ativo, 0=inativo)", example = "1")
     private Integer status;
@@ -95,12 +103,28 @@ public class ProdutoResponseDTO {
         this.volume = volume;
     }
 
-    public String getCodigo() {
-        return codigo;
+    public Genero getGenero() {
+        return genero;
     }
 
-    public void setCodigo(String codigo) {
-        this.codigo = codigo;
+    public void setGenero(Genero genero) {
+        this.genero = genero;
+    }
+
+    public Medida getMedida() {
+        return medida;
+    }
+
+    public void setMedida(Medida medida) {
+        this.medida = medida;
+    }
+
+    public Integer getEstoqueAtual() {
+        return estoqueAtual;
+    }
+
+    public void setEstoqueAtual(Integer estoqueAtual) {
+        this.estoqueAtual = estoqueAtual;
     }
 
     public Integer getStatus() {

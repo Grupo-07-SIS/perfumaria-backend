@@ -19,6 +19,9 @@ public class ProdutoMapper {
         produto.setPrecoVenda(dto.getPrecoVenda());
         produto.setPrecoPago(dto.getPrecoCompra());
         produto.setVolume(dto.getVolume());
+        produto.setGenero(dto.getGenero());
+        produto.setMedida(dto.getMedida());
+        produto.setEstoqueAtual(dto.getEstoqueAtual() != null ? dto.getEstoqueAtual() : 0);
         produto.setCategoria(categoria);
         produto.setDataCadastro(LocalDate.now());
         produto.setOrganizacao(organizacao);
@@ -36,7 +39,9 @@ public class ProdutoMapper {
         dto.setPrecoVenda(produto.getPrecoVenda());
         dto.setPrecoCompra(produto.getPrecoPago());
         dto.setVolume(produto.getVolume());
-        dto.setCodigo(produto.getMedida());
+        dto.setGenero(produto.getGenero());
+        dto.setMedida(produto.getMedida());
+        dto.setEstoqueAtual(produto.getEstoqueAtual());
         dto.setStatus(produto.getStatus());
         dto.setDataCadastro(produto.getDataCadastro().toString());
         dto.setFkCategoria(produto.getCategoria().getIdCategoria());
