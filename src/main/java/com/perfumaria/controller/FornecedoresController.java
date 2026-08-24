@@ -29,13 +29,15 @@ public class FornecedoresController {
     private FornecedorService fornecedorService;
 
     @GetMapping
-    @Operation(summary = "Listar todos os fornecedores", description = "Retorna a lista de todos os fornecedores cadastrados, com dados de organizacao e endereco.")
+        @Operation(summary = "Listar fornecedores", description = "Retorna os fornecedores cadastrados e permite busca parcial por nome.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Lista de fornecedores retornada com sucesso", content = @Content(array = @ArraySchema(schema = @Schema(implementation = FornecedorResponseDTO.class)))),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
-    public ResponseEntity<List<FornecedorResponseDTO>> listar() {
-        return ResponseEntity.ok(fornecedorService.listar());
+        public ResponseEntity<List<FornecedorResponseDTO>> listar(
+                        @RequestParam(required = false)
+                        @Parameter(description = "Nome do fornecedor para busca parcial", example = "Natura") String nome) {
+                return ResponseEntity.ok(fornecedorService.listar(nome));
     }
 
     @GetMapping("/{id}")

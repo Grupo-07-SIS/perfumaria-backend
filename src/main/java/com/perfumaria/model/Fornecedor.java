@@ -1,6 +1,7 @@
 package com.perfumaria.model;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -18,7 +19,8 @@ public class Fornecedor {
     private Long idFornecedor;
     private String nome;
     private String cnpj;
-    private String numero;
+    @Column(name = "numero")
+    private String telefone;
     private String email;
 
     @ManyToOne
@@ -52,12 +54,12 @@ public class Fornecedor {
         this.cnpj = cnpj;
     }
 
-    public String getNumero() {
-        return numero;
+    public String getTelefone() {
+        return telefone;
     }
 
-    public void setNumero(String numero) {
-        this.numero = numero;
+    public void setTelefone(String telefone) {
+        this.telefone = telefone;
     }
 
     public String getEmail() {

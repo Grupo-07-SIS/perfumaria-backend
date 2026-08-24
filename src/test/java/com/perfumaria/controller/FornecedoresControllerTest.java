@@ -80,7 +80,7 @@ class FornecedoresControllerTest {
         dto.setNome(nome);
         dto.setCnpj("12345678000195");
         dto.setEmail(email);
-        dto.setNumero("11987654321");
+        dto.setTelefone("11987654321");
         dto.setFkOrganizacao(1L);
         dto.setOrganizacaoNome("Perfumaria Central");
         return dto;
@@ -91,7 +91,7 @@ class FornecedoresControllerTest {
         req.setNome(nome);
         req.setCnpj("12345678000195");
         req.setEmail(email);
-        req.setNumero("11987654321");
+        req.setTelefone("11987654321");
         req.setFkOrganizacao(1L);
         return req;
     }
@@ -107,7 +107,7 @@ class FornecedoresControllerTest {
         @DisplayName("CT-FORNECEDORES-001/006: 200 + contrato JSON da listagem")
         void deveSerializarListagemConformeContrato() throws Exception {
             // Arrange
-            when(fornecedorService.listar()).thenReturn(List.of(
+            when(fornecedorService.listar(null)).thenReturn(List.of(
                     buildResponse(1L, "Natura", "contato@natura.com"),
                     buildResponse(2L, "O Boticário", "contato@boticario.com")));
 
@@ -119,9 +119,23 @@ class FornecedoresControllerTest {
                     .andExpect(jsonPath("$.length()").value(2))
                     .andExpect(jsonPath("$[0].id").value(1))
                     .andExpect(jsonPath("$[0].nome").value("Natura"))
+                    .andExpect(jsonPath("$[0].telefone").value("11987654321"))
+                    .andExpect(jsonPath("$[0].numero").doesNotExist())
                     .andExpect(jsonPath("$[0].email").value("contato@natura.com"))
                     .andExpect(jsonPath("$[0].fkOrganizacao").value(1))
                     .andExpect(jsonPath("$[0].organizacaoNome").value("Perfumaria Central"));
+        }
+
+        @Test
+        @DisplayName("deve encaminhar o nome para busca")
+        void deveEncaminharNomeParaBusca() throws Exception {
+            when(fornecedorService.listar("Natura")).thenReturn(List.of());
+
+            mockMvc.perform(get("/fornecedores").param("nome", "Natura"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$").isArray());
+
+            verify(fornecedorService).listar("Natura");
         }
     }
 

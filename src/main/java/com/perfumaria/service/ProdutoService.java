@@ -20,8 +20,6 @@ import com.perfumaria.exception.DadosInvalidosException;
 import com.perfumaria.exception.RecursoNaoEncontradoException;
 import com.perfumaria.mapper.ProdutoMapper;
 import com.perfumaria.model.Categoria;
-import com.perfumaria.model.Genero;
-import com.perfumaria.model.Medida;
 import com.perfumaria.model.Organizacao;
 import com.perfumaria.model.Produto;
 import com.perfumaria.model.Usuario;
@@ -57,7 +55,7 @@ public class ProdutoService {
 
     @Transactional(readOnly = true)
     public Page<ProdutoResponseDTO> listar(int page, int size, Integer status, String marca,
-            Genero genero, Medida medida, String nome, Long categoriaId, String ordenacao) {
+            String nome, Long categoriaId, String ordenacao) {
         validarPaginacao(page, size);
         Sort sort = resolverOrdenacao(ordenacao);
         Specification<Produto> filtros = Specification.where(null);
@@ -68,12 +66,6 @@ public class ProdutoService {
         if (marca != null && !marca.isBlank()) {
             String termo = "%" + marca.trim().toLowerCase() + "%";
             filtros = filtros.and((root, query, cb) -> cb.like(cb.lower(root.get("marca")), termo));
-        }
-        if (genero != null) {
-            filtros = filtros.and((root, query, cb) -> cb.equal(root.get("genero"), genero));
-        }
-        if (medida != null) {
-            filtros = filtros.and((root, query, cb) -> cb.equal(root.get("medida"), medida));
         }
         if (nome != null && !nome.isBlank()) {
             String termo = "%" + nome.trim().toLowerCase() + "%";
@@ -146,13 +138,6 @@ public class ProdutoService {
             throw new DadosInvalidosException("Parametro nome e obrigatorio");
         }
         return produtoRepository.findByNomeContainingIgnoreCase(nome).stream()
-                .map(ProdutoMapper::toResponse)
-                .toList();
-    }
-
-    @Transactional(readOnly = true)
-    public List<ProdutoResponseDTO> filtrarPorCategoria(Long idCategoria) {
-        return produtoRepository.findByCategoria_IdCategoria(idCategoria).stream()
                 .map(ProdutoMapper::toResponse)
                 .toList();
     }

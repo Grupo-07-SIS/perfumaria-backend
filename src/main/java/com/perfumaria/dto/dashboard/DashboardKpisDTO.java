@@ -1,64 +1,58 @@
 package com.perfumaria.dto.dashboard;
 
-import com.perfumaria.model.StatusVenda;
 import io.swagger.v3.oas.annotations.media.Schema;
-
-import java.util.Map;
 
 @Schema(description = "KPIs consolidados do dashboard no período")
 public class DashboardKpisDTO {
 
-    @Schema(description = "Faturamento total das vendas finalizadas no período", example = "2599.60")
-    private Double faturamentoTotal;
+    private VendasPeriodoDTO vendasPeriodo;
+    private IndicadorComparativoDTO faturamentoPeriodo;
+    private IndicadorComparativoDTO margemLucro;
+    private Long clientesCadastrados;
+    private Long produtosCriticos;
 
-    @Schema(description = "Quantidade de vendas no período", example = "4")
-    private Long totalVendas;
-
-    @Schema(description = "Valor médio das vendas finalizadas no período", example = "649.90")
-    private Double ticketMedio;
-
-    @Schema(description = "Quantidade total de produtos cadastrados", example = "12")
-    private Long totalProdutos;
-
-    @Schema(description = "Quantidade total de clientes cadastrados", example = "8")
-    private Long totalClientes;
-
-    @Schema(description = "Quantidade de produtos com cinco unidades ou menos em estoque", example = "3")
-    private Long estoqueCritico;
-
-    @Schema(description = "Quantidade de vendas no período agrupada por status")
-    private Map<StatusVenda, Long> vendasPorStatus;
-
-    public DashboardKpisDTO(Double faturamentoTotal, Long totalVendas, Double ticketMedio,
-                            Long totalProdutos, Long totalClientes, Long estoqueCritico,
-                            Map<StatusVenda, Long> vendasPorStatus) {
-        this.faturamentoTotal = faturamentoTotal;
-        this.totalVendas = totalVendas;
-        this.ticketMedio = ticketMedio;
-        this.totalProdutos = totalProdutos;
-        this.totalClientes = totalClientes;
-        this.estoqueCritico = estoqueCritico;
-        this.vendasPorStatus = vendasPorStatus;
+    public DashboardKpisDTO(VendasPeriodoDTO vendasPeriodo,
+                            IndicadorComparativoDTO faturamentoPeriodo,
+                            IndicadorComparativoDTO margemLucro,
+                            Long clientesCadastrados,
+                            Long produtosCriticos) {
+        this.vendasPeriodo = vendasPeriodo;
+        this.faturamentoPeriodo = faturamentoPeriodo;
+        this.margemLucro = margemLucro;
+        this.clientesCadastrados = clientesCadastrados;
+        this.produtosCriticos = produtosCriticos;
     }
 
-    public Double getFaturamentoTotal() { return faturamentoTotal; }
-    public void setFaturamentoTotal(Double faturamentoTotal) { this.faturamentoTotal = faturamentoTotal; }
+    public VendasPeriodoDTO getVendasPeriodo() { return vendasPeriodo; }
+    public IndicadorComparativoDTO getFaturamentoPeriodo() { return faturamentoPeriodo; }
+    public IndicadorComparativoDTO getMargemLucro() { return margemLucro; }
+    public Long getClientesCadastrados() { return clientesCadastrados; }
+    public Long getProdutosCriticos() { return produtosCriticos; }
 
-    public Long getTotalVendas() { return totalVendas; }
-    public void setTotalVendas(Long totalVendas) { this.totalVendas = totalVendas; }
+    public static class VendasPeriodoDTO {
+        private Long vendas;
+        private Double comparacaoPeriodoAnterior;
 
-    public Double getTicketMedio() { return ticketMedio; }
-    public void setTicketMedio(Double ticketMedio) { this.ticketMedio = ticketMedio; }
+        public VendasPeriodoDTO(Long vendas, Double comparacaoPeriodoAnterior) {
+            this.vendas = vendas;
+            this.comparacaoPeriodoAnterior = comparacaoPeriodoAnterior;
+        }
 
-    public Long getTotalProdutos() { return totalProdutos; }
-    public void setTotalProdutos(Long totalProdutos) { this.totalProdutos = totalProdutos; }
+        public Long getVendas() { return vendas; }
+        public Double getComparacaoPeriodoAnterior() { return comparacaoPeriodoAnterior; }
+    }
 
-    public Long getTotalClientes() { return totalClientes; }
-    public void setTotalClientes(Long totalClientes) { this.totalClientes = totalClientes; }
+    public static class IndicadorComparativoDTO {
+        private Double valor;
+        private Double comparacaoAnterior;
 
-    public Long getEstoqueCritico() { return estoqueCritico; }
-    public void setEstoqueCritico(Long estoqueCritico) { this.estoqueCritico = estoqueCritico; }
+        public IndicadorComparativoDTO(Double valor, Double comparacaoAnterior) {
+            this.valor = valor;
+            this.comparacaoAnterior = comparacaoAnterior;
+        }
 
-    public Map<StatusVenda, Long> getVendasPorStatus() { return vendasPorStatus; }
-    public void setVendasPorStatus(Map<StatusVenda, Long> vendasPorStatus) { this.vendasPorStatus = vendasPorStatus; }
+        public Double getValor() { return valor; }
+        public Double getComparacaoAnterior() { return comparacaoAnterior; }
+    }
+
 }

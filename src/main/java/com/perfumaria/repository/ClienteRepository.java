@@ -5,7 +5,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
-import java.util.List;
+import java.time.LocalDate;
 
 @Repository
 public interface ClienteRepository extends JpaRepository<Cliente, Long>, JpaSpecificationExecutor<Cliente> {
@@ -18,5 +18,5 @@ public interface ClienteRepository extends JpaRepository<Cliente, Long>, JpaSpec
 
     boolean existsByEmailAndIdClienteNot(String email, Long idCliente);
 
-    List<Cliente> findByNomeContainingIgnoreCase(String nome);
+    long countByDataCadastroLessThanEqual(LocalDate dataFim);
 }

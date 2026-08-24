@@ -70,7 +70,7 @@ class FornecedorServiceTest {
         f.setNome(nome);
         f.setCnpj("12345678000195");
         f.setEmail(email);
-        f.setNumero("11987654321");
+        f.setTelefone("11987654321");
         f.setOrganizacao(buildOrganizacao(1L));
         return f;
     }
@@ -80,7 +80,7 @@ class FornecedorServiceTest {
         req.setNome(nome);
         req.setCnpj("12345678000195");
         req.setEmail(email);
-        req.setNumero("11987654321");
+        req.setTelefone("11987654321");
         req.setFkOrganizacao(fkOrg);
         return req;
     }
@@ -113,7 +113,7 @@ class FornecedorServiceTest {
             when(fornecedorRepository.findAll()).thenReturn(List.of(f1, f2));
 
             // Act
-            List<FornecedorResponseDTO> resultado = fornecedorService.listar();
+            List<FornecedorResponseDTO> resultado = fornecedorService.listar(null);
 
             // Assert
             assertEquals(2, resultado.size());
@@ -133,7 +133,33 @@ class FornecedorServiceTest {
             when(fornecedorRepository.findAll()).thenReturn(Collections.emptyList());
 
             // Act + Assert
-            assertEquals(0, fornecedorService.listar().size());
+            assertEquals(0, fornecedorService.listar(null).size());
+        }
+
+        @Test
+        @DisplayName("deve buscar por trecho do nome ignorando maiusculas e minusculas")
+        void deveBuscarPorNome() {
+            Fornecedor fornecedor = buildFornecedor(1L, "Natura", "contato@natura.com");
+            when(fornecedorRepository.findAllByNomeContainingIgnoreCase("atu"))
+                    .thenReturn(List.of(fornecedor));
+
+            List<FornecedorResponseDTO> resultado = fornecedorService.listar("  atu  ");
+
+            assertEquals(1, resultado.size());
+            assertEquals("Natura", resultado.get(0).getNome());
+            verify(fornecedorRepository).findAllByNomeContainingIgnoreCase("atu");
+            verify(fornecedorRepository, never()).findAll();
+        }
+
+        @Test
+        @DisplayName("deve listar todos quando nome estiver vazio")
+        void deveListarTodosQuandoNomeVazio() {
+            when(fornecedorRepository.findAll()).thenReturn(Collections.emptyList());
+
+            fornecedorService.listar("   ");
+
+            verify(fornecedorRepository).findAll();
+            verify(fornecedorRepository, never()).findAllByNomeContainingIgnoreCase(any());
         }
     }
 
@@ -205,7 +231,7 @@ class FornecedorServiceTest {
                     () -> assertEquals("Natura", salvo.getNome()),
                     () -> assertEquals("12345678000195", salvo.getCnpj()),
                     () -> assertEquals("contato@natura.com", salvo.getEmail()),
-                    () -> assertEquals("11987654321", salvo.getNumero()),
+                    () -> assertEquals("11987654321", salvo.getTelefone()),
                     () -> assertNotNull(salvo.getOrganizacao())
             );
             assertEquals(42L, resp.getId());

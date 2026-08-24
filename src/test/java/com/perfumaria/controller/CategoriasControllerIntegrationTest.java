@@ -4,6 +4,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.perfumaria.dto.auth.LoginRequestDTO;
 import com.perfumaria.dto.categoria.CategoriaRequestDTO;
+import com.perfumaria.dto.produto.ProdutoRequestDTO;
+import com.perfumaria.model.Genero;
+import com.perfumaria.model.Medida;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -16,6 +19,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.util.UUID;
@@ -96,6 +100,27 @@ class CategoriasControllerIntegrationTest {
                 .andReturn();
         JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
         return body.get("id").asLong();
+    }
+
+    private long criarProdutoRetornandoId(Long categoriaId) throws Exception {
+        ProdutoRequestDTO request = new ProdutoRequestDTO();
+        request.setNome("Produto-" + UUID.randomUUID().toString().substring(0, 8));
+        request.setMarca("Marca Teste");
+        request.setPrecoVenda(100.0);
+        request.setPrecoCompra(50.0);
+        request.setVolume(100.0);
+        request.setGenero(Genero.UNISSEX);
+        request.setMedida(Medida.ML);
+        request.setEstoqueAtual(5);
+        request.setFkCategoria(categoriaId);
+
+        MvcResult result = mockMvc.perform(post("/produtos")
+                        .header(HttpHeaders.AUTHORIZATION, bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asLong();
     }
 
     // ============================================================
@@ -484,6 +509,46 @@ class CategoriasControllerIntegrationTest {
                             .header(HttpHeaders.AUTHORIZATION, bearer()))
                     .andExpect(status().isNotFound());
         }
+
+                @Test
+                @DisplayName("deve transferir produtos para não vinculado e excluir a categoria")
+                void deveTransferirProdutosAntesDeExcluirCategoria() throws Exception {
+                    long categoriaId = criarCategoriaRetornandoId(nomeUnico());
+                    long produtoId = criarProdutoRetornandoId(categoriaId);
+
+                    mockMvc.perform(delete("/categorias/" + categoriaId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                        .andExpect(status().isNoContent());
+
+                    mockMvc.perform(get("/categorias/" + categoriaId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                        .andExpect(status().isNotFound());
+
+                    mockMvc.perform(get("/produtos/" + produtoId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.fkCategoria").value(org.hamcrest.Matchers.not(categoriaId)))
+                        .andExpect(jsonPath("$.categoriaNome").value("Não vinculado"));
+                }
+
+                    @Test
+                    @Transactional
+                    @DisplayName("deve excluir a categoria seed 1 sem violar a FK de produtos")
+                    void deveExcluirCategoriaSeedComProdutosVinculados() throws Exception {
+                        mockMvc.perform(delete("/categorias/1")
+                                .header(HttpHeaders.AUTHORIZATION, bearer()))
+                            .andExpect(status().isNoContent());
+
+                        mockMvc.perform(get("/categorias/1")
+                                .header(HttpHeaders.AUTHORIZATION, bearer()))
+                            .andExpect(status().isNotFound());
+
+                        mockMvc.perform(get("/produtos/busca")
+                                .param("nome", "Sauvage")
+                                .header(HttpHeaders.AUTHORIZATION, bearer()))
+                            .andExpect(status().isOk())
+                            .andExpect(jsonPath("$[0].categoriaNome").value("Não vinculado"));
+                    }
     }
 
     // ============================================================

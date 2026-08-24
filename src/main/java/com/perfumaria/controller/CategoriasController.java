@@ -1,6 +1,5 @@
 package com.perfumaria.controller;
 
-import com.perfumaria.dto.categoria.CategoriaContagemProdutosDTO;
 import com.perfumaria.dto.categoria.CategoriaRequestDTO;
 import com.perfumaria.dto.categoria.CategoriaResponseDTO;
 import com.perfumaria.dto.error.ErrorResponseDTO;
@@ -37,16 +36,6 @@ public class CategoriasController {
     })
     public ResponseEntity<List<CategoriaResponseDTO>> listar() {
         return ResponseEntity.ok(categoriaService.listar());
-    }
-
-    @GetMapping("/contagem-produtos")
-    @Operation(summary = "Categorias com quantidade de produtos", description = "Retorna a lista de categorias e a quantidade de produtos vinculados a cada uma.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Categorias com a contagem de produtos", content = @Content(array = @ArraySchema(schema = @Schema(implementation = CategoriaContagemProdutosDTO.class)))),
-            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
-    })
-    public ResponseEntity<List<CategoriaContagemProdutosDTO>> contagemProdutos() {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @GetMapping("/{id}")

@@ -30,13 +30,15 @@ public class FuncionariosController {
     private FuncionarioService funcionarioService;
 
     @GetMapping
-    @Operation(summary = "Listar todos os funcionarios", description = "Retorna a lista de todos os funcionarios cadastrados, com dados de tipo de usuario, organizacao e endereco.")
+        @Operation(summary = "Listar funcionarios", description = "Retorna os funcionarios cadastrados e permite busca parcial por nome.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Lista de funcionarios retornada com sucesso", content = @Content(array = @ArraySchema(schema = @Schema(implementation = FuncionarioResponseDTO.class)))),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
-    public ResponseEntity<List<FuncionarioResponseDTO>> listar() {
-        return ResponseEntity.ok(funcionarioService.listar());
+        public ResponseEntity<List<FuncionarioResponseDTO>> listar(
+                        @RequestParam(required = false)
+                        @Parameter(description = "Nome do funcionario para busca parcial", example = "Carlos") String nome) {
+                return ResponseEntity.ok(funcionarioService.listar(nome));
     }
 
     @GetMapping("/{id}")

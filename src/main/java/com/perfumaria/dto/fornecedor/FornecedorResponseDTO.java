@@ -16,7 +16,7 @@ public class FornecedorResponseDTO {
     private String cnpj;
 
     @Schema(description = "Telefone do fornecedor", example = "11987654321")
-    private String numero;
+    private String telefone;
 
     @Schema(description = "Email do fornecedor", example = "contato@natura.com")
     private String email;
@@ -54,12 +54,12 @@ public class FornecedorResponseDTO {
         this.cnpj = cnpj;
     }
 
-    public String getNumero() {
-        return numero;
+    public String getTelefone() {
+        return telefone;
     }
 
-    public void setNumero(String numero) {
-        this.numero = numero;
+    public void setTelefone(String telefone) {
+        this.telefone = telefone;
     }
 
     public String getEmail() {

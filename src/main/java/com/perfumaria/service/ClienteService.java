@@ -1,7 +1,6 @@
 package com.perfumaria.service;
 
 import java.time.LocalDate;
-import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -31,17 +30,6 @@ public class ClienteService {
 
     @Autowired
     private VendaRepository vendaRepository;
-
-    @Transactional(readOnly = true)
-    public List<ClienteResponseDTO> listar() {
-        return clienteRepository.findAll().stream()
-                .map(cliente -> {
-                    ClienteResponseDTO response = ClienteMapper.toResponse(cliente);
-                    response.setTotalPedidos(vendaRepository.countByClienteIdCliente(cliente.getIdCliente()));
-                    return response;
-                })
-                .toList();
-    }
 
     @Transactional(readOnly = true)
     public Page<ClienteResponseDTO> listar(int page, int size, Integer status, String nome) {
@@ -121,21 +109,6 @@ public class ClienteService {
         ClienteResponseDTO response = ClienteMapper.toResponse(salvo);
         response.setTotalPedidos(vendaRepository.countByClienteIdCliente(salvo.getIdCliente()));
         return response;
-    }
-
-    @Transactional(readOnly = true)
-    public List<ClienteResponseDTO> buscarPorNome(String nome) {
-        if (nome == null || nome.trim().isEmpty()) {
-            throw new DadosInvalidosException("Nome para busca e obrigatorio");
-        }
-
-        return clienteRepository.findByNomeContainingIgnoreCase(nome.trim()).stream()
-                .map(cliente -> {
-                    ClienteResponseDTO response = ClienteMapper.toResponse(cliente);
-                    response.setTotalPedidos(vendaRepository.countByClienteIdCliente(cliente.getIdCliente()));
-                    return response;
-                })
-                .toList();
     }
 
     @Transactional

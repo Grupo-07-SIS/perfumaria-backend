@@ -132,6 +132,32 @@ class FuncionariosControllerIntegrationTest {
         }
 
         @Test
+        @DisplayName("deve buscar por trecho do nome sem diferenciar maiusculas e minusculas")
+        void deveBuscarPorNome() throws Exception {
+            UUID id = criarFuncionarioRetornandoId("BuscaNomeParcial");
+
+            mockMvc.perform(get("/funcionarios")
+                    .param("nome", "nOmEpAr")
+                    .header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].id").value(org.hamcrest.Matchers.hasItem(id.toString())))
+                .andExpect(jsonPath("$[*].nome")
+                    .value(org.hamcrest.Matchers.everyItem(org.hamcrest.Matchers.containsStringIgnoringCase("nomepar"))));
+        }
+
+        @Test
+        @DisplayName("deve listar todos quando nome estiver vazio")
+        void deveListarTodosQuandoNomeVazio() throws Exception {
+            UUID id = criarFuncionarioRetornandoId("NomeVazio");
+
+            mockMvc.perform(get("/funcionarios")
+                    .param("nome", "")
+                    .header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].id").value(org.hamcrest.Matchers.hasItem(id.toString())));
+        }
+
+        @Test
         @DisplayName("CT-FUNCIONARIOS-003: 401 sem header de autenticação")
         void deveRetornar401SemAutenticacao() throws Exception {
             mockMvc.perform(get("/funcionarios"))

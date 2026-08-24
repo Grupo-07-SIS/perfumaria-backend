@@ -3,8 +3,6 @@ package com.perfumaria.controller;
 import com.perfumaria.dto.error.ErrorResponseDTO;
 import com.perfumaria.dto.produto.ProdutoRequestDTO;
 import com.perfumaria.dto.produto.ProdutoResponseDTO;
-import com.perfumaria.model.Genero;
-import com.perfumaria.model.Medida;
 import com.perfumaria.service.ProdutoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -42,13 +40,11 @@ public class ProdutosController {
                         @RequestParam(defaultValue = "20") int size,
                         @RequestParam(required = false) Integer status,
                         @RequestParam(required = false) String marca,
-                        @RequestParam(required = false) Genero genero,
-                        @RequestParam(required = false) Medida medida,
                         @RequestParam(required = false) String nome,
                         @RequestParam(required = false) Long categoriaId,
                         @RequestParam(defaultValue = "nome,asc") String ordenacao) {
-                return ResponseEntity.ok(produtoService.listar(page, size, status, marca, genero, medida,
-                                nome, categoriaId, ordenacao));
+                return ResponseEntity.ok(produtoService.listar(page, size, status, marca, nome, categoriaId,
+                                ordenacao));
     }
 
     @GetMapping("/{id}")
@@ -111,16 +107,5 @@ public class ProdutosController {
     public ResponseEntity<List<ProdutoResponseDTO>> buscarPorNome(
             @RequestParam @Parameter(description = "Termo de busca pelo nome do produto", example = "Sauvage") String nome) {
         return ResponseEntity.ok(produtoService.buscarPorNome(nome));
-    }
-
-    @GetMapping("/categoria/{categoriaId}")
-    @Operation(summary = "Filtrar produtos por categoria", description = "Retorna todos os produtos que pertencem a uma categoria especifica.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Produtos da categoria", content = @Content(array = @ArraySchema(schema = @Schema(implementation = ProdutoResponseDTO.class)))),
-            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
-    })
-    public ResponseEntity<List<ProdutoResponseDTO>> buscarPorCategoria(
-            @PathVariable @Parameter(description = "ID da categoria", example = "1") Long categoriaId) {
-        return ResponseEntity.ok(produtoService.filtrarPorCategoria(categoriaId));
     }
 }

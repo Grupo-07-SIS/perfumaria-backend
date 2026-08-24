@@ -96,6 +96,7 @@ paths:
           required: false
           schema:
             type: string
+          description: Texto para busca parcial e sem distincao entre maiusculas e minusculas no nome.
         - name: email
           in: query
           required: false
@@ -132,30 +133,6 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '409':
           $ref: '#/components/responses/Conflict'
-
-  /clientes/busca:
-    get:
-      tags: [Clientes]
-      summary: Buscar clientes por nome
-      description: Busca clientes cujo nome contenha o termo informado (busca parcial com Like).
-      parameters:
-        - name: nome
-          in: query
-          required: true
-          schema:
-            type: string
-          description: Nome do cliente para busca parcial
-      responses:
-        '200':
-          description: Clientes encontrados
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ClienteResponseDTO'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
 
   /clientes/{id}:
     get:
@@ -214,8 +191,16 @@ paths:
   /funcionarios:
     get:
       tags: [Funcionarios]
-      summary: Listar todos os funcionarios
-      description: Retorna a lista completa de funcionarios cadastrados.
+      summary: Listar funcionarios
+      description: Retorna os funcionarios cadastrados e permite busca parcial por nome. Quando nome estiver vazio ou ausente, retorna todos.
+      parameters:
+        - name: nome
+          in: query
+          required: false
+          description: Nome do funcionario para busca parcial, sem diferenciar maiusculas e minusculas.
+          schema:
+            type: string
+          example: Carlos
       responses:
         '200':
           description: Lista de funcionarios retornada com sucesso
@@ -324,8 +309,16 @@ paths:
   /fornecedores:
     get:
       tags: [Fornecedores]
-      summary: Listar todos os fornecedores
-      description: Retorna a lista completa de fornecedores cadastrados.
+      summary: Listar fornecedores
+      description: Retorna os fornecedores cadastrados e permite busca parcial por nome. Quando nome estiver vazio ou ausente, retorna todos.
+      parameters:
+        - name: nome
+          in: query
+          required: false
+          description: Nome do fornecedor para busca parcial, sem diferenciar maiusculas e minusculas.
+          schema:
+            type: string
+          example: Natura
       responses:
         '200':
           description: Lista de fornecedores retornada com sucesso
@@ -434,14 +427,6 @@ paths:
           in: query
           schema:
             type: string
-        - name: genero
-          in: query
-          schema:
-            $ref: '#/components/schemas/Genero'
-        - name: medida
-          in: query
-          schema:
-            $ref: '#/components/schemas/Medida'
         - name: nome
           in: query
           schema:
@@ -568,30 +553,6 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
-  /produtos/categoria/{categoriaId}:
-    get:
-      tags: [Produtos]
-      summary: Filtrar produtos por categoria
-      description: Retorna todos os produtos que pertencem a uma categoria especifica.
-      parameters:
-        - name: categoriaId
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int64
-      responses:
-        '200':
-          description: Produtos da categoria
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ProdutoResponseDTO'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-
   /categorias:
     get:
       tags: [Categorias]
@@ -677,7 +638,7 @@ paths:
     delete:
       tags: [Categorias]
       summary: Remover categoria
-      description: Remove uma categoria do sistema pelo seu ID.
+      description: Remove fisicamente uma categoria. Produtos vinculados são transferidos para a categoria Não vinculado.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
@@ -687,15 +648,6 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-
-  /categorias/contagem-produtos:
-    get:
-      tags: [Categorias]
-      summary: Categorias com quantidade de produtos (legado)
-      description: Rota preservada no runtime, ainda não implementada.
-      responses:
-        '501':
-          description: Funcionalidade ainda não implementada
 
   /vendas:
     get:
@@ -1139,6 +1091,96 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /dashboard/estoque-critico:
+    get:
+      tags: [Dashboard]
+      summary: Produtos com estoque crítico
+      description: Retorna no máximo quatro produtos, priorizando os esgotados e depois os de menor estoque.
+      responses:
+        '200':
+          description: Produtos críticos retornados com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstoqueCriticoResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /dashboard/vendas-recentes:
+    get:
+      tags: [Dashboard]
+      summary: Vendas recentes
+      description: Retorna no máximo as seis vendas mais recentes, sem filtro de período.
+      responses:
+        '200':
+          description: Vendas recentes retornadas com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendasRecentesResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /dashboard/distribuicao-categorias:
+    get:
+      tags: [Dashboard]
+      summary: Distribuição do faturamento por categoria
+      description: Soma os itens de vendas finalizadas por categoria no período inclusivo informado.
+      parameters:
+        - name: dataInicio
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: dataFim
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Distribuição retornada com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DistribuicaoCategoriasResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /dashboard/top-produtos:
+    get:
+      tags: [Dashboard]
+      summary: Top cinco produtos mais vendidos
+      description: Retorna os cinco produtos com maior quantidade em vendas finalizadas no período inclusivo informado.
+      parameters:
+        - name: dataInicio
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: dataFim
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Ranking retornado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopProdutosResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1433,7 +1475,7 @@ components:
         cep:
           type: string
           maxLength: 45
-        numero:
+        telefone:
           type: string
           maxLength: 45
         complemento:
@@ -1460,10 +1502,6 @@ components:
         nome:
           type: string
           maxLength: 45
-        status:
-          type: integer
-          minimum: 0
-          maximum: 1
 
     ProdutoEntity:
       type: object
@@ -1743,7 +1781,7 @@ components:
         cnpj:
           type: string
           pattern: '^\d{14}$'
-        numero:
+        telefone:
           type: string
         email:
           type: string
@@ -1765,7 +1803,7 @@ components:
         cnpj:
           type: string
           pattern: '^\d{14}$'
-        numero:
+        telefone:
           type: string
         email:
           type: string
@@ -1783,8 +1821,6 @@ components:
       properties:
         nome:
           type: string
-        status:
-          type: integer
 
     CategoriaResponseDTO:
       type: object
@@ -2050,34 +2086,142 @@ components:
     # --------------------
     DashboardKpisDTO:
       type: object
+      required:
+        - vendasPeriodo
+        - faturamentoPeriodo
+        - margemLucro
+        - clientesCadastrados
+        - produtosCriticos
       properties:
-        faturamentoTotal:
-          type: number
-          format: double
-        totalVendas:
-          type: integer
-          format: int64
-        ticketMedio:
-          type: number
-          format: double
-        totalProdutos:
-          type: integer
-          format: int64
-        totalClientes:
-          type: integer
-          format: int64
-        estoqueCritico:
-          type: integer
-          format: int64
-        vendasPorStatus:
+        vendasPeriodo:
           type: object
-          additionalProperties:
-            type: integer
-            format: int64
-          example:
-            PENDENTE: 2
-            FINALIZADA: 8
-            CANCELADA: 1
+          properties:
+            vendas:
+              type: integer
+              format: int64
+            comparacaoPeriodoAnterior:
+              type: number
+              format: double
+        faturamentoPeriodo:
+          $ref: '#/components/schemas/IndicadorComparativoDTO'
+        margemLucro:
+          $ref: '#/components/schemas/IndicadorComparativoDTO'
+        clientesCadastrados:
+          type: integer
+          format: int64
+        produtosCriticos:
+          type: integer
+          format: int64
+
+    IndicadorComparativoDTO:
+      type: object
+      properties:
+        valor:
+          type: number
+          format: double
+        comparacaoAnterior:
+          type: number
+          format: double
+
+    EstoqueCriticoResponse:
+      type: object
+      required: [produtos]
+      properties:
+        produtos:
+          type: array
+          maxItems: 4
+          items:
+            $ref: '#/components/schemas/ProdutoCriticoResponse'
+
+    ProdutoCriticoResponse:
+      type: object
+      required: [produtoId, nome, quantidadeDisponivel]
+      properties:
+        produtoId:
+          type: integer
+          format: int64
+        nome:
+          type: string
+        quantidadeDisponivel:
+          type: integer
+
+    VendasRecentesResponse:
+      type: object
+      required: [vendas]
+      properties:
+        vendas:
+          type: array
+          maxItems: 6
+          items:
+            $ref: '#/components/schemas/VendaRecenteResponse'
+
+    VendaRecenteResponse:
+      type: object
+      properties:
+        vendaId:
+          type: integer
+          format: int64
+        cliente:
+          type: string
+        valor:
+          type: number
+        dataVenda:
+          type: string
+          format: date-time
+        formaPagamento:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [PENDENTE, FINALIZADA, CANCELADA]
+
+    DistribuicaoCategoriasResponse:
+      type: object
+      required: [categorias, totalPeriodo]
+      properties:
+        categorias:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoriaDistribuicaoResponse'
+        totalPeriodo:
+          type: number
+
+    CategoriaDistribuicaoResponse:
+      type: object
+      properties:
+        categoriaId:
+          type: integer
+          format: int64
+        categoria:
+          type: string
+        valor:
+          type: number
+
+    TopProdutosResponse:
+      type: object
+      required: [produtos]
+      properties:
+        produtos:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/TopProdutoResponse'
+
+    TopProdutoResponse:
+      type: object
+      properties:
+        posicao:
+          type: integer
+        produtoId:
+          type: integer
+          format: int64
+        nomeProduto:
+          type: string
+        categoria:
+          type: string
+        quantidadeVendas:
+          type: integer
+          format: int64
 
     ErrorResponseDTO:
       type: object

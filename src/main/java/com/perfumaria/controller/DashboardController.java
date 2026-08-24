@@ -1,6 +1,10 @@
 package com.perfumaria.controller;
 
 import com.perfumaria.dto.dashboard.DashboardKpisDTO;
+import com.perfumaria.dto.dashboard.EstoqueCriticoResponse;
+import com.perfumaria.dto.dashboard.DistribuicaoCategoriasResponse;
+import com.perfumaria.dto.dashboard.TopProdutosResponse;
+import com.perfumaria.dto.dashboard.VendasRecentesResponse;
 import com.perfumaria.dto.error.ErrorResponseDTO;
 import com.perfumaria.service.DashboardService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -47,5 +51,33 @@ public class DashboardController {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             @Parameter(description = "Data final inclusiva (ISO yyyy-MM-dd)", example = "2026-03-31") LocalDate dataFim) {
         return ResponseEntity.ok(dashboardService.buscarKpis(dataInicio, dataFim));
+    }
+
+    @GetMapping("/estoque-critico")
+    @Operation(summary = "Produtos com estoque crítico", description = "Retorna os quatro produtos mais críticos, priorizando os esgotados.")
+    public ResponseEntity<EstoqueCriticoResponse> buscarEstoqueCritico() {
+        return ResponseEntity.ok(dashboardService.buscarEstoqueCritico());
+    }
+
+    @GetMapping("/vendas-recentes")
+    @Operation(summary = "Vendas recentes", description = "Retorna as seis vendas mais recentes.")
+    public ResponseEntity<VendasRecentesResponse> buscarVendasRecentes() {
+        return ResponseEntity.ok(dashboardService.buscarVendasRecentes());
+    }
+
+    @GetMapping("/distribuicao-categorias")
+    @Operation(summary = "Distribuição por categoria", description = "Retorna o faturamento por categoria no período.")
+    public ResponseEntity<DistribuicaoCategoriasResponse> buscarDistribuicaoCategorias(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim) {
+        return ResponseEntity.ok(dashboardService.buscarDistribuicaoCategorias(dataInicio, dataFim));
+    }
+
+    @GetMapping("/top-produtos")
+    @Operation(summary = "Top cinco produtos", description = "Retorna os cinco produtos mais vendidos no período.")
+    public ResponseEntity<TopProdutosResponse> buscarTopProdutos(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim) {
+        return ResponseEntity.ok(dashboardService.buscarTopProdutos(dataInicio, dataFim));
     }
 }

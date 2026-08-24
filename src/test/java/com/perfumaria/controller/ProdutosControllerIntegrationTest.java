@@ -150,8 +150,6 @@ class ProdutosControllerIntegrationTest {
                             .header(HttpHeaders.AUTHORIZATION, bearer())
                             .param("status", "1")
                             .param("marca", "Dior")
-                            .param("genero", "MASCULINO")
-                            .param("medida", "ML")
                             .param("nome", "Sauvage")
                             .param("categoriaId", "1")
                             .param("size", "5")
@@ -652,58 +650,6 @@ class ProdutosControllerIntegrationTest {
     }
 
     @Nested
-    @DisplayName("GET /produtos/categoria/{categoriaId}")
-    class FiltrarPorCategoria {
-
-        @Test
-        @DisplayName("CT-PRODUTOS-050/055/056: 200 + todos os produtos da categoria")
-        void deveRetornarProdutosDaCategoria() throws Exception {
-            MvcResult result = mockMvc.perform(get("/produtos/categoria/{id}", CATEGORIA_PERFUME)
-                            .header(HttpHeaders.AUTHORIZATION, bearer()))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$").isArray())
-                    .andExpect(jsonPath("$.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(2)))
-                    .andReturn();
-
-            JsonNode arr = objectMapper.readTree(result.getResponse().getContentAsString());
-            arr.forEach(item -> assertTrue(item.get("fkCategoria").asLong() == CATEGORIA_PERFUME,
-                    "Todos os produtos retornados devem pertencer à categoria " + CATEGORIA_PERFUME));
-        }
-
-        @Test
-        @DisplayName("CT-PRODUTOS-051: 200 com lista vazia quando categoria sem produtos")
-        void deveRetornarListaVaziaSemProdutos() throws Exception {
-            mockMvc.perform(get("/produtos/categoria/{id}", CATEGORIA_CREME)
-                            .header(HttpHeaders.AUTHORIZATION, bearer()))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$").isArray());
-        }
-
-        @Test
-        @DisplayName("CT-PRODUTOS-052: 401 sem autenticação")
-        void deveRetornar401SemAutenticacao() throws Exception {
-            mockMvc.perform(get("/produtos/categoria/{id}", 1L))
-                    .andExpect(status().isUnauthorized());
-        }
-
-        @Test
-        @DisplayName("CT-PRODUTOS-053: 401 com token inválido")
-        void deveRetornar401ComTokenInvalido() throws Exception {
-            mockMvc.perform(get("/produtos/categoria/{id}", 1L)
-                            .header(HttpHeaders.AUTHORIZATION, "Bearer fake"))
-                    .andExpect(status().isUnauthorized());
-        }
-
-        @Test
-        @DisplayName("CT-PRODUTOS-054: 400 quando categoriaId não é numérico")
-        void deveRetornar400QuandoIdInvalido() throws Exception {
-            mockMvc.perform(get("/produtos/categoria/{id}", "categoria-x")
-                            .header(HttpHeaders.AUTHORIZATION, bearer()))
-                    .andExpect(status().isBadRequest());
-        }
-    }
-
-    @Nested
     @DisplayName("Fluxos completos")
     class FluxosCompletos {
 
@@ -749,7 +695,8 @@ class ProdutosControllerIntegrationTest {
         void produtoCriadoPresenteNoFiltroPorCategoria() throws Exception {
             long id = criarProdutoRetornandoId("Fluxo4", CATEGORIA_DECANT);
 
-            MvcResult result = mockMvc.perform(get("/produtos/categoria/{id}", CATEGORIA_DECANT)
+            MvcResult result = mockMvc.perform(get("/produtos")
+                            .param("categoriaId", String.valueOf(CATEGORIA_DECANT))
                             .header(HttpHeaders.AUTHORIZATION, bearer()))
                     .andExpect(status().isOk()).andReturn();
             assertTrue(result.getResponse().getContentAsString().contains("\"id\":" + id),
@@ -805,7 +752,8 @@ class ProdutosControllerIntegrationTest {
                             .content(objectMapper.writeValueAsString(update)))
                     .andExpect(status().isOk());
 
-            MvcResult result = mockMvc.perform(get("/produtos/categoria/{id}", CATEGORIA_DECANT)
+            MvcResult result = mockMvc.perform(get("/produtos")
+                            .param("categoriaId", String.valueOf(CATEGORIA_DECANT))
                             .header(HttpHeaders.AUTHORIZATION, bearer()))
                     .andExpect(status().isOk()).andReturn();
             assertTrue(result.getResponse().getContentAsString().contains("\"id\":" + id),
@@ -870,7 +818,8 @@ class ProdutosControllerIntegrationTest {
                             .header(HttpHeaders.AUTHORIZATION, bearer()))
                     .andExpect(status().isNoContent());
 
-            MvcResult result = mockMvc.perform(get("/produtos/categoria/{id}", CATEGORIA_DECANT)
+            MvcResult result = mockMvc.perform(get("/produtos")
+                            .param("categoriaId", String.valueOf(CATEGORIA_DECANT))
                             .header(HttpHeaders.AUTHORIZATION, bearer()))
                     .andExpect(status().isOk()).andReturn();
             assertTrue(!result.getResponse().getContentAsString().contains("\"id\":" + id + ","),

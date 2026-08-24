@@ -18,6 +18,8 @@ import com.perfumaria.repository.ProdutoRepository;
 @Service
 public class CategoriaService {
 
+    private static final String CATEGORIA_NAO_VINCULADO = "Não vinculado";
+
     @Autowired
     private CategoriaRepository categoriaRepository;
 
@@ -65,10 +67,27 @@ public class CategoriaService {
 
     @Transactional
     public void remover(Long id) {
-        if (!categoriaRepository.existsById(id)) {
-            throw new RecursoNaoEncontradoException("Categoria nao encontrada");
-        }
+        Categoria categoria = categoriaRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Categoria nao encontrada"));
+
+        Categoria naoVinculado = resolverCategoriaNaoVinculado(categoria);
+        produtoRepository.reassociarCategoria(categoria.getIdCategoria(), naoVinculado);
+
         categoriaRepository.deleteById(id);
+    }
+
+    private Categoria resolverCategoriaNaoVinculado(Categoria categoriaRemovida) {
+        return categoriaRepository.findByNomeIgnoreCase(CATEGORIA_NAO_VINCULADO)
+                .filter(categoria -> !categoria.getIdCategoria().equals(categoriaRemovida.getIdCategoria()))
+                .orElseGet(() -> {
+                    if (CATEGORIA_NAO_VINCULADO.equalsIgnoreCase(categoriaRemovida.getNome())) {
+                        categoriaRemovida.setNome("__categoria_removida_" + categoriaRemovida.getIdCategoria());
+                        categoriaRepository.saveAndFlush(categoriaRemovida);
+                    }
+                    Categoria novaCategoria = new Categoria();
+                    novaCategoria.setNome(CATEGORIA_NAO_VINCULADO);
+                    return categoriaRepository.save(novaCategoria);
+                });
     }
 
     private CategoriaResponseDTO mapToResponse(Categoria categoria) {

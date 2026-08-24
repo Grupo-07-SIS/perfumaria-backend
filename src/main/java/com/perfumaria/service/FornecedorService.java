@@ -28,8 +28,12 @@ public class FornecedorService {
     private OrganizacaoRepository organizacaoRepository;
 
     @Transactional(readOnly = true)
-    public List<FornecedorResponseDTO> listar() {
-        return fornecedorRepository.findAll().stream()
+    public List<FornecedorResponseDTO> listar(String nome) {
+        List<Fornecedor> fornecedores = nome == null || nome.isBlank()
+                ? fornecedorRepository.findAll()
+                : fornecedorRepository.findAllByNomeContainingIgnoreCase(nome.trim());
+
+        return fornecedores.stream()
                 .map(FornecedorMapper::toResponse)
                 .toList();
     }
@@ -74,7 +78,7 @@ public class FornecedorService {
 
         fornecedor.setNome(request.getNome());
         fornecedor.setCnpj(request.getCnpj());
-        fornecedor.setNumero(request.getNumero());
+        fornecedor.setTelefone(request.getTelefone());
         fornecedor.setEmail(request.getEmail());
         fornecedor.setOrganizacao(organizacao);
 
