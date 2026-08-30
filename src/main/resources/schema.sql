@@ -29,9 +29,11 @@ CREATE TABLE IF NOT EXISTS Cliente (
     nome         VARCHAR(45) NOT NULL,
     dataCadastro DATE        NOT NULL,
     telefone     CHAR(11)    NULL,
+    email        VARCHAR(100) NOT NULL,
     status       TINYINT     NOT NULL DEFAULT 1,
     PRIMARY KEY (idCliente),
-    CONSTRAINT uq_cliente_telefone UNIQUE (telefone)
+    CONSTRAINT uq_cliente_telefone UNIQUE (telefone),
+    CONSTRAINT uq_cliente_email UNIQUE (email)
 );
 
 CREATE TABLE IF NOT EXISTS Usuario (
@@ -69,9 +71,11 @@ CREATE TABLE IF NOT EXISTS Fornecedor (
     idFornecedor  INT         NOT NULL AUTO_INCREMENT,
     fkOrganizacao INT         NOT NULL,
     nome          VARCHAR(45) NOT NULL,
+    cnpj          VARCHAR(14) NOT NULL,
     numero        VARCHAR(45) NULL,
     email         VARCHAR(45) NULL,
     PRIMARY KEY (idFornecedor),
+    CONSTRAINT uq_fornecedor_cnpj UNIQUE (cnpj),
     CONSTRAINT uq_fornecedor_email UNIQUE (email),
     CONSTRAINT fk_fornecedor_organizacao
         FOREIGN KEY (fkOrganizacao)
@@ -89,6 +93,8 @@ CREATE TABLE IF NOT EXISTS Produto (
     status                    TINYINT     NOT NULL DEFAULT 1,
     volume                    DOUBLE      NULL,
     medida                    VARCHAR(45) NULL,
+    genero                    VARCHAR(45) NULL,
+    estoqueAtual              INT         NOT NULL DEFAULT 0,
     Organizacao_idOrganizacao INT         NOT NULL,
     PRIMARY KEY (idProduto),
     CONSTRAINT fk_produto_categoria
@@ -131,18 +137,28 @@ CREATE TABLE IF NOT EXISTS BodySplashPreco (
 );
 
 CREATE TABLE IF NOT EXISTS Venda (
-    idVenda    INT         NOT NULL AUTO_INCREMENT,
-    fkCliente  INT         NOT NULL,
-    dataVenda  DATE        NOT NULL,
-    valorTotal DOUBLE      NOT NULL DEFAULT 0,
-    subtotal   DOUBLE      NULL     DEFAULT 0,
-    tipoVenda  VARCHAR(45) NULL,
-    desconto   DOUBLE      NULL     DEFAULT 0,
-    tipo       VARCHAR(45) NULL,
-    dataEnvio  TIMESTAMP   NULL,
-    valorFrete DOUBLE      NULL     DEFAULT 0,
-    status     TINYINT     NOT NULL DEFAULT 1,
+    idVenda          INT         NOT NULL AUTO_INCREMENT,
+    fkCliente        INT         NOT NULL,
+    dataVenda        DATE        NOT NULL,
+    valorTotal       DOUBLE      NOT NULL DEFAULT 0,
+    subtotal         DOUBLE      NULL     DEFAULT 0,
+    tipoVenda        VARCHAR(15) NOT NULL,
+    canalVendaOnline VARCHAR(15) NULL,
+    desconto         DOUBLE      NULL     DEFAULT 0,
+    tipoDesconto     VARCHAR(15) NULL,
+    tipo              VARCHAR(45) NULL,
+    dataEnvio        TIMESTAMP   NULL,
+    valorFrete       DOUBLE      NULL     DEFAULT 0,
+    status            VARCHAR(15) NOT NULL DEFAULT 'PENDENTE',
     PRIMARY KEY (idVenda),
+    CONSTRAINT chk_venda_tipo CHECK (tipoVenda IN ('PRESENCIAL', 'ONLINE')),
+    CONSTRAINT chk_venda_canal CHECK (canalVendaOnline IS NULL OR canalVendaOnline IN ('WHATSAPP', 'SITE')),
+    CONSTRAINT chk_venda_tipo_desconto CHECK (tipoDesconto IS NULL OR tipoDesconto IN ('VALOR', 'PERCENTUAL')),
+    CONSTRAINT chk_venda_status CHECK (status IN ('PENDENTE', 'FINALIZADA', 'CANCELADA')),
+    CONSTRAINT chk_venda_tipo_canal CHECK (
+        (tipoVenda = 'ONLINE' AND canalVendaOnline IS NOT NULL)
+        OR (tipoVenda = 'PRESENCIAL' AND canalVendaOnline IS NULL)
+    ),
     CONSTRAINT fk_venda_cliente
         FOREIGN KEY (fkCliente)
         REFERENCES Cliente (idCliente)

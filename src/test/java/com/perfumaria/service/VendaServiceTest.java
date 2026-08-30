@@ -7,9 +7,13 @@ import com.perfumaria.dto.venda.VendaRequestDTO;
 import com.perfumaria.dto.venda.VendaResponseDTO;
 import com.perfumaria.exception.DadosInvalidosException;
 import com.perfumaria.exception.RecursoNaoEncontradoException;
+import com.perfumaria.model.CanalVendaOnline;
 import com.perfumaria.model.Cliente;
 import com.perfumaria.model.ItensVenda;
 import com.perfumaria.model.Produto;
+import com.perfumaria.model.StatusVenda;
+import com.perfumaria.model.TipoDesconto;
+import com.perfumaria.model.TipoVenda;
 import com.perfumaria.model.Venda;
 import com.perfumaria.repository.ClienteRepository;
 import com.perfumaria.repository.ItensVendaRepository;
@@ -22,6 +26,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.time.LocalDate;
 import java.util.Collections;
@@ -74,7 +82,8 @@ class VendaServiceTest {
         v.setCliente(cliente);
         v.setDataVenda(data);
         v.setValorTotal(valorTotal);
-        v.setStatus(1);
+        v.setTipoVenda(TipoVenda.PRESENCIAL);
+        v.setStatus(StatusVenda.PENDENTE);
         return v;
     }
 
@@ -93,7 +102,8 @@ class VendaServiceTest {
         dto.setClienteId(clienteId);
         dto.setItens(itens);
         dto.setForma("PIX");
-        dto.setTipo("PRESENCIAL");
+        dto.setTipoVenda(TipoVenda.PRESENCIAL);
+        dto.setTipoDesconto(TipoDesconto.VALOR);
         return dto;
     }
 
@@ -117,27 +127,49 @@ class VendaServiceTest {
             Cliente cliente = buildCliente(1L, "Maria Silva");
             Venda v1 = buildVenda(1L, cliente, LocalDate.of(2026, 3, 1), 599.90);
             Venda v2 = buildVenda(2L, cliente, LocalDate.of(2026, 3, 15), 699.90);
-            when(vendaRepository.findAll()).thenReturn(List.of(v1, v2));
+                when(vendaRepository.findAll(nullable(Specification.class), any(Pageable.class)))
+                    .thenReturn(new PageImpl<>(List.of(v1, v2)));
 
-            List<VendaResponseDTO> resultado = vendaService.listar();
+                Page<VendaResponseDTO> resultado = vendaService.listar(0, 20, null, null, null, null, null);
 
             assertAll(
-                    () -> assertEquals(2, resultado.size()),
-                    () -> assertEquals("Maria Silva", resultado.get(0).getClienteNome()),
-                    () -> assertNull(resultado.get(0).getItens()),
-                    () -> assertNull(resultado.get(1).getItens())
+                    () -> assertEquals(2, resultado.getTotalElements()),
+                    () -> assertEquals("Maria Silva", resultado.getContent().get(0).getClienteNome()),
+                    () -> assertNull(resultado.getContent().get(0).getItens()),
+                    () -> assertNull(resultado.getContent().get(1).getItens())
             );
         }
 
         @Test
         @DisplayName("deve retornar lista vazia quando não há vendas")
         void deveRetornarListaVazia() {
-            when(vendaRepository.findAll()).thenReturn(Collections.emptyList());
+                when(vendaRepository.findAll(nullable(Specification.class), any(Pageable.class)))
+                    .thenReturn(Page.empty());
 
-            List<VendaResponseDTO> resultado = vendaService.listar();
+                Page<VendaResponseDTO> resultado = vendaService.listar(0, 20, null, null, null, null, null);
 
             assertTrue(resultado.isEmpty());
         }
+
+            @Test
+            @DisplayName("deve rejeitar filtros de finalizada e cancelada simultaneamente")
+            void deveRejeitarStatusConflitantes() {
+                assertThrows(DadosInvalidosException.class,
+                    () -> vendaService.listar(0, 20, null, true, true, null, null));
+
+                verify(vendaRepository, never()).findAll(nullable(Specification.class), any(Pageable.class));
+            }
+
+            @Test
+            @DisplayName("deve rejeitar paginação fora dos limites")
+            void deveRejeitarPaginacaoInvalida() {
+                assertAll(
+                    () -> assertThrows(DadosInvalidosException.class,
+                        () -> vendaService.listar(-1, 20, null, null, null, null, null)),
+                    () -> assertThrows(DadosInvalidosException.class,
+                        () -> vendaService.listar(0, 101, null, null, null, null, null))
+                );
+            }
     }
 
     // ============================================================
@@ -205,8 +237,59 @@ class VendaServiceTest {
 
             vendaService.criar(request);
 
-            verify(vendaRepository).save(any(Venda.class));
+            verify(vendaRepository).save(argThat(venda ->
+                    venda.getTipoVenda() == TipoVenda.PRESENCIAL
+                            && venda.getCanalVendaOnline() == null
+                            && venda.getTipoDesconto() == TipoDesconto.VALOR
+                            && venda.getStatus() == StatusVenda.PENDENTE));
             verify(itensVendaRepository).save(any(ItensVenda.class));
+        }
+
+        @Test
+        @DisplayName("deve exigir canal para venda online")
+        void deveExigirCanalParaVendaOnline() {
+            VendaRequestDTO request = buildVendaRequest(1L, List.of(buildItemRequest(1L, 1)));
+            request.setTipoVenda(TipoVenda.ONLINE);
+
+            when(clienteRepository.findById(1L)).thenReturn(Optional.of(buildCliente(1L, "Maria Silva")));
+
+            assertThrows(DadosInvalidosException.class, () -> vendaService.criar(request));
+            verify(vendaRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("deve limpar canal informado em venda presencial")
+        void deveLimparCanalEmVendaPresencial() {
+            Cliente cliente = buildCliente(1L, "Maria Silva");
+            Produto produto = buildProduto(1L, "Sauvage", 599.90);
+            VendaRequestDTO request = buildVendaRequest(1L, List.of(buildItemRequest(1L, 1)));
+            request.setCanalVendaOnline(CanalVendaOnline.WHATSAPP);
+
+            when(clienteRepository.findById(1L)).thenReturn(Optional.of(cliente));
+            when(produtoRepository.findById(1L)).thenReturn(Optional.of(produto));
+            when(vendaRepository.save(any(Venda.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+            vendaService.criar(request);
+
+            verify(vendaRepository).save(argThat(venda -> venda.getCanalVendaOnline() == null));
+        }
+
+        @Test
+        @DisplayName("deve manter canal em venda online")
+        void deveManterCanalEmVendaOnline() {
+            Cliente cliente = buildCliente(1L, "Maria Silva");
+            Produto produto = buildProduto(1L, "Sauvage", 599.90);
+            VendaRequestDTO request = buildVendaRequest(1L, List.of(buildItemRequest(1L, 1)));
+            request.setTipoVenda(TipoVenda.ONLINE);
+            request.setCanalVendaOnline(CanalVendaOnline.SITE);
+
+            when(clienteRepository.findById(1L)).thenReturn(Optional.of(cliente));
+            when(produtoRepository.findById(1L)).thenReturn(Optional.of(produto));
+            when(vendaRepository.save(any(Venda.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+            vendaService.criar(request);
+
+            verify(vendaRepository).save(argThat(venda -> venda.getCanalVendaOnline() == CanalVendaOnline.SITE));
         }
 
         @Test
@@ -298,7 +381,7 @@ class VendaServiceTest {
             Cliente cliente = buildCliente(1L, "Maria Silva");
             Venda venda = buildVenda(1L, cliente, LocalDate.of(2026, 3, 1), 599.90);
             VendaPatchRequestDTO patch = new VendaPatchRequestDTO();
-            patch.setStatus("FINALIZADA");
+            patch.setStatus(StatusVenda.FINALIZADA);
 
             when(vendaRepository.findById(1L)).thenReturn(Optional.of(venda));
             when(vendaRepository.save(any(Venda.class))).thenReturn(venda);
@@ -306,7 +389,7 @@ class VendaServiceTest {
 
             VendaResponseDTO resultado = vendaService.atualizar(1L, patch);
 
-            assertNotNull(resultado);
+            assertEquals(StatusVenda.FINALIZADA, resultado.getStatus());
             verify(vendaRepository).save(any(Venda.class));
         }
 
@@ -332,7 +415,7 @@ class VendaServiceTest {
         @DisplayName("deve lançar exceção quando venda não encontrada")
         void deveLancarExcecaoQuandoNaoEncontrada() {
             VendaPatchRequestDTO patch = new VendaPatchRequestDTO();
-            patch.setStatus("FINALIZADA");
+            patch.setStatus(StatusVenda.FINALIZADA);
 
             when(vendaRepository.findById(99L)).thenReturn(Optional.empty());
 

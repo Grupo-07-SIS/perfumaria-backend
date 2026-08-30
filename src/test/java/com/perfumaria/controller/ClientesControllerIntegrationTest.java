@@ -73,6 +73,7 @@ class ClientesControllerIntegrationTest {
         ClienteRequestDTO request = new ClienteRequestDTO();
         request.setNome(nome);
         request.setTelefone(telefone);
+        request.setEmail("cliente." + UUID.randomUUID() + "@example.com");
 
         EnderecoRequestDTO endereco = new EnderecoRequestDTO();
         endereco.setLogradouro("Av. Paulista");
@@ -118,11 +119,14 @@ class ClientesControllerIntegrationTest {
         void listarRetornaArrayJson() throws Exception {
             mockMvc.perform(get("/clientes"))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$").isArray())
-                    .andExpect(jsonPath("$[0].id").exists())
-                    .andExpect(jsonPath("$[0].nome").exists())
-                    .andExpect(jsonPath("$[0].telefone").exists())
-                    .andExpect(jsonPath("$[0].status").exists());
+                    .andExpect(jsonPath("$.content").isArray())
+                    .andExpect(jsonPath("$.number").value(0))
+                    .andExpect(jsonPath("$.size").value(20))
+                    .andExpect(jsonPath("$.content[0].id").exists())
+                    .andExpect(jsonPath("$.content[0].nome").exists())
+                    .andExpect(jsonPath("$.content[0].telefone").exists())
+                    .andExpect(jsonPath("$.content[0].email").exists())
+                    .andExpect(jsonPath("$.content[0].status").exists());
         }
     }
 
@@ -205,43 +209,52 @@ class ClientesControllerIntegrationTest {
     }
 
     // ============================================================
-    // GET /clientes/busca
+    // GET /clientes?nome=
     // ============================================================
     @Nested
-    @DisplayName("GET /clientes/busca")
+    @DisplayName("GET /clientes?nome=")
     class BuscarPorNome {
 
         @Test
         @DisplayName("CT-CLIENTES-016/017: busca parcial retorna clientes correspondentes")
         void buscaParcialRetornaCorrespondentes() throws Exception {
             // data.sql contém "Maria Silva", "Joao Santos", "Ana Oliveira"
-            mockMvc.perform(get("/clientes/busca").param("nome", "ana"))
+                mockMvc.perform(get("/clientes").param("nome", "  AnA  "))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$").isArray())
-                    .andExpect(jsonPath("$[0].nome", org.hamcrest.Matchers.containsStringIgnoringCase("ana")));
+                    .andExpect(jsonPath("$.content").isArray())
+                    .andExpect(jsonPath("$.content[0].nome", org.hamcrest.Matchers.containsStringIgnoringCase("ana")));
         }
 
         @Test
         @DisplayName("CT-CLIENTES-018: termo sem resultados retorna lista vazia")
         void termoSemMatchesRetornaVazio() throws Exception {
-            mockMvc.perform(get("/clientes/busca").param("nome", "xyz_nao_existe_zzz"))
+                mockMvc.perform(get("/clientes").param("nome", "xyz_nao_existe_zzz"))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$").isArray())
-                    .andExpect(jsonPath("$.length()").value(0));
+                    .andExpect(jsonPath("$.content").isArray())
+                    .andExpect(jsonPath("$.content.length()").value(0));
         }
 
         @Test
-        @DisplayName("CT-CLIENTES-019: parâmetro nome ausente retorna 400")
-        void parametroAusenteRetorna400() throws Exception {
-            mockMvc.perform(get("/clientes/busca"))
-                    .andExpect(status().isBadRequest());
+        @DisplayName("CT-CLIENTES-019: parâmetro nome ausente retorna listagem completa")
+        void parametroAusenteRetornaListagemCompleta() throws Exception {
+            mockMvc.perform(get("/clientes"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isArray());
         }
 
         @Test
-        @DisplayName("CT-CLIENTES-020: parâmetro nome vazio retorna 400")
-        void parametroVazioRetorna400() throws Exception {
-            mockMvc.perform(get("/clientes/busca").param("nome", ""))
-                    .andExpect(status().isBadRequest());
+        @DisplayName("CT-CLIENTES-020: parâmetro nome vazio não aplica filtro")
+        void parametroVazioNaoAplicaFiltro() throws Exception {
+            mockMvc.perform(get("/clientes").param("nome", ""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isArray());
+        }
+
+        @Test
+        @DisplayName("endpoint legado não possui mais handler de busca")
+        void endpointLegadoFoiRemovido() throws Exception {
+            mockMvc.perform(get("/clientes/busca").param("nome", "ana"))
+                    .andExpect(status().isNotFound());
         }
     }
 
@@ -291,13 +304,13 @@ class ClientesControllerIntegrationTest {
         }
 
         @Test
-        @DisplayName("CT-CLIENTES-029: ID inválido retorna 400")
-        void idInvalidoRetorna400() throws Exception {
+        @DisplayName("CT-CLIENTES-029: ID textual retorna 404")
+        void idTextualRetorna404() throws Exception {
             ClienteRequestDTO req = buildClienteRequest("Teste", "11900009999");
             mockMvc.perform(put("/clientes/{id}", "abc")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(objectMapper.writeValueAsString(req)))
-                    .andExpect(status().isBadRequest());
+                    .andExpect(status().isNotFound());
         }
     }
 
@@ -324,10 +337,10 @@ class ClientesControllerIntegrationTest {
         }
 
         @Test
-        @DisplayName("CT-CLIENTES-037: ID inválido retorna 400")
-        void idInvalidoRetorna400() throws Exception {
+        @DisplayName("CT-CLIENTES-037: ID textual retorna 404")
+        void idTextualRetorna404() throws Exception {
             mockMvc.perform(delete("/clientes/{id}", "abc"))
-                    .andExpect(status().isBadRequest());
+                .andExpect(status().isNotFound());
         }
     }
 
@@ -360,9 +373,9 @@ class ClientesControllerIntegrationTest {
             criarClienteRetornandoId(nomeUnico);
 
             // Act + Assert
-            mockMvc.perform(get("/clientes/busca").param("nome", nomeUnico))
+                mockMvc.perform(get("/clientes").param("nome", nomeUnico))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)));
+                    .andExpect(jsonPath("$.content.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)));
         }
 
         @Test
@@ -386,10 +399,10 @@ class ClientesControllerIntegrationTest {
                     "Nome atualizado deveria aparecer na listagem");
 
             // Assert — busca por nome
-            mockMvc.perform(get("/clientes/busca").param("nome", novoNome))
+                mockMvc.perform(get("/clientes").param("nome", novoNome))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)))
-                    .andExpect(jsonPath("$[0].nome").value(novoNome));
+                    .andExpect(jsonPath("$.content.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)))
+                    .andExpect(jsonPath("$.content[0].nome").value(novoNome));
         }
 
         @Test
@@ -404,10 +417,10 @@ class ClientesControllerIntegrationTest {
                     .andExpect(status().isNoContent());
 
             // Assert — busca pelo nome único: se ainda aparecer, deve estar inativo (status=0)
-            MvcResult buscaResult = mockMvc.perform(get("/clientes/busca").param("nome", nomeUnico))
+                MvcResult buscaResult = mockMvc.perform(get("/clientes").param("nome", nomeUnico))
                     .andExpect(status().isOk()).andReturn();
             JsonNode body = objectMapper.readTree(buscaResult.getResponse().getContentAsString());
-            for (JsonNode item : body) {
+                for (JsonNode item : body.get("content")) {
                 if (item.get("id").asLong() == id) {
                     assertEquals(0, item.get("status").asInt(),
                             "Cliente removido deveria estar inativo (status=0) na busca");

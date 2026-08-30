@@ -7,7 +7,6 @@ import com.perfumaria.service.ClienteService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -19,9 +18,8 @@ import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 
@@ -35,24 +33,25 @@ public class ClientesController {
         private ClienteService clienteService;
 
         @GetMapping
-        @Operation(summary = "Listar todos os clientes", description = "Retorna a lista completa de clientes cadastrados no sistema, incluindo endereco vinculado.")
+        @Operation(summary = "Listar clientes", description = "Retorna clientes paginados e permite busca parcial por nome.")
         @ApiResponses({
-                        @ApiResponse(responseCode = "200", description = "Lista de clientes retornada com sucesso", content = @Content(array = @ArraySchema(schema = @Schema(implementation = ClienteResponseDTO.class)))),
+                        @ApiResponse(responseCode = "200", description = "Pagina de clientes retornada com sucesso"),
                         @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
         })
-        public ResponseEntity<List<ClienteResponseDTO>> listar() {
-                return ResponseEntity.ok(clienteService.listar());
+        public ResponseEntity<Page<ClienteResponseDTO>> listar(
+                        @RequestParam(defaultValue = "0") int page,
+                        @RequestParam(defaultValue = "20") int size,
+                        @RequestParam(required = false) Integer status,
+                        @RequestParam(required = false)
+                        @Parameter(description = "Nome do cliente para busca parcial", example = "Maria") String nome) {
+                return ResponseEntity.ok(clienteService.listar(page, size, status, nome));
         }
 
-        @GetMapping("/busca")
-        @Operation(summary = "Buscar clientes por nome", description = "Busca clientes cujo nome contenha o termo informado (busca parcial com Like).")
-        @ApiResponses({
-                        @ApiResponse(responseCode = "200", description = "Clientes encontrados", content = @Content(array = @ArraySchema(schema = @Schema(implementation = ClienteResponseDTO.class)))),
-                        @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
-        })
-        public ResponseEntity<List<ClienteResponseDTO>> buscarPorNome(
-                        @RequestParam @Parameter(description = "Nome do cliente para busca parcial", example = "Maria") String nome) {
-                return ResponseEntity.ok(clienteService.buscarPorNome(nome));
+        @GetMapping("/{id:\\d+}")
+        @Operation(summary = "Buscar cliente por ID")
+        public ResponseEntity<ClienteResponseDTO> buscarPorId(
+                        @PathVariable @Parameter(description = "ID do cliente", example = "1") Long id) {
+                return ResponseEntity.ok(clienteService.buscarPorId(id));
         }
 
         @PostMapping
@@ -67,7 +66,7 @@ public class ClientesController {
                 return ResponseEntity.status(HttpStatus.CREATED).body(clienteService.criar(request));
         }
 
-        @PutMapping("/{id}")
+        @PutMapping("/{id:\\d+}")
         @Operation(summary = "Atualizar cliente", description = "Atualiza os dados de um cliente existente. Envia todos os campos, incluindo os que nao mudaram.")
         @ApiResponses({
                         @ApiResponse(responseCode = "200", description = "Cliente atualizado com sucesso", content = @Content(schema = @Schema(implementation = ClienteResponseDTO.class))),
@@ -82,7 +81,7 @@ public class ClientesController {
                 return ResponseEntity.ok(clienteService.atualizar(id, request));
         }
 
-        @DeleteMapping("/{id}")
+        @DeleteMapping("/{id:\\d+}")
         @Operation(summary = "Remover cliente", description = "Remove um cliente do sistema pelo seu ID.")
         @ApiResponses({
                         @ApiResponse(responseCode = "204", description = "Cliente removido com sucesso"),

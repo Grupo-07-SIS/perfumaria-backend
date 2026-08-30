@@ -1,5 +1,7 @@
 package com.perfumaria.mapper;
 
+import java.util.Locale;
+
 import com.perfumaria.dto.cliente.ClienteRequestDTO;
 import com.perfumaria.dto.cliente.ClienteResponseDTO;
 import com.perfumaria.model.Cliente;
@@ -11,6 +13,7 @@ public class ClienteMapper {
         Cliente cliente = new Cliente();
         cliente.setNome(dto.getNome());
         cliente.setTelefone(dto.getTelefone());
+        cliente.setEmail(normalizarEmail(dto.getEmail()));
         cliente.setEndereco(EnderecoMapper.toEntity(dto.getEndereco()));
         return cliente;
     }
@@ -22,8 +25,13 @@ public class ClienteMapper {
         dto.setNome(cliente.getNome());
         dto.setDataCadastro(cliente.getDataCadastro());
         dto.setTelefone(cliente.getTelefone());
+        dto.setEmail(cliente.getEmail());
         dto.setStatus(cliente.getStatus());
         dto.setEndereco(EnderecoMapper.toResponse(cliente.getEndereco()));
         return dto;
+    }
+
+    public static String normalizarEmail(String email) {
+        return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
     }
 }

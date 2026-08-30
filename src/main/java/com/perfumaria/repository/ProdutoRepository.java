@@ -1,17 +1,43 @@
 package com.perfumaria.repository;
 
+import com.perfumaria.model.Categoria;
 import com.perfumaria.model.Produto;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
 @Repository
-public interface ProdutoRepository extends JpaRepository<Produto, Long> {
+public interface ProdutoRepository extends JpaRepository<Produto, Long>, JpaSpecificationExecutor<Produto> {
 
     List<Produto> findByNomeContainingIgnoreCase(String nome);
 
-    List<Produto> findByCategoria_IdCategoria(Long idCategoria);
-
     int countByCategoria_IdCategoria(Long idCategoria);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update Produto p set p.categoria = :destino where p.categoria.idCategoria = :origemId")
+    int reassociarCategoria(@Param("origemId") Long origemId, @Param("destino") Categoria destino);
+
+    long countByOrganizacao_IdOrganizacaoAndEstoqueAtualLessThanEqual(Long idOrganizacao, Integer limite);
+
+    long countByOrganizacao_IdOrganizacaoAndEstoqueAtualLessThan(Long idOrganizacao, Integer limite);
+
+        @Query("""
+                        select p
+                        from Produto p
+                        where p.organizacao.idOrganizacao = :organizacaoId
+                            and p.estoqueAtual >= 0
+                            and p.estoqueAtual < :limite
+                        order by case when p.estoqueAtual = 0 then 0 else 1 end,
+                                         p.estoqueAtual asc,
+                                         p.idProduto asc
+                        """)
+        List<Produto> buscarMaisCriticos(@Param("organizacaoId") Long organizacaoId,
+                                                                         @Param("limite") Integer limite,
+                                                                         Pageable pageable);
 }

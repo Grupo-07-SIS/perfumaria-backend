@@ -34,8 +34,7 @@ public class BodySplashPrecoMapper {
         BodySplashPrecoResponseDTO dto = new BodySplashPrecoResponseDTO();
         dto.setId(entity.getId());
         if (entity.getProduto() != null) {
-            dto.setProdutoId(entity.getProduto().getIdProduto());
-            dto.setNomeProduto(entity.getProduto().getNome());
+            dto.setProdutoNome(entity.getProduto().getNome());
         }
         dto.setPreco10ml(entity.getPreco10ml());
         dto.setPreco15ml(entity.getPreco15ml());

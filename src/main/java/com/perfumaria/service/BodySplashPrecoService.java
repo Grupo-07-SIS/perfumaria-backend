@@ -2,6 +2,10 @@ package com.perfumaria.service;
 
 import com.perfumaria.dto.bodysplashpreco.BodySplashPrecoRequestDTO;
 import com.perfumaria.dto.bodysplashpreco.BodySplashPrecoResponseDTO;
+import com.perfumaria.exception.DadosInvalidosException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import com.perfumaria.exception.RecursoNaoEncontradoException;
 import com.perfumaria.mapper.BodySplashPrecoMapper;
 import com.perfumaria.model.BodySplashPreco;
@@ -14,8 +18,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.List;
-
 @Service
 public class BodySplashPrecoService {
 
@@ -26,23 +28,19 @@ public class BodySplashPrecoService {
     private ProdutoRepository produtoRepository;
 
     @Transactional(readOnly = true)
-    public List<BodySplashPrecoResponseDTO> listar() {
-        return bodySplashPrecoRepository.findAll().stream()
-                .map(BodySplashPrecoMapper::toResponse)
-                .toList();
+    public Page<BodySplashPrecoResponseDTO> listar(int page, int size, Long produtoId) {
+        validarPaginacao(page, size);
+        Pageable pageable = PageRequest.of(page, size);
+        Page<BodySplashPreco> registros = produtoId == null
+                ? bodySplashPrecoRepository.findAll(pageable)
+                : bodySplashPrecoRepository.findByProduto_IdProduto(produtoId, pageable);
+        return registros.map(BodySplashPrecoMapper::toResponse);
     }
 
     @Transactional(readOnly = true)
     public BodySplashPrecoResponseDTO buscarPorId(Long id) {
         BodySplashPreco entity = bodySplashPrecoRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Preco de body splash nao encontrado"));
-        return BodySplashPrecoMapper.toResponse(entity);
-    }
-
-    @Transactional(readOnly = true)
-    public BodySplashPrecoResponseDTO buscarPorProduto(Long produtoId) {
-        BodySplashPreco entity = bodySplashPrecoRepository.findByProduto_IdProduto(produtoId)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Produto nao possui preco de body splash"));
         return BodySplashPrecoMapper.toResponse(entity);
     }
 
@@ -83,5 +81,11 @@ public class BodySplashPrecoService {
             throw new RecursoNaoEncontradoException("Preco de body splash nao encontrado");
         }
         bodySplashPrecoRepository.deleteById(id);
+    }
+
+    private void validarPaginacao(int page, int size) {
+        if (page < 0 || size < 1 || size > 100) {
+            throw new DadosInvalidosException("Paginacao invalida: page deve ser maior ou igual a 0 e size entre 1 e 100");
+        }
     }
 }

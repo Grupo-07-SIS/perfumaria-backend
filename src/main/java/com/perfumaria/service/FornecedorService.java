@@ -28,8 +28,12 @@ public class FornecedorService {
     private OrganizacaoRepository organizacaoRepository;
 
     @Transactional(readOnly = true)
-    public List<FornecedorResponseDTO> listar() {
-        return fornecedorRepository.findAll().stream()
+    public List<FornecedorResponseDTO> listar(String nome) {
+        List<Fornecedor> fornecedores = nome == null || nome.isBlank()
+                ? fornecedorRepository.findAll()
+                : fornecedorRepository.findAllByNomeContainingIgnoreCase(nome.trim());
+
+        return fornecedores.stream()
                 .map(FornecedorMapper::toResponse)
                 .toList();
     }
@@ -43,6 +47,9 @@ public class FornecedorService {
 
     @Transactional
     public FornecedorResponseDTO criar(FornecedorRequestDTO request) {
+        if (fornecedorRepository.existsByCnpj(request.getCnpj())) {
+            throw new DadosInvalidosException("CNPJ do fornecedor ja cadastrado");
+        }
         if (request.getEmail() != null && fornecedorRepository.existsByEmail(request.getEmail())) {
             throw new EmailDuplicadoException("Email do fornecedor ja cadastrado");
         }
@@ -63,11 +70,15 @@ public class FornecedorService {
                 && fornecedorRepository.existsByEmailAndIdFornecedorNot(request.getEmail(), id)) {
             throw new EmailDuplicadoException("Email do fornecedor ja cadastrado");
         }
+        if (fornecedorRepository.existsByCnpjAndIdFornecedorNot(request.getCnpj(), id)) {
+            throw new DadosInvalidosException("CNPJ do fornecedor ja cadastrado");
+        }
 
         Organizacao organizacao = resolverOrganizacao(request.getFkOrganizacao());
 
         fornecedor.setNome(request.getNome());
-        fornecedor.setNumero(request.getNumero());
+        fornecedor.setCnpj(request.getCnpj());
+        fornecedor.setTelefone(request.getTelefone());
         fornecedor.setEmail(request.getEmail());
         fornecedor.setOrganizacao(organizacao);
 

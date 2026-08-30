@@ -228,17 +228,70 @@ class CategoriaServiceTest {
         @Test
         @DisplayName("deve remover categoria existente")
         void deveRemoverCategoria() {
-            when(categoriaRepository.existsById(1L)).thenReturn(true);
+            Categoria categoria = buildCategoria(1L, "Masculino");
+            Categoria naoVinculado = buildCategoria(10L, "Não vinculado");
+            when(categoriaRepository.findById(1L)).thenReturn(Optional.of(categoria));
+            when(categoriaRepository.findByNomeIgnoreCase("Não vinculado"))
+                    .thenReturn(Optional.of(naoVinculado));
 
             categoriaService.remover(1L);
 
+            verify(produtoRepository).reassociarCategoria(1L, naoVinculado);
+            verify(categoriaRepository).deleteById(1L);
+        }
+
+        @Test
+        @DisplayName("deve reassociar produtos para categoria não vinculado antes de remover")
+        void deveReassociarProdutosAntesDeRemover() {
+            Categoria categoria = buildCategoria(1L, "Masculino");
+            Categoria naoVinculado = buildCategoria(10L, "Não vinculado");
+            when(categoriaRepository.findById(1L)).thenReturn(Optional.of(categoria));
+            when(categoriaRepository.findByNomeIgnoreCase("Não vinculado"))
+                    .thenReturn(Optional.of(naoVinculado));
+
+            categoriaService.remover(1L);
+
+            verify(produtoRepository).reassociarCategoria(1L, naoVinculado);
+            verify(categoriaRepository).deleteById(1L);
+        }
+
+        @Test
+        @DisplayName("deve criar categoria não vinculado quando ainda não existir")
+        void deveCriarCategoriaNaoVinculado() {
+            Categoria categoria = buildCategoria(1L, "Masculino");
+            Categoria naoVinculado = buildCategoria(10L, "Não vinculado");
+            when(categoriaRepository.findById(1L)).thenReturn(Optional.of(categoria));
+            when(categoriaRepository.findByNomeIgnoreCase("Não vinculado")).thenReturn(Optional.empty());
+            when(categoriaRepository.save(any(Categoria.class))).thenReturn(naoVinculado);
+
+            categoriaService.remover(1L);
+
+            verify(categoriaRepository).save(any(Categoria.class));
+            verify(produtoRepository).reassociarCategoria(1L, naoVinculado);
+            verify(categoriaRepository).deleteById(1L);
+        }
+
+        @Test
+        @DisplayName("deve substituir a própria categoria não vinculado antes de removê-la")
+        void deveSubstituirCategoriaNaoVinculado() {
+            Categoria categoria = buildCategoria(1L, "Não vinculado");
+            Categoria substituta = buildCategoria(10L, "Não vinculado");
+            when(categoriaRepository.findById(1L)).thenReturn(Optional.of(categoria));
+            when(categoriaRepository.findByNomeIgnoreCase("Não vinculado"))
+                    .thenReturn(Optional.of(categoria));
+            when(categoriaRepository.save(any(Categoria.class))).thenReturn(substituta);
+
+            categoriaService.remover(1L);
+
+            verify(categoriaRepository).saveAndFlush(categoria);
+            verify(produtoRepository).reassociarCategoria(1L, substituta);
             verify(categoriaRepository).deleteById(1L);
         }
 
         @Test
         @DisplayName("deve lançar RecursoNaoEncontradoException quando não existe")
         void deveLancarQuandoNaoExiste() {
-            when(categoriaRepository.existsById(999L)).thenReturn(false);
+            when(categoriaRepository.findById(999L)).thenReturn(Optional.empty());
 
             assertThrows(RecursoNaoEncontradoException.class,
                     () -> categoriaService.remover(999L));

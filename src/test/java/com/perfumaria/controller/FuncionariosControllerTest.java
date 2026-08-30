@@ -106,7 +106,7 @@ class FuncionariosControllerTest {
         void deveSerializarListagemConformeContrato() throws Exception {
             // Arrange
             UUID id1 = UUID.randomUUID();
-            when(funcionarioService.listar()).thenReturn(List.of(
+            when(funcionarioService.listar(null)).thenReturn(List.of(
                     buildResponse(id1, "Admin", "admin@perfumaria.com"),
                     buildResponse(UUID.randomUUID(), "Carlos", "carlos@perfumaria.com")));
 
@@ -121,6 +121,18 @@ class FuncionariosControllerTest {
                     .andExpect(jsonPath("$[0].email").value("admin@perfumaria.com"))
                     .andExpect(jsonPath("$[0].fkTipoUsuario").value(2))
                     .andExpect(jsonPath("$[0].tipoUsuarioNome").value("Vendedor"));
+        }
+
+        @Test
+        @DisplayName("deve encaminhar o nome para busca")
+        void deveEncaminharNomeParaBusca() throws Exception {
+            when(funcionarioService.listar("Carlos")).thenReturn(List.of());
+
+            mockMvc.perform(get("/funcionarios").param("nome", "Carlos"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$").isArray());
+
+            verify(funcionarioService).listar("Carlos");
         }
     }
 

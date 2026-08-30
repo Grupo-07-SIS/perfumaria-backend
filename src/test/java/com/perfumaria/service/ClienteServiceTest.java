@@ -4,6 +4,7 @@ import com.perfumaria.dto.cliente.ClienteRequestDTO;
 import com.perfumaria.dto.cliente.ClienteResponseDTO;
 import com.perfumaria.dto.endereco.EnderecoRequestDTO;
 import com.perfumaria.exception.DadosInvalidosException;
+import com.perfumaria.exception.EmailDuplicadoException;
 import com.perfumaria.exception.RecursoNaoEncontradoException;
 import com.perfumaria.exception.TelefoneDuplicadoException;
 import com.perfumaria.model.Cliente;
@@ -21,6 +22,10 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.time.LocalDate;
 import java.util.Collections;
@@ -68,6 +73,7 @@ class ClienteServiceTest {
         cliente.setIdCliente(id);
         cliente.setNome(nome);
         cliente.setTelefone(telefone);
+        cliente.setEmail("cliente" + id + "@example.com");
         cliente.setStatus(1);
         cliente.setDataCadastro(LocalDate.now());
         return cliente;
@@ -77,6 +83,7 @@ class ClienteServiceTest {
         ClienteRequestDTO request = new ClienteRequestDTO();
         request.setNome(nome);
         request.setTelefone(telefone);
+        request.setEmail("cliente@example.com");
         return request;
     }
 
@@ -95,49 +102,39 @@ class ClienteServiceTest {
     }
 
     // ============================================================
-    // listar()
+    // listar(page, size, status, nome)
     // ============================================================
     @Nested
-    @DisplayName("listar()")
+    @DisplayName("listar(page, size, status, nome)")
     class Listar {
 
         @Test
-        @DisplayName("deve retornar lista mapeada com totalPedidos por cliente")
-        void deveRetornarListaMapeada() {
-            // Arrange
-            Cliente c1 = buildClienteEntity(1L, "Maria", "11999998888");
-            Cliente c2 = buildClienteEntity(2L, "Joao", "11988887777");
-            when(clienteRepository.findAll()).thenReturn(List.of(c1, c2));
+        @DisplayName("deve retornar pagina mapeada com totalPedidos")
+        void deveRetornarPaginaMapeada() {
+            Cliente cliente = buildClienteEntity(1L, "Maria", "11999998888");
+            when(clienteRepository.findAll(any(Specification.class), any(Pageable.class)))
+                    .thenReturn(new PageImpl<>(List.of(cliente)));
             when(vendaRepository.countByClienteIdCliente(1L)).thenReturn(3);
-            when(vendaRepository.countByClienteIdCliente(2L)).thenReturn(0);
 
-            // Act
-            List<ClienteResponseDTO> resultado = clienteService.listar();
+            Page<ClienteResponseDTO> resultado = clienteService.listar(0, 20, 1, " maria ");
 
-            // Assert
-            assertEquals(2, resultado.size());
             assertAll(
-                    () -> assertEquals(1L, resultado.get(0).getId()),
-                    () -> assertEquals("Maria", resultado.get(0).getNome()),
-                    () -> assertEquals(3, resultado.get(0).getTotalPedidos()),
-                    () -> assertEquals(0, resultado.get(1).getTotalPedidos())
+                    () -> assertEquals(1, resultado.getTotalElements()),
+                    () -> assertEquals("Maria", resultado.getContent().get(0).getNome()),
+                    () -> assertEquals(3, resultado.getContent().get(0).getTotalPedidos())
             );
-            verify(clienteRepository).findAll();
-            verify(vendaRepository).countByClienteIdCliente(1L);
-            verify(vendaRepository).countByClienteIdCliente(2L);
+            verify(clienteRepository).findAll(any(Specification.class), any(Pageable.class));
         }
 
         @Test
-        @DisplayName("deve retornar lista vazia quando repositório está vazio")
-        void deveRetornarListaVazia() {
-            // Arrange
-            when(clienteRepository.findAll()).thenReturn(Collections.emptyList());
+        @DisplayName("deve retornar pagina vazia sem nome informado")
+        void deveRetornarPaginaVaziaSemNome() {
+            when(clienteRepository.findAll(any(Specification.class), any(Pageable.class)))
+                    .thenReturn(Page.empty());
 
-            // Act
-            List<ClienteResponseDTO> resultado = clienteService.listar();
+            Page<ClienteResponseDTO> resultado = clienteService.listar(0, 20, null, null);
 
-            // Assert
-            assertEquals(0, resultado.size());
+            assertEquals(0, resultado.getTotalElements());
             verify(vendaRepository, never()).countByClienteIdCliente(anyLong());
         }
     }
@@ -172,6 +169,7 @@ class ClienteServiceTest {
             assertAll(
                     () -> assertEquals("Ana", salvo.getNome()),
                     () -> assertEquals("11977776666", salvo.getTelefone()),
+                    () -> assertEquals("cliente@example.com", salvo.getEmail()),
                     () -> assertEquals(1, salvo.getStatus()),
                     () -> assertEquals(LocalDate.now(), salvo.getDataCadastro()),
                     () -> assertNotNull(salvo.getEndereco())
@@ -189,6 +187,17 @@ class ClienteServiceTest {
 
             // Act + Assert
             assertThrows(TelefoneDuplicadoException.class, () -> clienteService.criar(request));
+            verify(clienteRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("deve normalizar email e rejeitar duplicidade")
+        void deveLancarQuandoEmailDuplicadoNormalizado() {
+            ClienteRequestDTO request = buildClienteRequest("Ana", "11900001111");
+            request.setEmail("  ANA@EMAIL.COM  ");
+            when(clienteRepository.existsByEmail("ana@email.com")).thenReturn(true);
+
+            assertThrows(EmailDuplicadoException.class, () -> clienteService.criar(request));
             verify(clienteRepository, never()).save(any());
         }
     }
@@ -308,71 +317,6 @@ class ClienteServiceTest {
             // Act + Assert
             assertThrows(TelefoneDuplicadoException.class, () -> clienteService.atualizar(1L, request));
             verify(clienteRepository, never()).save(any());
-        }
-    }
-
-    // ============================================================
-    // buscarPorNome()
-    // ============================================================
-    @Nested
-    @DisplayName("buscarPorNome()")
-    class BuscarPorNome {
-
-        @Test
-        @DisplayName("deve retornar clientes mapeados pelo termo informado")
-        void deveRetornarClientesPorTermo() {
-            // Arrange
-            Cliente c = buildClienteEntity(1L, "Ana Oliveira", "11977776666");
-            when(clienteRepository.findByNomeContainingIgnoreCase("ana")).thenReturn(List.of(c));
-            when(vendaRepository.countByClienteIdCliente(1L)).thenReturn(2);
-
-            // Act
-            List<ClienteResponseDTO> resultado = clienteService.buscarPorNome("ana");
-
-            // Assert
-            assertEquals(1, resultado.size());
-            assertEquals("Ana Oliveira", resultado.get(0).getNome());
-            assertEquals(2, resultado.get(0).getTotalPedidos());
-        }
-
-        @Test
-        @DisplayName("deve aplicar trim no termo informado antes de consultar")
-        void deveAplicarTrimNoTermo() {
-            // Arrange
-            when(clienteRepository.findByNomeContainingIgnoreCase("ana")).thenReturn(Collections.emptyList());
-
-            // Act
-            clienteService.buscarPorNome("  ana  ");
-
-            // Assert
-            verify(clienteRepository).findByNomeContainingIgnoreCase("ana");
-        }
-
-        @Test
-        @DisplayName("deve retornar lista vazia quando nada corresponde")
-        void deveRetornarListaVazia() {
-            // Arrange
-            when(clienteRepository.findByNomeContainingIgnoreCase("xyz")).thenReturn(Collections.emptyList());
-
-            // Act + Assert
-            assertEquals(0, clienteService.buscarPorNome("xyz").size());
-        }
-
-        static Stream<Arguments> termosInvalidos() {
-            return Stream.of(
-                    Arguments.of("null", (String) null),
-                    Arguments.of("vazio", ""),
-                    Arguments.of("apenas espaços", "   ")
-            );
-        }
-
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("termosInvalidos")
-        @DisplayName("deve lançar DadosInvalidosException para termo inválido")
-        void deveLancarParaTermoInvalido(String descricao, String termo) {
-            // Act + Assert
-            assertThrows(DadosInvalidosException.class, () -> clienteService.buscarPorNome(termo));
-            verify(clienteRepository, never()).findByNomeContainingIgnoreCase(any());
         }
     }
 

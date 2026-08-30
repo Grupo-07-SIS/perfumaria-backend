@@ -14,12 +14,26 @@ public class Venda {
     private LocalDate dataVenda;
     private Double valorTotal;
     private Double subtotal;
-    private String tipoVenda;
+
+    @Enumerated(EnumType.STRING)
+    private TipoVenda tipoVenda;
+
+    @Enumerated(EnumType.STRING)
+    private CanalVendaOnline canalVendaOnline;
+
     private Double desconto;
-    private String tipo;
+
+    @Enumerated(EnumType.STRING)
+    private TipoDesconto tipoDesconto;
+
+    @Column(name = "tipo")
+    private String formaPagamento;
+
     private LocalDateTime dataEnvio;
     private Double valorFrete;
-    private Integer status;
+
+    @Enumerated(EnumType.STRING)
+    private StatusVenda status;
 
     @ManyToOne
     @JoinColumn(name = "fkCliente")
@@ -57,12 +71,20 @@ public class Venda {
         this.subtotal = subtotal;
     }
 
-    public String getTipoVenda() {
+    public TipoVenda getTipoVenda() {
         return tipoVenda;
     }
 
-    public void setTipoVenda(String tipoVenda) {
+    public void setTipoVenda(TipoVenda tipoVenda) {
         this.tipoVenda = tipoVenda;
+    }
+
+    public CanalVendaOnline getCanalVendaOnline() {
+        return canalVendaOnline;
+    }
+
+    public void setCanalVendaOnline(CanalVendaOnline canalVendaOnline) {
+        this.canalVendaOnline = canalVendaOnline;
     }
 
     public Double getDesconto() {
@@ -73,12 +95,20 @@ public class Venda {
         this.desconto = desconto;
     }
 
-    public String getTipo() {
-        return tipo;
+    public TipoDesconto getTipoDesconto() {
+        return tipoDesconto;
     }
 
-    public void setTipo(String tipo) {
-        this.tipo = tipo;
+    public void setTipoDesconto(TipoDesconto tipoDesconto) {
+        this.tipoDesconto = tipoDesconto;
+    }
+
+    public String getFormaPagamento() {
+        return formaPagamento;
+    }
+
+    public void setFormaPagamento(String formaPagamento) {
+        this.formaPagamento = formaPagamento;
     }
 
     public LocalDateTime getDataEnvio() {
@@ -97,11 +127,11 @@ public class Venda {
         this.valorFrete = valorFrete;
     }
 
-    public Integer getStatus() {
+    public StatusVenda getStatus() {
         return status;
     }
 
-    public void setStatus(Integer status) {
+    public void setStatus(StatusVenda status) {
         this.status = status;
     }
 

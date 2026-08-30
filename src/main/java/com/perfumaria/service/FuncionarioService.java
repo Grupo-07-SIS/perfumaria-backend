@@ -33,8 +33,12 @@ public class FuncionarioService {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
-    public List<FuncionarioResponseDTO> listar() {
-        return funcionarioRepository.findAllByTipoUsuarioIsNotNull()
+    public List<FuncionarioResponseDTO> listar(String nome) {
+        List<Usuario> funcionarios = nome == null || nome.isBlank()
+                ? funcionarioRepository.findAllByTipoUsuarioIsNotNull()
+                : funcionarioRepository.findAllByTipoUsuarioIsNotNullAndNomeContainingIgnoreCase(nome.trim());
+
+        return funcionarios
                 .stream()
                 .map(FuncionarioMapper::toResponseDTO)
                 .toList();

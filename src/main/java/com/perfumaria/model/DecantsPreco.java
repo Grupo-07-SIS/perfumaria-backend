@@ -5,19 +5,25 @@ import jakarta.persistence.*;
 import java.math.BigDecimal;
 
 @Entity
+@Table(name = "DecantsPreco")
 public class DecantsPreco {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "idDecantsPreco")
     private Long id;
 
     @OneToOne
-    @JoinColumn(name = "idProduto")
-    private Produto produto;
+    @JoinColumn(name = "Produto_idProduto", nullable = false)
+    private Produto perfume;
 
+    @Column(name = "preco2ml")
     private BigDecimal preco2ml;
+    @Column(name = "preco3ml")
     private BigDecimal preco3ml;
+    @Column(name = "preco5ml")
     private BigDecimal preco5ml;
+    @Column(name = "preco10ml")
     private BigDecimal preco10ml;
 
     public Long getId() {
@@ -28,12 +34,12 @@ public class DecantsPreco {
         this.id = id;
     }
 
-    public Produto getProduto() {
-        return produto;
+    public Produto getPerfume() {
+        return perfume;
     }
 
-    public void setProduto(Produto produto) {
-        this.produto = produto;
+    public void setPerfume(Produto perfume) {
+        this.perfume = perfume;
     }
 
     public BigDecimal getPreco2ml() {

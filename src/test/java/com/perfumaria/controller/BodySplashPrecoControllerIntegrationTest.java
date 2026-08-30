@@ -104,6 +104,7 @@ class BodySplashPrecoControllerIntegrationTest {
         p.setPrecoPago(50.0);
         p.setDataCadastro(LocalDate.now());
         p.setStatus(1);
+        p.setEstoqueAtual(0);
         p.setVolume(100.0);
         p.setMedida("ml");
         p.setCategoria(categoria);
@@ -148,7 +149,9 @@ class BodySplashPrecoControllerIntegrationTest {
                             .header(HttpHeaders.AUTHORIZATION, bearer()))
                     .andExpect(status().isOk())
                     .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                    .andExpect(jsonPath("$").isArray());
+                    .andExpect(jsonPath("$.content").isArray())
+                    .andExpect(jsonPath("$.number").value(0))
+                    .andExpect(jsonPath("$.size").value(20));
         }
 
         @Test
@@ -172,18 +175,30 @@ class BodySplashPrecoControllerIntegrationTest {
             Long produtoId = criarProdutoUnico();
             criarBodySplashRetornandoId(produtoId);
 
-            mockMvc.perform(get("/body-splash")
+                mockMvc.perform(get("/body-splash").param("produtoId", produtoId.toString())
                             .header(HttpHeaders.AUTHORIZATION, bearer()))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$[0].id").exists())
-                    .andExpect(jsonPath("$[0].produtoId").exists())
-                    .andExpect(jsonPath("$[0].nomeProduto").exists())
-                    .andExpect(jsonPath("$[0].preco10ml").exists())
-                    .andExpect(jsonPath("$[0].preco15ml").exists())
-                    .andExpect(jsonPath("$[0].preco20ml").exists())
-                    .andExpect(jsonPath("$[0].preco25ml").exists())
-                    .andExpect(jsonPath("$[0].preco30ml").exists())
-                    .andExpect(jsonPath("$[0].campoInexistente").doesNotExist());
+                    .andExpect(jsonPath("$.content[0].id").exists())
+                    .andExpect(jsonPath("$.content[0].produtoId").doesNotExist())
+                    .andExpect(jsonPath("$.content[0].produtoNome").isString())
+                    .andExpect(jsonPath("$.content[0].preco10ml").exists())
+                    .andExpect(jsonPath("$.content[0].preco15ml").exists())
+                    .andExpect(jsonPath("$.content[0].preco20ml").exists())
+                    .andExpect(jsonPath("$.content[0].preco25ml").exists())
+                    .andExpect(jsonPath("$.content[0].preco30ml").exists())
+                    .andExpect(jsonPath("$.content[0].campoInexistente").doesNotExist());
+            }
+
+            @Test
+            @DisplayName("CT-BODYSPLASH-004A: deve rejeitar paginação inválida")
+            void deveRejeitarPaginacaoInvalida() throws Exception {
+                mockMvc.perform(get("/body-splash").param("page", "-1")
+                        .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isBadRequest());
+
+                mockMvc.perform(get("/body-splash").param("size", "101")
+                        .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isBadRequest());
         }
     }
 
@@ -204,7 +219,8 @@ class BodySplashPrecoControllerIntegrationTest {
                             .header(HttpHeaders.AUTHORIZATION, bearer()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.id").value(id))
-                    .andExpect(jsonPath("$.produtoId").value(produtoId));
+                    .andExpect(jsonPath("$.produtoId").doesNotExist())
+                    .andExpect(jsonPath("$.produtoNome").isString());
         }
 
         @Test
@@ -232,10 +248,10 @@ class BodySplashPrecoControllerIntegrationTest {
     }
 
     // ============================================================
-    // GET /body-splash/produto/{produtoId}
+    // GET /body-splash?produtoId={produtoId}
     // ============================================================
     @Nested
-    @DisplayName("GET /body-splash/produto/{produtoId}")
+    @DisplayName("GET /body-splash?produtoId={produtoId}")
     class BuscarPorProduto {
 
         @Test
@@ -244,24 +260,26 @@ class BodySplashPrecoControllerIntegrationTest {
             Long produtoId = criarProdutoUnico();
             criarBodySplashRetornandoId(produtoId);
 
-            mockMvc.perform(get("/body-splash/produto/" + produtoId)
+                mockMvc.perform(get("/body-splash").param("produtoId", produtoId.toString())
                             .header(HttpHeaders.AUTHORIZATION, bearer()))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.produtoId").value(produtoId));
+                    .andExpect(jsonPath("$.totalElements").value(1))
+                    .andExpect(jsonPath("$.content[0].produtoNome").isString());
         }
 
         @Test
-        @DisplayName("CT-BODYSPLASH-010: deve retornar 404 quando produto não possui body splash")
-        void deveRetornar404() throws Exception {
-            mockMvc.perform(get("/body-splash/produto/999999")
+        @DisplayName("CT-BODYSPLASH-010: deve retornar página vazia quando produto não possui body splash")
+        void deveRetornarPaginaVazia() throws Exception {
+            mockMvc.perform(get("/body-splash").param("produtoId", "999999")
                             .header(HttpHeaders.AUTHORIZATION, bearer()))
-                    .andExpect(status().isNotFound());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isEmpty());
         }
 
         @Test
         @DisplayName("CT-BODYSPLASH-011: deve retornar 401 sem token")
         void deveRetornar401() throws Exception {
-            mockMvc.perform(get("/body-splash/produto/1"))
+                mockMvc.perform(get("/body-splash").param("produtoId", "1"))
                     .andExpect(status().isUnauthorized());
         }
     }
@@ -285,7 +303,8 @@ class BodySplashPrecoControllerIntegrationTest {
                             .content(objectMapper.writeValueAsString(req)))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.id").isNumber())
-                    .andExpect(jsonPath("$.produtoId").value(produtoId));
+                    .andExpect(jsonPath("$.produtoId").doesNotExist())
+                    .andExpect(jsonPath("$.produtoNome").isString());
         }
 
         @Test
@@ -367,8 +386,8 @@ class BodySplashPrecoControllerIntegrationTest {
                             .content(objectMapper.writeValueAsString(req)))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.id").isNumber())
-                    .andExpect(jsonPath("$.produtoId").isNumber())
-                    .andExpect(jsonPath("$.nomeProduto").isString())
+                    .andExpect(jsonPath("$.produtoId").doesNotExist())
+                    .andExpect(jsonPath("$.produtoNome").isString())
                     .andExpect(jsonPath("$.preco10ml").exists())
                     .andExpect(jsonPath("$.preco30ml").exists());
         }
@@ -490,7 +509,8 @@ class BodySplashPrecoControllerIntegrationTest {
                             .content(objectMapper.writeValueAsString(req)))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.id").value(id))
-                    .andExpect(jsonPath("$.produtoId").value(produtoId))
+                    .andExpect(jsonPath("$.produtoId").doesNotExist())
+                    .andExpect(jsonPath("$.produtoNome").isString())
                     .andExpect(jsonPath("$.preco10ml").exists())
                     .andExpect(jsonPath("$.campoInexistente").doesNotExist());
         }

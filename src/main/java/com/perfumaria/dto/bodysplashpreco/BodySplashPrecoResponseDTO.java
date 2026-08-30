@@ -10,11 +10,8 @@ public class BodySplashPrecoResponseDTO {
     @Schema(description = "ID do registro", example = "1")
     private Long id;
 
-    @Schema(description = "ID do produto", example = "1")
-    private Long produtoId;
-
     @Schema(description = "Nome do produto", example = "Body Splash Sauvage")
-    private String nomeProduto;
+    private String produtoNome;
 
     @Schema(description = "Preço do body splash de 10ml", example = "20.00")
     private BigDecimal preco10ml;
@@ -39,20 +36,12 @@ public class BodySplashPrecoResponseDTO {
         this.id = id;
     }
 
-    public Long getProdutoId() {
-        return produtoId;
+    public String getProdutoNome() {
+        return produtoNome;
     }
 
-    public void setProdutoId(Long produtoId) {
-        this.produtoId = produtoId;
-    }
-
-    public String getNomeProduto() {
-        return nomeProduto;
-    }
-
-    public void setNomeProduto(String nomeProduto) {
-        this.nomeProduto = nomeProduto;
+    public void setProdutoNome(String produtoNome) {
+        this.produtoNome = produtoNome;
     }
 
     public BigDecimal getPreco10ml() {

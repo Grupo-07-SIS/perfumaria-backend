@@ -10,11 +10,11 @@ public class DecantsPrecoResponseDTO {
     @Schema(description = "ID do registro", example = "1")
     private Long id;
 
-    @Schema(description = "ID do produto", example = "1")
-    private Long produtoId;
+    @Schema(description = "ID do perfume", example = "1")
+    private Long perfumeId;
 
-    @Schema(description = "Nome do produto", example = "Sauvage Dior")
-    private String nomeProduto;
+    @Schema(description = "Nome do perfume", example = "Sauvage Dior")
+    private String perfumeNome;
 
     @Schema(description = "Preço do decant de 2ml", example = "25.00")
     private BigDecimal preco2ml;
@@ -36,20 +36,20 @@ public class DecantsPrecoResponseDTO {
         this.id = id;
     }
 
-    public Long getProdutoId() {
-        return produtoId;
+    public Long getPerfumeId() {
+        return perfumeId;
     }
 
-    public void setProdutoId(Long produtoId) {
-        this.produtoId = produtoId;
+    public void setPerfumeId(Long perfumeId) {
+        this.perfumeId = perfumeId;
     }
 
-    public String getNomeProduto() {
-        return nomeProduto;
+    public String getPerfumeNome() {
+        return perfumeNome;
     }
 
-    public void setNomeProduto(String nomeProduto) {
-        this.nomeProduto = nomeProduto;
+    public void setPerfumeNome(String perfumeNome) {
+        this.perfumeNome = perfumeNome;
     }
 
     public BigDecimal getPreco2ml() {

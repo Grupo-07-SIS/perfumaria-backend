@@ -1,5 +1,8 @@
 package com.perfumaria.dto.venda;
 
+import com.perfumaria.model.CanalVendaOnline;
+import com.perfumaria.model.TipoDesconto;
+import com.perfumaria.model.TipoVenda;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
@@ -20,8 +23,15 @@ public class VendaRequestDTO {
     @Schema(description = "Desconto aplicado", example = "10.00")
     private Double desconto;
 
+    @Schema(description = "Tipo do desconto", example = "VALOR")
+    private TipoDesconto tipoDesconto;
+
+    @NotNull
     @Schema(description = "Tipo de venda", example = "PRESENCIAL")
-    private String tipo;
+    private TipoVenda tipoVenda;
+
+    @Schema(description = "Canal da venda online", example = "WHATSAPP")
+    private CanalVendaOnline canalVendaOnline;
 
     @NotEmpty
     @Valid
@@ -52,12 +62,28 @@ public class VendaRequestDTO {
         this.desconto = desconto;
     }
 
-    public String getTipo() {
-        return tipo;
+    public TipoDesconto getTipoDesconto() {
+        return tipoDesconto;
     }
 
-    public void setTipo(String tipo) {
-        this.tipo = tipo;
+    public void setTipoDesconto(TipoDesconto tipoDesconto) {
+        this.tipoDesconto = tipoDesconto;
+    }
+
+    public TipoVenda getTipoVenda() {
+        return tipoVenda;
+    }
+
+    public void setTipoVenda(TipoVenda tipoVenda) {
+        this.tipoVenda = tipoVenda;
+    }
+
+    public CanalVendaOnline getCanalVendaOnline() {
+        return canalVendaOnline;
+    }
+
+    public void setCanalVendaOnline(CanalVendaOnline canalVendaOnline) {
+        this.canalVendaOnline = canalVendaOnline;
     }
 
     public List<ItemVendaRequestDTO> getItens() {

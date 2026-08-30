@@ -3,15 +3,20 @@ import com.perfumaria.model.Cliente;
 
 import org.springframework.stereotype.Repository;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
-import java.util.List;
+import java.time.LocalDate;
 
 @Repository
-public interface ClienteRepository extends JpaRepository<Cliente, Long> {
+public interface ClienteRepository extends JpaRepository<Cliente, Long>, JpaSpecificationExecutor<Cliente> {
 
     boolean existsByTelefone(String telefone);
 
     boolean existsByTelefoneAndIdClienteNot(String telefone, Long idCliente);
 
-    List<Cliente> findByNomeContainingIgnoreCase(String nome);
+    boolean existsByEmail(String email);
+
+    boolean existsByEmailAndIdClienteNot(String email, Long idCliente);
+
+    long countByDataCadastroLessThanEqual(LocalDate dataFim);
 }

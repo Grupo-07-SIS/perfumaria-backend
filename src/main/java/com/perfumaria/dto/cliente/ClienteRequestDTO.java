@@ -1,8 +1,11 @@
 package com.perfumaria.dto.cliente;
 
+import java.util.Locale;
+
 import com.perfumaria.dto.endereco.EnderecoRequestDTO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -18,6 +21,12 @@ public class ClienteRequestDTO {
     @Size(max = 20, message = "telefone deve ter no máximo 20 caracteres")
     @Schema(description = "Telefone do cliente", example = "11999998888")
     private String telefone;
+
+    @NotBlank(message = "email é obrigatório")
+    @Email(message = "email deve ser válido")
+    @Size(max = 100, message = "email deve ter no máximo 100 caracteres")
+    @Schema(description = "Email do cliente", example = "maria@email.com")
+    private String email;
 
     @Valid
     @Schema(description = "Endereco do cliente")
@@ -37,6 +46,14 @@ public class ClienteRequestDTO {
 
     public void setTelefone(String telefone) {
         this.telefone = telefone;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email == null ? null : email.trim().toLowerCase(Locale.ROOT);
     }
 
     public EnderecoRequestDTO getEndereco() {

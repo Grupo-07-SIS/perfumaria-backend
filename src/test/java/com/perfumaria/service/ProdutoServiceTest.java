@@ -309,20 +309,4 @@ class ProdutoServiceTest {
         }
     }
 
-    // ============================================================
-    // filtrarPorCategoria()
-    // ============================================================
-    @Nested
-    @DisplayName("filtrarPorCategoria()")
-    class FiltrarPorCategoria {
-
-        @Test
-        @DisplayName("deve retornar produtos filtrados por categoria")
-        void deveRetornarProdutosDaCategoria() {
-            when(produtoRepository.findByCategoria_IdCategoria(1L))
-                    .thenReturn(List.of(buildProduto(1L)));
-            List<ProdutoResponseDTO> result = produtoService.filtrarPorCategoria(1L);
-            assertEquals(1, result.size());
-        }
-    }
 }

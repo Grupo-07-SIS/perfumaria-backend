@@ -117,7 +117,7 @@ class FuncionarioServiceTest {
             when(funcionarioRepository.findAllByTipoUsuarioIsNotNull()).thenReturn(List.of(u1, u2));
 
             // Act
-            List<FuncionarioResponseDTO> resultado = funcionarioService.listar();
+            List<FuncionarioResponseDTO> resultado = funcionarioService.listar(null);
 
             // Assert
             assertEquals(2, resultado.size());
@@ -137,7 +137,34 @@ class FuncionarioServiceTest {
             when(funcionarioRepository.findAllByTipoUsuarioIsNotNull()).thenReturn(Collections.emptyList());
 
             // Act + Assert
-            assertEquals(0, funcionarioService.listar().size());
+            assertEquals(0, funcionarioService.listar(null).size());
+        }
+
+        @Test
+        @DisplayName("deve buscar por trecho do nome ignorando maiusculas e minusculas")
+        void deveBuscarPorNome() {
+            Usuario usuario = buildUsuario(UUID.randomUUID(), "Carlos", "carlos@perfumaria.com");
+            when(funcionarioRepository.findAllByTipoUsuarioIsNotNullAndNomeContainingIgnoreCase("arl"))
+                    .thenReturn(List.of(usuario));
+
+            List<FuncionarioResponseDTO> resultado = funcionarioService.listar("  arl  ");
+
+            assertEquals(1, resultado.size());
+            assertEquals("Carlos", resultado.get(0).getNome());
+            verify(funcionarioRepository).findAllByTipoUsuarioIsNotNullAndNomeContainingIgnoreCase("arl");
+            verify(funcionarioRepository, never()).findAllByTipoUsuarioIsNotNull();
+        }
+
+        @Test
+        @DisplayName("deve listar todos quando nome estiver vazio")
+        void deveListarTodosQuandoNomeVazio() {
+            when(funcionarioRepository.findAllByTipoUsuarioIsNotNull()).thenReturn(Collections.emptyList());
+
+            funcionarioService.listar("   ");
+
+            verify(funcionarioRepository).findAllByTipoUsuarioIsNotNull();
+            verify(funcionarioRepository, never())
+                    .findAllByTipoUsuarioIsNotNullAndNomeContainingIgnoreCase(any());
         }
     }
 

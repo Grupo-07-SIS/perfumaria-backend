@@ -5,27 +5,54 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(description = "KPIs consolidados do dashboard no período")
 public class DashboardKpisDTO {
 
-    @Schema(description = "Quantidade total de vendas no período com variação vs. período anterior")
-    private VariacaoQuantidadeDTO vendasNoPeriodo;
+    private VendasPeriodoDTO vendasPeriodo;
+    private IndicadorComparativoDTO faturamentoPeriodo;
+    private IndicadorComparativoDTO margemLucro;
+    private Long clientesCadastrados;
+    private Long produtosCriticos;
 
-    @Schema(description = "Faturamento total no período com variação vs. período anterior")
-    private VariacaoValorDTO faturamentoNoPeriodo;
+    public DashboardKpisDTO(VendasPeriodoDTO vendasPeriodo,
+                            IndicadorComparativoDTO faturamentoPeriodo,
+                            IndicadorComparativoDTO margemLucro,
+                            Long clientesCadastrados,
+                            Long produtosCriticos) {
+        this.vendasPeriodo = vendasPeriodo;
+        this.faturamentoPeriodo = faturamentoPeriodo;
+        this.margemLucro = margemLucro;
+        this.clientesCadastrados = clientesCadastrados;
+        this.produtosCriticos = produtosCriticos;
+    }
 
-    @Schema(description = "Margem de lucro no período (valor absoluto e percentual)")
-    private MargemLucroResumoDTO margemLucro;
+    public VendasPeriodoDTO getVendasPeriodo() { return vendasPeriodo; }
+    public IndicadorComparativoDTO getFaturamentoPeriodo() { return faturamentoPeriodo; }
+    public IndicadorComparativoDTO getMargemLucro() { return margemLucro; }
+    public Long getClientesCadastrados() { return clientesCadastrados; }
+    public Long getProdutosCriticos() { return produtosCriticos; }
 
-    @Schema(description = "Quantidade de clientes cadastrados no período", example = "18")
-    private Integer clientesCadastradosNoPeriodo;
+    public static class VendasPeriodoDTO {
+        private Long vendas;
+        private Double comparacaoPeriodoAnterior;
 
-    public VariacaoQuantidadeDTO getVendasNoPeriodo() { return vendasNoPeriodo; }
-    public void setVendasNoPeriodo(VariacaoQuantidadeDTO vendasNoPeriodo) { this.vendasNoPeriodo = vendasNoPeriodo; }
+        public VendasPeriodoDTO(Long vendas, Double comparacaoPeriodoAnterior) {
+            this.vendas = vendas;
+            this.comparacaoPeriodoAnterior = comparacaoPeriodoAnterior;
+        }
 
-    public VariacaoValorDTO getFaturamentoNoPeriodo() { return faturamentoNoPeriodo; }
-    public void setFaturamentoNoPeriodo(VariacaoValorDTO faturamentoNoPeriodo) { this.faturamentoNoPeriodo = faturamentoNoPeriodo; }
+        public Long getVendas() { return vendas; }
+        public Double getComparacaoPeriodoAnterior() { return comparacaoPeriodoAnterior; }
+    }
 
-    public MargemLucroResumoDTO getMargemLucro() { return margemLucro; }
-    public void setMargemLucro(MargemLucroResumoDTO margemLucro) { this.margemLucro = margemLucro; }
+    public static class IndicadorComparativoDTO {
+        private Double valor;
+        private Double comparacaoAnterior;
 
-    public Integer getClientesCadastradosNoPeriodo() { return clientesCadastradosNoPeriodo; }
-    public void setClientesCadastradosNoPeriodo(Integer clientesCadastradosNoPeriodo) { this.clientesCadastradosNoPeriodo = clientesCadastradosNoPeriodo; }
+        public IndicadorComparativoDTO(Double valor, Double comparacaoAnterior) {
+            this.valor = valor;
+            this.comparacaoAnterior = comparacaoAnterior;
+        }
+
+        public Double getValor() { return valor; }
+        public Double getComparacaoAnterior() { return comparacaoAnterior; }
+    }
+
 }

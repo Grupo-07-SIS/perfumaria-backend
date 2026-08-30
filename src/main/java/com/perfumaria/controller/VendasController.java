@@ -8,6 +8,8 @@ import com.perfumaria.dto.venda.VendaRequestDTO;
 import com.perfumaria.dto.venda.VendaResponseDTO;
 import com.perfumaria.dto.venda.VendaResumoDTO;
 import com.perfumaria.dto.venda.VendasOnlineDTO;
+import com.perfumaria.model.CanalVendaOnline;
+import com.perfumaria.model.TipoVenda;
 import com.perfumaria.service.VendaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -21,6 +23,7 @@ import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -39,8 +42,16 @@ public class VendasController {
             @ApiResponse(responseCode = "200", description = "Lista de vendas retornada com sucesso", content = @Content(array = @ArraySchema(schema = @Schema(implementation = VendaResponseDTO.class)))),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
-    public ResponseEntity<List<VendaResponseDTO>> listar() {
-        return ResponseEntity.ok(vendaService.listar());
+        public ResponseEntity<Page<VendaResponseDTO>> listar(
+                        @RequestParam(defaultValue = "0") int page,
+                        @RequestParam(defaultValue = "20") int size,
+                        @RequestParam(required = false) TipoVenda tipoVenda,
+                        @RequestParam(required = false) Boolean vendaFinalizada,
+                        @RequestParam(required = false) Boolean vendaCancelada,
+                        @RequestParam(required = false) CanalVendaOnline canalVendaOnline,
+                        @RequestParam(required = false) String nomeCliente) {
+                return ResponseEntity.ok(vendaService.listar(page, size, tipoVenda, vendaFinalizada,
+                                vendaCancelada, canalVendaOnline, nomeCliente));
     }
 
     @GetMapping("/{id}")

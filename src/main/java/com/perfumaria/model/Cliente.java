@@ -21,6 +21,10 @@ public class Cliente {
     private String nome;
     private LocalDate dataCadastro;
     private String telefone;
+
+    @Column(nullable = false, unique = true)
+    private String email;
+
     private Integer status;
 
     @OneToOne(mappedBy = "cliente", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
@@ -56,6 +60,14 @@ public class Cliente {
 
     public void setTelefone(String telefone) {
         this.telefone = telefone;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
     }
 
     public Integer getStatus() {

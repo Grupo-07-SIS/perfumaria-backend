@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.perfumaria.dto.auth.LoginRequestDTO;
 import com.perfumaria.dto.produto.ProdutoRequestDTO;
+import com.perfumaria.model.Genero;
+import com.perfumaria.model.Medida;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -91,6 +93,9 @@ class ProdutosControllerIntegrationTest {
         req.setPrecoVenda(199.90);
         req.setPrecoCompra(99.90);
         req.setVolume(100.0);
+        req.setGenero(Genero.UNISSEX);
+        req.setMedida(Medida.ML);
+        req.setEstoqueAtual(15);
         req.setFkCategoria(fkCategoria);
         return req;
     }
@@ -123,16 +128,50 @@ class ProdutosControllerIntegrationTest {
                             .header(HttpHeaders.AUTHORIZATION, bearer()))
                     .andExpect(status().isOk())
                     .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                    .andExpect(jsonPath("$").isArray())
-                    .andExpect(jsonPath("$.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(2)))
-                    .andExpect(jsonPath("$[0].id").exists())
-                    .andExpect(jsonPath("$[0].nome").exists())
-                    .andExpect(jsonPath("$[0].marca").exists())
-                    .andExpect(jsonPath("$[0].precoVenda").exists())
-                    .andExpect(jsonPath("$[0].fkCategoria").exists())
-                    .andExpect(jsonPath("$[0].categoriaNome").exists())
-                    .andExpect(jsonPath("$[0].fkOrganizacao").exists())
-                    .andExpect(jsonPath("$[0].organizacaoNome").exists());
+                    .andExpect(jsonPath("$.content").isArray())
+                    .andExpect(jsonPath("$.content.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(2)))
+                    .andExpect(jsonPath("$.number").value(0))
+                    .andExpect(jsonPath("$.size").value(20))
+                    .andExpect(jsonPath("$.content[0].id").exists())
+                    .andExpect(jsonPath("$.content[0].nome").exists())
+                    .andExpect(jsonPath("$.content[0].marca").exists())
+                    .andExpect(jsonPath("$.content[0].precoVenda").exists())
+                    .andExpect(jsonPath("$.content[0].estoqueAtual").exists())
+                    .andExpect(jsonPath("$.content[0].fkCategoria").exists())
+                    .andExpect(jsonPath("$.content[0].categoriaNome").exists())
+                    .andExpect(jsonPath("$.content[0].fkOrganizacao").exists())
+                    .andExpect(jsonPath("$.content[0].organizacaoNome").exists());
+        }
+
+        @Test
+        @DisplayName("retorna página filtrada e ordenada somente por campo permitido")
+        void deveAplicarFiltrosCombinados() throws Exception {
+            mockMvc.perform(get("/produtos")
+                            .header(HttpHeaders.AUTHORIZATION, bearer())
+                            .param("status", "1")
+                            .param("marca", "Dior")
+                            .param("nome", "Sauvage")
+                            .param("categoriaId", "1")
+                            .param("size", "5")
+                            .param("ordenacao", "estoqueAtual,desc"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.content.length()").value(1))
+                    .andExpect(jsonPath("$.content[0].nome").value("Sauvage"))
+                    .andExpect(jsonPath("$.content[0].estoqueAtual").value(12));
+        }
+
+        @Test
+        @DisplayName("rejeita tamanho acima de 100 e campo de ordenação não permitido")
+        void deveValidarPaginacaoEOrdenacao() throws Exception {
+            mockMvc.perform(get("/produtos")
+                            .header(HttpHeaders.AUTHORIZATION, bearer())
+                            .param("size", "101"))
+                    .andExpect(status().isBadRequest());
+
+            mockMvc.perform(get("/produtos")
+                            .header(HttpHeaders.AUTHORIZATION, bearer())
+                            .param("ordenacao", "categoria.nome,asc"))
+                    .andExpect(status().isBadRequest());
         }
 
         @Test
@@ -222,9 +261,27 @@ class ProdutosControllerIntegrationTest {
                     .andExpect(jsonPath("$.precoVenda").value(req.getPrecoVenda()))
                     .andExpect(jsonPath("$.precoCompra").value(req.getPrecoCompra()))
                     .andExpect(jsonPath("$.volume").value(req.getVolume()))
+                    .andExpect(jsonPath("$.genero").value("UNISSEX"))
+                    .andExpect(jsonPath("$.medida").value("ML"))
+                    .andExpect(jsonPath("$.estoqueAtual").value(15))
                     .andExpect(jsonPath("$.fkCategoria").value(req.getFkCategoria()))
                     .andExpect(jsonPath("$.categoriaNome").exists())
                     .andExpect(jsonPath("$.fkOrganizacao").exists());
+        }
+
+        @Test
+        @DisplayName("volume é opcional no cadastro")
+        void deveCriarProdutoSemVolume() throws Exception {
+            ProdutoRequestDTO req = buildRequestUnico("SemVolume", CATEGORIA_PERFUME);
+            req.setVolume(null);
+
+            mockMvc.perform(post("/produtos")
+                            .header(HttpHeaders.AUTHORIZATION, bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(req)))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.volume").doesNotExist())
+                    .andExpect(jsonPath("$.estoqueAtual").value(15));
         }
 
         @Test
@@ -593,58 +650,6 @@ class ProdutosControllerIntegrationTest {
     }
 
     @Nested
-    @DisplayName("GET /produtos/categoria/{categoriaId}")
-    class FiltrarPorCategoria {
-
-        @Test
-        @DisplayName("CT-PRODUTOS-050/055/056: 200 + todos os produtos da categoria")
-        void deveRetornarProdutosDaCategoria() throws Exception {
-            MvcResult result = mockMvc.perform(get("/produtos/categoria/{id}", CATEGORIA_PERFUME)
-                            .header(HttpHeaders.AUTHORIZATION, bearer()))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$").isArray())
-                    .andExpect(jsonPath("$.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(2)))
-                    .andReturn();
-
-            JsonNode arr = objectMapper.readTree(result.getResponse().getContentAsString());
-            arr.forEach(item -> assertTrue(item.get("fkCategoria").asLong() == CATEGORIA_PERFUME,
-                    "Todos os produtos retornados devem pertencer à categoria " + CATEGORIA_PERFUME));
-        }
-
-        @Test
-        @DisplayName("CT-PRODUTOS-051: 200 com lista vazia quando categoria sem produtos")
-        void deveRetornarListaVaziaSemProdutos() throws Exception {
-            mockMvc.perform(get("/produtos/categoria/{id}", CATEGORIA_CREME)
-                            .header(HttpHeaders.AUTHORIZATION, bearer()))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$").isArray());
-        }
-
-        @Test
-        @DisplayName("CT-PRODUTOS-052: 401 sem autenticação")
-        void deveRetornar401SemAutenticacao() throws Exception {
-            mockMvc.perform(get("/produtos/categoria/{id}", 1L))
-                    .andExpect(status().isUnauthorized());
-        }
-
-        @Test
-        @DisplayName("CT-PRODUTOS-053: 401 com token inválido")
-        void deveRetornar401ComTokenInvalido() throws Exception {
-            mockMvc.perform(get("/produtos/categoria/{id}", 1L)
-                            .header(HttpHeaders.AUTHORIZATION, "Bearer fake"))
-                    .andExpect(status().isUnauthorized());
-        }
-
-        @Test
-        @DisplayName("CT-PRODUTOS-054: 400 quando categoriaId não é numérico")
-        void deveRetornar400QuandoIdInvalido() throws Exception {
-            mockMvc.perform(get("/produtos/categoria/{id}", "categoria-x")
-                            .header(HttpHeaders.AUTHORIZATION, bearer()))
-                    .andExpect(status().isBadRequest());
-        }
-    }
-
-    @Nested
     @DisplayName("Fluxos completos")
     class FluxosCompletos {
 
@@ -690,7 +695,8 @@ class ProdutosControllerIntegrationTest {
         void produtoCriadoPresenteNoFiltroPorCategoria() throws Exception {
             long id = criarProdutoRetornandoId("Fluxo4", CATEGORIA_DECANT);
 
-            MvcResult result = mockMvc.perform(get("/produtos/categoria/{id}", CATEGORIA_DECANT)
+            MvcResult result = mockMvc.perform(get("/produtos")
+                            .param("categoriaId", String.valueOf(CATEGORIA_DECANT))
                             .header(HttpHeaders.AUTHORIZATION, bearer()))
                     .andExpect(status().isOk()).andReturn();
             assertTrue(result.getResponse().getContentAsString().contains("\"id\":" + id),
@@ -746,7 +752,8 @@ class ProdutosControllerIntegrationTest {
                             .content(objectMapper.writeValueAsString(update)))
                     .andExpect(status().isOk());
 
-            MvcResult result = mockMvc.perform(get("/produtos/categoria/{id}", CATEGORIA_DECANT)
+            MvcResult result = mockMvc.perform(get("/produtos")
+                            .param("categoriaId", String.valueOf(CATEGORIA_DECANT))
                             .header(HttpHeaders.AUTHORIZATION, bearer()))
                     .andExpect(status().isOk()).andReturn();
             assertTrue(result.getResponse().getContentAsString().contains("\"id\":" + id),
@@ -811,7 +818,8 @@ class ProdutosControllerIntegrationTest {
                             .header(HttpHeaders.AUTHORIZATION, bearer()))
                     .andExpect(status().isNoContent());
 
-            MvcResult result = mockMvc.perform(get("/produtos/categoria/{id}", CATEGORIA_DECANT)
+            MvcResult result = mockMvc.perform(get("/produtos")
+                            .param("categoriaId", String.valueOf(CATEGORIA_DECANT))
                             .header(HttpHeaders.AUTHORIZATION, bearer()))
                     .andExpect(status().isOk()).andReturn();
             assertTrue(!result.getResponse().getContentAsString().contains("\"id\":" + id + ","),

@@ -3,9 +3,12 @@ package com.perfumaria.controller;
 import com.perfumaria.dto.decantspreco.DecantsPrecoRequestDTO;
 import com.perfumaria.dto.decantspreco.DecantsPrecoResponseDTO;
 import com.perfumaria.dto.error.ErrorResponseDTO;
+import com.perfumaria.service.DecantsPrecoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.ArraySchema;
+import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -15,21 +18,25 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-
 @RestController
 @RequestMapping("/decants")
 @Tag(name = "Decants Preço")
 public class DecantsPrecoController {
 
+        @Autowired
+        private DecantsPrecoService decantsPrecoService;
+
     @GetMapping
     @Operation(summary = "Listar todos os preços de decants", description = "Retorna a tabela completa de precos de decants para todos os produtos.")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Lista de precos de decants retornada com sucesso", content = @Content(array = @ArraySchema(schema = @Schema(implementation = DecantsPrecoResponseDTO.class)))),
+            @ApiResponse(responseCode = "200", description = "Pagina de precos de decants retornada com sucesso"),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
-    public ResponseEntity<List<DecantsPrecoResponseDTO>> listar() {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        public ResponseEntity<Page<DecantsPrecoResponseDTO>> listar(
+                        @RequestParam(defaultValue = "0") int page,
+                        @RequestParam(defaultValue = "20") int size,
+                        @RequestParam(required = false) Long perfumeId) {
+                return ResponseEntity.ok(decantsPrecoService.listar(page, size, perfumeId));
     }
 
     @GetMapping("/{id}")
@@ -41,19 +48,7 @@ public class DecantsPrecoController {
     })
     public ResponseEntity<DecantsPrecoResponseDTO> buscarPorId(
             @PathVariable @Parameter(description = "ID do registro de preco", example = "1") Long id) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
-    }
-
-    @GetMapping("/produto/{produtoId}")
-    @Operation(summary = "Buscar preço de decant por produto", description = "Retorna os precos de decant associados a um produto especifico.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Preco de decant do produto", content = @Content(schema = @Schema(implementation = DecantsPrecoResponseDTO.class))),
-            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
-            @ApiResponse(responseCode = "404", description = "Produto nao possui preco de decant", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
-    })
-    public ResponseEntity<DecantsPrecoResponseDTO> buscarPorProduto(
-            @PathVariable @Parameter(description = "ID do produto", example = "1") Long produtoId) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        return ResponseEntity.ok(decantsPrecoService.buscarPorId(id));
     }
 
     @PostMapping
@@ -64,8 +59,8 @@ public class DecantsPrecoController {
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
             @ApiResponse(responseCode = "409", description = "Produto ja possui preco de decant", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
-    public ResponseEntity<DecantsPrecoResponseDTO> criar(@RequestBody DecantsPrecoRequestDTO request) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        public ResponseEntity<DecantsPrecoResponseDTO> criar(@Valid @RequestBody DecantsPrecoRequestDTO request) {
+                return ResponseEntity.status(HttpStatus.CREATED).body(decantsPrecoService.criar(request));
     }
 
     @PutMapping("/{id}")
@@ -79,8 +74,8 @@ public class DecantsPrecoController {
     })
     public ResponseEntity<DecantsPrecoResponseDTO> atualizar(
             @PathVariable @Parameter(description = "ID do registro de preco", example = "1") Long id,
-            @RequestBody DecantsPrecoRequestDTO request) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+                        @Valid @RequestBody DecantsPrecoRequestDTO request) {
+                return ResponseEntity.ok(decantsPrecoService.atualizar(id, request));
     }
 
     @DeleteMapping("/{id}")
@@ -92,6 +87,7 @@ public class DecantsPrecoController {
     })
     public ResponseEntity<Void> remover(
             @PathVariable @Parameter(description = "ID do registro de preco", example = "1") Long id) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        decantsPrecoService.remover(id);
+        return ResponseEntity.noContent().build();
     }
 }

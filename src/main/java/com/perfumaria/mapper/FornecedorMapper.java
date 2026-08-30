@@ -12,7 +12,8 @@ public class FornecedorMapper {
 
         Fornecedor fornecedor = new Fornecedor();
         fornecedor.setNome(dto.getNome());
-        fornecedor.setNumero(dto.getNumero());
+        fornecedor.setCnpj(dto.getCnpj());
+        fornecedor.setTelefone(dto.getTelefone());
         fornecedor.setEmail(dto.getEmail());
         fornecedor.setOrganizacao(organizacao);
         fornecedor.setEndereco(EnderecoMapper.toEntity(dto.getEndereco()));
@@ -25,7 +26,8 @@ public class FornecedorMapper {
         FornecedorResponseDTO dto = new FornecedorResponseDTO();
         dto.setId(fornecedor.getIdFornecedor());
         dto.setNome(fornecedor.getNome());
-        dto.setNumero(fornecedor.getNumero());
+        dto.setCnpj(fornecedor.getCnpj());
+        dto.setTelefone(fornecedor.getTelefone());
         dto.setEmail(fornecedor.getEmail());
 
         if (fornecedor.getOrganizacao() != null) {

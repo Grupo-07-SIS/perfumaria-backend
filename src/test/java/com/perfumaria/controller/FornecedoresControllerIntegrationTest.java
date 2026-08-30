@@ -93,7 +93,8 @@ class FornecedoresControllerIntegrationTest {
     private FornecedorRequestDTO buildRequestUnico(String prefixoNome) {
         FornecedorRequestDTO req = new FornecedorRequestDTO();
         req.setNome(prefixoNome);
-        req.setNumero("11987654321");
+        req.setCnpj(String.format("%014d", Math.abs(UUID.randomUUID().getMostSignificantBits()) % 100000000000000L));
+        req.setTelefone("11987654321");
         req.setEmail(prefixoNome.toLowerCase().replaceAll("\\s+", "")
                 + UUID.randomUUID().toString().substring(0, 6) + "@fornecedor.com");
         req.setFkOrganizacao(1L);   // Perfumaria Central
@@ -107,7 +108,9 @@ class FornecedoresControllerIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, bearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
-                .andExpect(status().isCreated())
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.telefone").value("11987654321"))
+            .andExpect(jsonPath("$.numero").doesNotExist())
                 .andReturn();
         JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
         return body.get("id").asLong();
@@ -126,7 +129,34 @@ class FornecedoresControllerIntegrationTest {
             mockMvc.perform(get("/fornecedores")
                             .header(HttpHeaders.AUTHORIZATION, bearer()))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$").isArray());
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$[0].numero").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("deve buscar por trecho do nome sem diferenciar maiusculas e minusculas")
+        void deveBuscarPorNome() throws Exception {
+            Long id = criarFornecedorRetornandoId("BuscaNomeFornecedor");
+
+            mockMvc.perform(get("/fornecedores")
+                    .param("nome", "nOmEfOr")
+                    .header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].id").value(org.hamcrest.Matchers.hasItem(id.intValue())))
+                .andExpect(jsonPath("$[*].nome")
+                    .value(org.hamcrest.Matchers.everyItem(org.hamcrest.Matchers.containsStringIgnoringCase("nomefor"))));
+        }
+
+        @Test
+        @DisplayName("deve listar todos quando nome estiver vazio")
+        void deveListarTodosQuandoNomeVazio() throws Exception {
+            Long id = criarFornecedorRetornandoId("FornecedorNomeVazio");
+
+            mockMvc.perform(get("/fornecedores")
+                    .param("nome", "")
+                    .header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].id").value(org.hamcrest.Matchers.hasItem(id.intValue())));
         }
 
         @Test

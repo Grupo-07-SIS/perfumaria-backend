@@ -84,6 +84,22 @@ Se o Swagger/OpenAPI estiver configurado:
 http://localhost:8080/swagger-ui.html
 ```
 
+### Paginação e filtros
+
+As listagens `GET /produtos`, `GET /clientes`, `GET /vendas`, `GET /decants` e `GET /body-splash` usam `page` (padrão `0`) e `size` (padrão `20`) e retornam o envelope paginado do Spring (`content`, `totalElements`, `totalPages` e demais metadados).
+
+- Produtos: `status`, `marca`, `genero`, `medida`, `nome`, `categoriaId` e `ordenacao` (`campo,direcao`).
+- Clientes: `status`, `nome` e `email`.
+- Vendas: `tipoVenda`, `vendaFinalizada`, `vendaCancelada`, `canalVendaOnline` e `nomeCliente`.
+- Decants e Body Splash: `perfumeId` e `produtoId`, respectivamente.
+- Dashboard: `GET /dashboard/kpis` aceita `dataInicio` e `dataFim` opcionais no formato `yyyy-MM-dd`.
+
+### Breaking changes
+
+Listagens antes documentadas como arrays agora são paginadas. Produto ganhou `genero`, `medida` e `estoqueAtual`, com `volume` opcional; Cliente passou a exigir e retornar `email`; Fornecedor passou a exigir e retornar `cnpj`; e Venda usa os enums `tipoVenda`, `canalVendaOnline`, `tipoDesconto` e `status`. Decant usa `perfumeId`/`perfumeNome`, enquanto a resposta de Body Splash retorna `produtoNome` sem `produtoId`. Rotas específicas de filtros e endpoints antigos de Dashboard/relatórios foram retirados; rotas legadas ainda mapeadas permanecem documentadas.
+
+Para atualizar manualmente um banco MySQL existente, revise e execute [docs/migracao-refactor-api.sql](docs/migracao-refactor-api.sql). O projeto não usa Flyway.
+
 ---
 
 ## 🧪 Executando os testes
