@@ -33,6 +33,10 @@ public class ProdutoService {
     private static final Map<String, String> CAMPOS_ORDENACAO = Map.of(
             "nome", "nome",
             "marca", "marca",
+            "categoriaNome", "categoria.nome",
+            "volume", "volume",
+            "precoCompra", "precoPago",
+            "margem", "margem",
             "precoVenda", "precoVenda",
             "dataCadastro", "dataCadastro",
             "estoqueAtual", "estoqueAtual");
@@ -56,7 +60,17 @@ public class ProdutoService {
     @Transactional(readOnly = true)
     public Page<ProdutoResponseDTO> listar(int page, int size, Integer status, String marca,
             String nome, Long categoriaId, String ordenacao) {
+        return listar(page, size, status, marca, nome, categoriaId, ordenacao, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<ProdutoResponseDTO> listar(int page, int size, Integer status, String marca,
+            String nome, Long categoriaId, String ordenacao, Integer estoqueMin, Integer estoqueMax) {
         validarPaginacao(page, size);
+        if ((estoqueMin != null && estoqueMin < 0) || (estoqueMax != null && estoqueMax < 0)
+                || (estoqueMin != null && estoqueMax != null && estoqueMin > estoqueMax)) {
+            throw new DadosInvalidosException("Intervalo de estoque invalido");
+        }
         Sort sort = resolverOrdenacao(ordenacao);
         Specification<Produto> filtros = Specification.where(null);
 
@@ -73,6 +87,12 @@ public class ProdutoService {
         }
         if (categoriaId != null) {
             filtros = filtros.and((root, query, cb) -> cb.equal(root.get("categoria").get("idCategoria"), categoriaId));
+        }
+        if (estoqueMin != null) {
+            filtros = filtros.and((root, query, cb) -> cb.greaterThanOrEqualTo(root.get("estoqueAtual"), estoqueMin));
+        }
+        if (estoqueMax != null) {
+            filtros = filtros.and((root, query, cb) -> cb.lessThanOrEqualTo(root.get("estoqueAtual"), estoqueMax));
         }
 
         return produtoRepository.findAll(filtros, PageRequest.of(page, size, sort))
@@ -163,7 +183,7 @@ public class ProdutoService {
                 throw new DadosInvalidosException("Direcao de ordenacao invalida");
             }
         }
-        return Sort.by(direcao, campo);
+        return Sort.by(direcao, campo).and(Sort.by("idProduto"));
     }
 
     private Organizacao obterOrganizacaoDoUsuarioAutenticado() {

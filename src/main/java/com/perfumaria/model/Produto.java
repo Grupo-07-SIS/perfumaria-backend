@@ -1,6 +1,7 @@
 package com.perfumaria.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.Formula;
 
 import java.time.LocalDate;
 
@@ -18,6 +19,9 @@ public class Produto {
 
     @Column(name = "precoVenda")
     private Double precoVenda;
+
+    @Formula("(precoVenda - precoPago) / nullif(precoPago, 0) * 100.0")
+    private Double margem;
 
     private LocalDate dataCadastro;
     private Integer status;

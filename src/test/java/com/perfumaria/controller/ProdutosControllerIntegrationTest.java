@@ -19,11 +19,15 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.util.UUID;
+import java.util.HashSet;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -120,6 +124,65 @@ class ProdutosControllerIntegrationTest {
     @Nested
     @DisplayName("GET /produtos")
     class ListarProdutos {
+
+                @Test
+                @Transactional
+                void devePaginar23ProdutosEOrdenarTodasAsColunas() throws Exception {
+                            String prefixo = "Paginacao-" + UUID.randomUUID().toString().substring(0, 8);
+                        for (int indice = 0; indice < 23; indice++) {
+                                ProdutoRequestDTO request = buildRequestUnico(prefixo, indice % 2 == 0 ? CATEGORIA_PERFUME : CATEGORIA_CREME);
+                                request.setPrecoVenda(100.0 + indice);
+                                request.setPrecoCompra(indice == 0 ? 0.0 : 80.0 - indice);
+                                request.setVolume(indice == 0 ? null : 30.0 + indice);
+                                request.setEstoqueAtual(indice);
+                                mockMvc.perform(post("/produtos").header(HttpHeaders.AUTHORIZATION, bearer())
+                                                                .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(request)))
+                                                .andExpect(status().isCreated());
+                        }
+
+                        for (String campo : new String[]{"nome", "marca", "categoriaNome", "volume", "estoqueAtual", "precoVenda", "precoCompra", "margem"}) {
+                                for (String direcao : new String[]{"asc", "desc"}) {
+                                        Set<Long> ids = new HashSet<>();
+                                        JsonNode anterior = null;
+                                        for (int pagina = 0; pagina < 3; pagina++) {
+                                                MvcResult resposta = mockMvc.perform(get("/produtos").header(HttpHeaders.AUTHORIZATION, bearer())
+                                                                                .param("nome", prefixo).param("page", String.valueOf(pagina)).param("size", "10")
+                                                                                .param("ordenacao", campo + "," + direcao))
+                                                                .andExpect(status().isOk())
+                                                                .andExpect(jsonPath("$.totalElements").value(23))
+                                                                .andExpect(jsonPath("$.totalPages").value(3))
+                                                                .andExpect(jsonPath("$.content.length()").value(pagina == 2 ? 3 : 10))
+                                                                .andReturn();
+                                                for (JsonNode produto : objectMapper.readTree(resposta.getResponse().getContentAsString()).get("content")) {
+                                                        assertTrue(ids.add(produto.get("id").asLong()), "Produto repetido entre paginas");
+                                                        JsonNode valor = produto.get(campo);
+                                                        if (valor != null && !valor.isNull()) {
+                                                                if (anterior != null) {
+                                                                        int comparacao = valor.isNumber() ? Double.compare(anterior.asDouble(), valor.asDouble())
+                                                                                        : anterior.asText().compareTo(valor.asText());
+                                                                        assertTrue(direcao.equals("asc") ? comparacao <= 0 : comparacao >= 0, campo + "," + direcao);
+                                                                }
+                                                                anterior = valor;
+                                                        }
+                                                }
+                                        }
+                                        assertEquals(23, ids.size());
+                                }
+                        }
+                }
+
+                @Test
+                void deveFiltrarEstoqueAntesDePaginar() throws Exception {
+                        mockMvc.perform(get("/produtos").header(HttpHeaders.AUTHORIZATION, bearer())
+                                                        .param("nome", "Sauvage").param("estoqueMax", "6").param("size", "10"))
+                                        .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
+                        mockMvc.perform(get("/produtos").header(HttpHeaders.AUTHORIZATION, bearer())
+                                                        .param("nome", "Sauvage").param("estoqueMin", "7").param("size", "10"))
+                                        .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1));
+                        mockMvc.perform(get("/produtos").header(HttpHeaders.AUTHORIZATION, bearer())
+                                                        .param("estoqueMin", "7").param("estoqueMax", "6"))
+                                        .andExpect(status().isBadRequest());
+                }
 
         @Test
         @DisplayName("CT-PRODUTOS-001/006: 200 + lista de produtos seguindo contrato")

@@ -42,9 +42,11 @@ public class ProdutosController {
                         @RequestParam(required = false) String marca,
                         @RequestParam(required = false) String nome,
                         @RequestParam(required = false) Long categoriaId,
+                        @RequestParam(required = false) Integer estoqueMin,
+                        @RequestParam(required = false) Integer estoqueMax,
                         @RequestParam(defaultValue = "nome,asc") String ordenacao) {
                 return ResponseEntity.ok(produtoService.listar(page, size, status, marca, nome, categoriaId,
-                                ordenacao));
+                                ordenacao, estoqueMin, estoqueMax));
     }
 
     @GetMapping("/{id}")

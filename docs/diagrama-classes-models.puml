@@ -1,0 +1,172 @@
+@startuml
+title Diagrama de classes - Models da Perfumaria
+
+hide empty members
+skinparam classAttributeIconSize 0
+left to right direction
+
+class Organizacao {
+  idOrganizacao : Long
+  nome : String
+  limite : Integer
+}
+
+class Categoria {
+  idCategoria : Long
+  nome : String
+}
+
+class Produto {
+  idProduto : Long
+  nome : String
+  marca : String
+  precoPago : Double
+  precoVenda : Double
+  dataCadastro : LocalDate
+  status : Integer
+  volume : Double
+  estoqueAtual : Integer
+}
+
+class Cliente {
+  idCliente : Long
+  nome : String
+  dataCadastro : LocalDate
+  telefone : String
+  email : String
+  status : Integer
+}
+
+class Fornecedor {
+  idFornecedor : Long
+  nome : String
+  cnpj : String
+  telefone : String
+  email : String
+}
+
+class Endereco {
+  id : Long
+  cep : String
+  logradouro : String
+  numero : String
+  complemento : String
+  bairro : String
+  cidade : String
+  uf : String
+}
+
+class Usuario {
+  idUsuario : UUID
+  nome : String
+  email : String
+  senha : String
+  status : Integer
+}
+
+class TipoUsuario {
+  idTipoUsuario : Long
+  funcao : String
+}
+
+class CodigoRecuperacao {
+  idCodigoRecuperacao : Long
+  codigo : Integer
+}
+
+class Venda {
+  idVenda : Long
+  dataVenda : LocalDate
+  valorTotal : Double
+  subtotal : Double
+  desconto : Double
+  formaPagamento : String
+  dataEnvio : LocalDateTime
+  valorFrete : Double
+}
+
+class ItensVenda {
+  idItensVenda : Long
+  quantidade : Integer
+  precoTotal : Double
+}
+
+class DecantsPreco {
+  id : Long
+  preco2ml : BigDecimal
+  preco3ml : BigDecimal
+  preco5ml : BigDecimal
+  preco10ml : BigDecimal
+}
+
+class BodySplashPreco {
+  id : Long
+  preco10ml : BigDecimal
+  preco15ml : BigDecimal
+  preco20ml : BigDecimal
+  preco25ml : BigDecimal
+  preco30ml : BigDecimal
+}
+
+enum Genero {
+  MASCULINO
+  FEMININO
+  UNISSEX
+}
+
+enum Medida {
+  ML
+  L
+  G
+  UNIDADE
+}
+
+enum TipoVenda {
+  PRESENCIAL
+  ONLINE
+}
+
+enum CanalVendaOnline {
+  WHATSAPP
+  SITE
+}
+
+enum TipoDesconto {
+  VALOR
+  PERCENTUAL
+}
+
+enum StatusVenda {
+  PENDENTE
+  FINALIZADA
+  CANCELADA
+}
+
+' Organizacao e cadastros.
+Categoria "1" o-right- "0..*" Produto : produtos
+Organizacao "1" *-right- "0..*" Produto : produtos
+Organizacao "1" *-right- "0..*" Fornecedor : fornecedores
+Fornecedor "1" *-right- "0..1" Endereco : endereco
+Organizacao "1" *-right- "0..*" Usuario : usuarios
+TipoUsuario "1" o-right- "0..*" Usuario : usuarios
+Usuario "1" o-right- "0..*" CodigoRecuperacao : codigosRecuperacao
+
+' Cliente e venda.
+Cliente "1" *-right- "0..1" Endereco : endereco
+Cliente "1" o-right- "0..*" Venda : vendas
+Venda "1" *-right- "0..*" ItensVenda : itens
+Produto "1" *-right- "0..*" ItensVenda : itens
+
+' Precos que pertencem ao produto.
+Produto "1" *-right- "0..1" DecantsPreco : precosDecant
+Produto "1" *-right- "0..1" BodySplashPreco : precosBodySplash
+
+' Campos enumerados com @Enumerated(EnumType.STRING).
+Produto ..> Genero : genero
+Produto ..> Medida : medida
+Venda ..> TipoVenda : tipoVenda
+Venda ..> CanalVendaOnline : canalVendaOnline
+Venda ..> TipoDesconto : tipoDesconto
+Venda ..> StatusVenda : status
+
+@enduml

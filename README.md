@@ -88,13 +88,31 @@ http://localhost:8080/swagger-ui.html
 
 As listagens `GET /produtos`, `GET /clientes`, `GET /vendas`, `GET /decants` e `GET /body-splash` usam `page` (padrão `0`) e `size` (padrão `20`) e retornam o envelope paginado do Spring (`content`, `totalElements`, `totalPages` e demais metadados).
 
-- Produtos: `status`, `marca`, `genero`, `medida`, `nome`, `categoriaId` e `ordenacao` (`campo,direcao`).
+- Produtos: `status`, `marca`, `nome`, `categoriaId`, `estoqueMin`, `estoqueMax` e `ordenacao` (`campo,direcao`). Os limites de estoque sao inclusivos e nao negativos.
 - Clientes: `status`, `nome` e `email`.
 - Vendas: `tipoVenda`, `vendaFinalizada`, `vendaCancelada`, `canalVendaOnline` e `nomeCliente`.
 - Decants e Body Splash: `perfumeId` e `produtoId`, respectivamente.
 - Dashboard: `GET /dashboard/kpis` aceita `dataInicio` e `dataFim` opcionais no formato `yyyy-MM-dd`.
 
 ### Breaking changes
+
+Na tela de produtos, cada pagina usa `size=10`. A ordenacao aceita `nome`, `marca`, `categoriaNome`, `volume`, `estoqueAtual`, `precoVenda`, `precoCompra`, `margem` e `dataCadastro`, com direcao `asc` ou `desc` e desempate por ID. A margem segue a formula da resposta: `(precoVenda - precoCompra) / precoCompra * 100`; custo zero ou ausente resulta em margem nula. O status de estoque e ordenado por `estoqueAtual`.
+
+### Produtos para testar paginacao
+
+Com a API local iniciada, execute na raiz do backend:
+
+```powershell
+./http-client/seed-products.ps1
+```
+
+O script usa a conta de desenvolvimento do `data.sql`, adiciona 23 produtos com prefixo `Paginacao` e preserva os registros existentes. Execucoes repetidas nao duplicam os produtos. Busque `Paginacao` no frontend para ver paginas com 10, 10 e 3 itens; sem filtro, o total inclui os produtos anteriores.
+
+Para outra instancia local, use `-BaseUri http://localhost:8081`. Para outra conta, use `-Credential (Get-Credential)` no seu terminal. O script recusa hosts nao locais.
+
+A configuracao atual usa H2 em memoria: reiniciar a API aplica as alteracoes Java, mas descarta os dados dessa instancia. Execute o script novamente depois do reinicio. Ele nao altera `data.sql` nem a massa dos demais testes.
+
+### Compatibilidade das listagens
 
 Listagens antes documentadas como arrays agora são paginadas. Produto ganhou `genero`, `medida` e `estoqueAtual`, com `volume` opcional; Cliente passou a exigir e retornar `email`; Fornecedor passou a exigir e retornar `cnpj`; e Venda usa os enums `tipoVenda`, `canalVendaOnline`, `tipoDesconto` e `status`. Decant usa `perfumeId`/`perfumeNome`, enquanto a resposta de Body Splash retorna `produtoNome` sem `produtoId`. Rotas específicas de filtros e endpoints antigos de Dashboard/relatórios foram retirados; rotas legadas ainda mapeadas permanecem documentadas.
 

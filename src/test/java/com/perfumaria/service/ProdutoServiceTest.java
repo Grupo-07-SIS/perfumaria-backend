@@ -16,6 +16,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -116,6 +122,22 @@ class ProdutoServiceTest {
     @Nested
     @DisplayName("listar()")
     class Listar {
+
+        @ParameterizedTest
+        @CsvSource({"categoriaNome,categoria.nome", "volume,volume", "precoCompra,precoPago", "margem,margem"})
+        void deveOrdenarColunasDaTabela(String campo, String propriedade) {
+            when(produtoRepository.findAll(any(Specification.class), any(Pageable.class)))
+                    .thenReturn(Page.empty());
+
+            for (Sort.Direction direcao : Sort.Direction.values()) {
+                produtoService.listar(1, 10, null, null, null, null, campo + "," + direcao.name());
+                verify(produtoRepository).findAll(any(Specification.class), argThat((Pageable pageable) ->
+                        pageable.getPageNumber() == 1 && pageable.getPageSize() == 10
+                                && pageable.getSort().getOrderFor(propriedade) != null
+                                && pageable.getSort().getOrderFor(propriedade).getDirection() == direcao
+                                && pageable.getSort().getOrderFor("idProduto") != null));
+            }
+        }
 
         @Test
         @DisplayName("deve retornar lista mapeada")

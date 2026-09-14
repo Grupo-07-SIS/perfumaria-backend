@@ -436,9 +436,21 @@ paths:
           schema:
             type: integer
             format: int64
+        - name: estoqueMin
+          in: query
+          description: Estoque minimo inclusivo, aplicado antes da paginacao.
+          schema:
+            type: integer
+            minimum: 0
+        - name: estoqueMax
+          in: query
+          description: Estoque maximo inclusivo, aplicado antes da paginacao.
+          schema:
+            type: integer
+            minimum: 0
         - name: ordenacao
           in: query
-          description: Ordenação no formato campo,direção.
+          description: "Ordenacao campo,direcao (asc ou desc). Campos: nome, marca, categoriaNome, volume, estoqueAtual, precoVenda, precoCompra, margem, dataCadastro. Desempate por ID."
           schema:
             type: string
             default: nome,asc
