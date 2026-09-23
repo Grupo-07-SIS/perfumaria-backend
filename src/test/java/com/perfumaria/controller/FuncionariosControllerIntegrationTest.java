@@ -104,6 +104,10 @@ class FuncionariosControllerIntegrationTest {
     /** Cria um funcionário via API e devolve o id retornado. */
     private UUID criarFuncionarioRetornandoId(String prefixoNome) throws Exception {
         FuncionarioRequestDTO req = buildRequestUnico(prefixoNome);
+        return criarFuncionarioRetornandoId(req);
+    }
+
+    private UUID criarFuncionarioRetornandoId(FuncionarioRequestDTO req) throws Exception {
         MvcResult result = mockMvc.perform(post("/funcionarios")
                         .header(HttpHeaders.AUTHORIZATION, bearer())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -143,6 +147,50 @@ class FuncionariosControllerIntegrationTest {
                 .andExpect(jsonPath("$[*].id").value(org.hamcrest.Matchers.hasItem(id.toString())))
                 .andExpect(jsonPath("$[*].nome")
                     .value(org.hamcrest.Matchers.everyItem(org.hamcrest.Matchers.containsStringIgnoringCase("nomepar"))));
+        }
+
+        @Test
+        @DisplayName("busca encontra funcionário por nome")
+        void deveBuscarPorNomeComParametroUnificado() throws Exception {
+            FuncionarioRequestDTO request = buildRequestUnico("BuscaFunc");
+            UUID id = criarFuncionarioRetornandoId(request);
+
+            assertBuscaRetornaSomenteFuncionario("buscafunc", id);
+        }
+
+        @Test
+        @DisplayName("busca encontra funcionário por email")
+        void deveBuscarPorEmailComParametroUnificado() throws Exception {
+            FuncionarioRequestDTO request = buildRequestUnico("FuncionarioEmailNeutro");
+            String termo = UUID.randomUUID().toString().substring(0, 8);
+            request.setEmail("funcionario." + termo + "@perfumaria.com");
+            UUID id = criarFuncionarioRetornandoId(request);
+
+            assertBuscaRetornaSomenteFuncionario(termo.toUpperCase(), id);
+        }
+
+        @Test
+        @DisplayName("busca encontra funcionários por função do tipo de usuário")
+        void deveBuscarPorFuncaoDoTipoUsuario() throws Exception {
+            criarFuncionarioRetornandoId("FuncionarioPorFuncao");
+
+            mockMvc.perform(get("/funcionarios")
+                            .param("busca", "FUNCIONARIO")
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$").isNotEmpty())
+                    .andExpect(jsonPath("$[*].tipoUsuarioNome")
+                            .value(org.hamcrest.Matchers.everyItem(
+                                    org.hamcrest.Matchers.containsStringIgnoringCase("funcionario"))));
+        }
+
+        private void assertBuscaRetornaSomenteFuncionario(String busca, UUID id) throws Exception {
+            mockMvc.perform(get("/funcionarios")
+                            .param("busca", busca)
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.length()").value(1))
+                    .andExpect(jsonPath("$[0].id").value(id.toString()));
         }
 
         @Test

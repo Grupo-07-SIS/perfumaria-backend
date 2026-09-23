@@ -128,6 +128,37 @@ class ClientesControllerIntegrationTest {
                     .andExpect(jsonPath("$.content[0].email").exists())
                     .andExpect(jsonPath("$.content[0].status").exists());
         }
+
+        @Test
+        @DisplayName("busca por nome preserva status e paginação")
+        void deveBuscarPorNomeMantendoStatusEPaginacao() throws Exception {
+            assertBuscaRetornaCliente("mArIa", "Maria Silva");
+        }
+
+        @Test
+        @DisplayName("busca por email preserva status e paginação")
+        void deveBuscarPorEmailMantendoStatusEPaginacao() throws Exception {
+            assertBuscaRetornaCliente("JOAO@EMAIL.COM", "Joao Santos");
+        }
+
+        @Test
+        @DisplayName("busca por telefone preserva status e paginação")
+        void deveBuscarPorTelefoneMantendoStatusEPaginacao() throws Exception {
+            assertBuscaRetornaCliente("11977776666", "Ana Oliveira");
+        }
+
+        private void assertBuscaRetornaCliente(String busca, String nomeEsperado) throws Exception {
+            mockMvc.perform(get("/clientes")
+                            .param("page", "0")
+                            .param("size", "1")
+                            .param("status", "1")
+                            .param("busca", busca))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.number").value(0))
+                    .andExpect(jsonPath("$.size").value(1))
+                    .andExpect(jsonPath("$.totalElements").value(1))
+                    .andExpect(jsonPath("$.content[0].nome").value(nomeEsperado));
+        }
     }
 
     // ============================================================

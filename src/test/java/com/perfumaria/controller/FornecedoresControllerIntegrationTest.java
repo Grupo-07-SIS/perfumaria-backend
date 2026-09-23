@@ -104,6 +104,10 @@ class FornecedoresControllerIntegrationTest {
     /** Cria um fornecedor via API e devolve o id retornado. */
     private Long criarFornecedorRetornandoId(String prefixoNome) throws Exception {
         FornecedorRequestDTO req = buildRequestUnico(prefixoNome);
+        return criarFornecedorRetornandoId(req);
+    }
+
+    private Long criarFornecedorRetornandoId(FornecedorRequestDTO req) throws Exception {
         MvcResult result = mockMvc.perform(post("/fornecedores")
                         .header(HttpHeaders.AUTHORIZATION, bearer())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -145,6 +149,45 @@ class FornecedoresControllerIntegrationTest {
                 .andExpect(jsonPath("$[*].id").value(org.hamcrest.Matchers.hasItem(id.intValue())))
                 .andExpect(jsonPath("$[*].nome")
                     .value(org.hamcrest.Matchers.everyItem(org.hamcrest.Matchers.containsStringIgnoringCase("nomefor"))));
+        }
+
+        @Test
+        @DisplayName("busca encontra fornecedor por nome")
+        void deveBuscarPorNomeComParametroUnificado() throws Exception {
+            FornecedorRequestDTO request = buildRequestUnico("BuscaUnificadaNome");
+            Long id = criarFornecedorRetornandoId(request);
+
+            assertBuscaRetornaSomenteFornecedor("unificadanome", id);
+        }
+
+        @Test
+        @DisplayName("busca encontra fornecedor por email")
+        void deveBuscarPorEmailComParametroUnificado() throws Exception {
+            FornecedorRequestDTO request = buildRequestUnico("FornecedorEmailNeutro");
+            String termo = UUID.randomUUID().toString().substring(0, 8);
+            request.setEmail("contato." + termo + "@fornecedor.com");
+            Long id = criarFornecedorRetornandoId(request);
+
+            assertBuscaRetornaSomenteFornecedor(termo.toUpperCase(), id);
+        }
+
+        @Test
+        @DisplayName("busca encontra fornecedor por CNPJ")
+        void deveBuscarPorCnpjComParametroUnificado() throws Exception {
+            FornecedorRequestDTO request = buildRequestUnico("FornecedorCnpjNeutro");
+            request.setCnpj("98765432000198");
+            Long id = criarFornecedorRetornandoId(request);
+
+            assertBuscaRetornaSomenteFornecedor("5432000198", id);
+        }
+
+        private void assertBuscaRetornaSomenteFornecedor(String busca, Long id) throws Exception {
+            mockMvc.perform(get("/fornecedores")
+                            .param("busca", busca)
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.length()").value(1))
+                    .andExpect(jsonPath("$[0].id").value(id));
         }
 
         @Test

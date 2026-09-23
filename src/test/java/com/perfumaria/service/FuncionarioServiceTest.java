@@ -10,6 +10,8 @@ import com.perfumaria.model.Usuario;
 import com.perfumaria.repository.FuncionarioRepository;
 import com.perfumaria.repository.OrganizacaoRepository;
 import com.perfumaria.repository.TipoUsuarioRepository;
+import com.perfumaria.repository.UsuarioRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -18,6 +20,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Collections;
@@ -26,6 +30,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -60,8 +65,16 @@ class FuncionarioServiceTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
+    @Mock
+    private UsuarioRepository usuarioRepository;
+
     @InjectMocks
     private FuncionarioService funcionarioService;
+
+    @AfterEach
+    void limparContextoDeSeguranca() {
+        SecurityContextHolder.clearContext();
+    }
 
     // ---------- Helpers ----------
     private TipoUsuario buildTipoUsuario(Long id, String funcao) {
@@ -249,6 +262,26 @@ class FuncionarioServiceTest {
         }
 
         @Test
+        @DisplayName("deve ignorar fkOrganizacao do frontend e usar organização do usuário autenticado")
+        void deveIgnorarOrganizacaoDoFrontend() {
+            Organizacao organizacaoAutenticada = buildOrganizacao(7L);
+            autenticarUsuario("admin@perfumaria.com", organizacaoAutenticada);
+            FuncionarioRequestDTO req = buildRequest(
+                "Carlos", "carlos@perfumaria.com", "senha123", 2L, 999L);
+            when(tipoUsuarioRepository.findById(2L)).thenReturn(Optional.of(buildTipoUsuario(2L, "Vendedor")));
+            when(passwordEncoder.encode("senha123")).thenReturn("$2a$10$hash");
+            when(funcionarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
+
+            assertDoesNotThrow(() -> funcionarioService.criar(req));
+
+            ArgumentCaptor<Usuario> captor = ArgumentCaptor.forClass(Usuario.class);
+            verify(funcionarioRepository).save(captor.capture());
+            assertEquals(7L, captor.getValue().getOrganizacao().getIdOrganizacao());
+            verify(usuarioRepository).findByEmail("admin@perfumaria.com");
+            verify(organizacaoRepository, never()).findById(any());
+        }
+
+        @Test
         @DisplayName("deve lançar EmailDuplicadoException quando email já cadastrado")
         void deveLancarQuandoEmailDuplicado() {
             // Arrange
@@ -322,6 +355,31 @@ class FuncionarioServiceTest {
             );
             verify(passwordEncoder).encode("novaSenha");
         }
+
+            @Test
+            @DisplayName("deve usar organização autenticada no update sem organização e sem senha")
+            void deveUsarOrganizacaoAutenticadaSemAlterarSenha() {
+                UUID id = UUID.randomUUID();
+                Organizacao organizacaoAutenticada = buildOrganizacao(7L);
+                autenticarUsuario("admin@perfumaria.com", organizacaoAutenticada);
+                Usuario existente = buildUsuario(id, "Carlos", "carlos@perfumaria.com");
+                String senhaOriginal = existente.getSenha();
+                when(funcionarioRepository.findById(id)).thenReturn(Optional.of(existente));
+                when(tipoUsuarioRepository.findById(2L)).thenReturn(Optional.of(buildTipoUsuario(2L, "Vendedor")));
+                when(funcionarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
+                FuncionarioRequestDTO req = buildRequest(
+                    "Carlos Novo", "carlos@perfumaria.com", null, 2L, null);
+
+                assertDoesNotThrow(() -> funcionarioService.atualizar(id, req));
+
+                assertAll(
+                    () -> assertEquals(7L, existente.getOrganizacao().getIdOrganizacao()),
+                    () -> assertEquals(senhaOriginal, existente.getSenha())
+                );
+                verify(passwordEncoder, never()).encode(any());
+                verify(usuarioRepository).findByEmail("admin@perfumaria.com");
+                verify(organizacaoRepository, never()).findById(any());
+            }
 
         @Test
         @DisplayName("não deve recriptografar senha quando request envia senha nula ou em branco")
@@ -410,6 +468,14 @@ class FuncionarioServiceTest {
             assertThrows(RecursoNaoEncontradoException.class, () -> funcionarioService.atualizar(id, req));
             verify(funcionarioRepository, never()).save(any());
         }
+    }
+
+    private void autenticarUsuario(String email, Organizacao organizacao) {
+        Usuario usuario = buildUsuario(UUID.randomUUID(), "Usuário autenticado", email);
+        usuario.setOrganizacao(organizacao);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(email, null));
+        when(usuarioRepository.findByEmail(email)).thenReturn(Optional.of(usuario));
     }
 
     // ============================================================

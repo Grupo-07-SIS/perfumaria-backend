@@ -9,8 +9,11 @@ import com.perfumaria.exception.RecursoNaoEncontradoException;
 import com.perfumaria.model.Endereco;
 import com.perfumaria.model.Fornecedor;
 import com.perfumaria.model.Organizacao;
+import com.perfumaria.model.Usuario;
 import com.perfumaria.repository.FornecedorRepository;
 import com.perfumaria.repository.OrganizacaoRepository;
+import com.perfumaria.repository.UsuarioRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -19,12 +22,15 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -53,8 +59,16 @@ class FornecedorServiceTest {
     @Mock
     private OrganizacaoRepository organizacaoRepository;
 
+    @Mock
+    private UsuarioRepository usuarioRepository;
+
     @InjectMocks
     private FornecedorService fornecedorService;
+
+    @AfterEach
+    void limparContextoDeSeguranca() {
+        SecurityContextHolder.clearContext();
+    }
 
     // ---------- Helpers ----------
     private Organizacao buildOrganizacao(Long id) {
@@ -238,6 +252,23 @@ class FornecedorServiceTest {
         }
 
         @Test
+        @DisplayName("deve ignorar fkOrganizacao do frontend e usar organização do usuário autenticado")
+        void deveIgnorarOrganizacaoDoFrontend() {
+            Organizacao organizacaoAutenticada = buildOrganizacao(7L);
+            autenticarUsuario("admin@perfumaria.com", organizacaoAutenticada);
+            FornecedorRequestDTO req = buildRequest("Natura", "contato@natura.com", 999L);
+            when(fornecedorRepository.save(any(Fornecedor.class))).thenAnswer(inv -> inv.getArgument(0));
+
+            assertDoesNotThrow(() -> fornecedorService.criar(req));
+
+            ArgumentCaptor<Fornecedor> captor = ArgumentCaptor.forClass(Fornecedor.class);
+            verify(fornecedorRepository).save(captor.capture());
+            assertSame(organizacaoAutenticada, captor.getValue().getOrganizacao());
+            verify(usuarioRepository).findByEmail("admin@perfumaria.com");
+            verify(organizacaoRepository, never()).findById(any());
+        }
+
+        @Test
         @DisplayName("deve aceitar criação sem email (não chama existsByEmail)")
         void deveAceitarCriacaoSemEmail() {
             // Arrange
@@ -308,6 +339,23 @@ class FornecedorServiceTest {
                     () -> assertEquals("12345678000195", existente.getCnpj()),
                     () -> assertEquals("novo@natura.com", existente.getEmail())
             );
+        }
+
+        @Test
+        @DisplayName("deve manter organização do usuário autenticado quando update omite fkOrganizacao")
+        void deveUsarOrganizacaoDoUsuarioAutenticado() {
+            Organizacao organizacaoAutenticada = buildOrganizacao(7L);
+            autenticarUsuario("admin@perfumaria.com", organizacaoAutenticada);
+            Fornecedor existente = buildFornecedor(5L, "Natura", "contato@natura.com");
+            when(fornecedorRepository.findById(5L)).thenReturn(Optional.of(existente));
+            when(fornecedorRepository.save(any(Fornecedor.class))).thenAnswer(inv -> inv.getArgument(0));
+            FornecedorRequestDTO req = buildRequest("Natura Atualizada", "contato@natura.com", null);
+
+            assertDoesNotThrow(() -> fornecedorService.atualizar(5L, req));
+
+            assertSame(organizacaoAutenticada, existente.getOrganizacao());
+            verify(usuarioRepository).findByEmail("admin@perfumaria.com");
+            verify(organizacaoRepository, never()).findById(any());
         }
 
         @Test
@@ -401,6 +449,15 @@ class FornecedorServiceTest {
             assertSame(enderecoAtual, existente.getEndereco());
             assertEquals("Rua das Flores", existente.getEndereco().getLogradouro());
         }
+    }
+
+    private void autenticarUsuario(String email, Organizacao organizacao) {
+        Usuario usuario = new Usuario();
+        usuario.setEmail(email);
+        usuario.setOrganizacao(organizacao);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(email, null));
+        when(usuarioRepository.findByEmail(email)).thenReturn(Optional.of(usuario));
     }
 
     // ============================================================

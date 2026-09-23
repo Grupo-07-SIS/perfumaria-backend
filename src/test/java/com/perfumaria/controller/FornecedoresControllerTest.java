@@ -210,6 +210,23 @@ class FornecedoresControllerTest {
                     .andExpect(jsonPath("$.fkOrganizacao").value(1));
         }
 
+                @Test
+                @DisplayName("deve aceitar criação sem fkOrganizacao no JSON")
+                void deveAceitarCriacaoSemFkOrganizacao() throws Exception {
+                    FornecedorRequestDTO req = buildRequest("Natura", "contato@natura.com");
+                    req.setFkOrganizacao(null);
+                    when(fornecedorService.criar(any(FornecedorRequestDTO.class)))
+                        .thenReturn(buildResponse(42L, "Natura", "contato@natura.com"));
+
+                    mockMvc.perform(post("/fornecedores")
+                            .principal(() -> "admin@perfumaria.com")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(req)))
+                        .andExpect(status().isCreated());
+
+                    verify(fornecedorService).criar(any(FornecedorRequestDTO.class));
+                }
+
         @Test
         @DisplayName("CT-FORNECEDORES-009: 400 quando o corpo está vazio")
         void deveRetornar400QuandoCorpoVazio() throws Exception {
@@ -297,6 +314,23 @@ class FornecedoresControllerTest {
                     .andExpect(jsonPath("$.id").value(5))
                     .andExpect(jsonPath("$.nome").value("Natura Cosmética"));
         }
+
+                @Test
+                @DisplayName("deve aceitar atualização sem fkOrganizacao no JSON")
+                void deveAceitarAtualizacaoSemFkOrganizacao() throws Exception {
+                    FornecedorRequestDTO req = buildRequest("Natura Cosmética", "novo@natura.com");
+                    req.setFkOrganizacao(null);
+                    when(fornecedorService.atualizar(eq(5L), any(FornecedorRequestDTO.class)))
+                        .thenReturn(buildResponse(5L, "Natura Cosmética", "novo@natura.com"));
+
+                    mockMvc.perform(put("/fornecedores/{id}", 5L)
+                            .principal(() -> "admin@perfumaria.com")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(req)))
+                        .andExpect(status().isOk());
+
+                    verify(fornecedorService).atualizar(eq(5L), any(FornecedorRequestDTO.class));
+                }
 
         @Test
         @DisplayName("CT-FORNECEDORES-021: RecursoNaoEncontradoException → 404")

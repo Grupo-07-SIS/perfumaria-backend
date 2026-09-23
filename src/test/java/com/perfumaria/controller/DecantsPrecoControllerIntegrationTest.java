@@ -107,6 +107,26 @@ class DecantsPrecoControllerIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+        @Test
+        void deveFiltrarPaginaPorNomeDoPerfumeComBuscaIgnoreCase() throws Exception {
+                String termoUnico = UUID.randomUUID().toString().substring(0, 8);
+                Long perfumeEncontradoId = criarPerfume("Essencia " + termoUnico.toUpperCase());
+                Long outroPerfumeId = criarPerfume("Essencia sem correspondencia");
+                criarDecant(perfumeEncontradoId);
+                criarDecant(outroPerfumeId);
+
+                mockMvc.perform(get("/decants")
+                                                .param("page", "0")
+                                                .param("size", "10")
+                                                .param("busca", termoUnico.toLowerCase())
+                                                .header(HttpHeaders.AUTHORIZATION, authorization))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.number").value(0))
+                                .andExpect(jsonPath("$.size").value(10))
+                                .andExpect(jsonPath("$.totalElements").value(1))
+                                .andExpect(jsonPath("$.content[0].perfumeId").value(perfumeEncontradoId));
+        }
+
     @Test
     void deveValidarPaginacaoERequest() throws Exception {
         mockMvc.perform(get("/decants").param("page", "-1")
@@ -136,11 +156,15 @@ class DecantsPrecoControllerIntegrationTest {
     }
 
     private Long criarPerfume() {
+                return criarPerfume("Perfume " + UUID.randomUUID().toString().substring(0, 8));
+        }
+
+        private Long criarPerfume(String nome) {
         Categoria categoria = categoriaRepository.findAll().stream().findFirst().orElseThrow();
         Organizacao organizacao = new Organizacao();
         organizacao.setIdOrganizacao(1L);
         Produto perfume = new Produto();
-        perfume.setNome("Perfume " + UUID.randomUUID().toString().substring(0, 8));
+                perfume.setNome(nome);
         perfume.setMarca("Marca Teste");
         perfume.setPrecoVenda(299.90);
         perfume.setPrecoPago(150.0);
@@ -153,6 +177,14 @@ class DecantsPrecoControllerIntegrationTest {
         perfume.setOrganizacao(organizacao);
         return produtoRepository.save(perfume).getIdProduto();
     }
+
+        private void criarDecant(Long perfumeId) throws Exception {
+                mockMvc.perform(post("/decants")
+                                                .header(HttpHeaders.AUTHORIZATION, authorization)
+                                                .contentType(MediaType.APPLICATION_JSON)
+                                                .content(objectMapper.writeValueAsString(request(perfumeId, "25.00"))))
+                                .andExpect(status().isCreated());
+        }
 
     private DecantsPrecoRequestDTO request(Long perfumeId, String preco2ml) {
         DecantsPrecoRequestDTO request = new DecantsPrecoRequestDTO();

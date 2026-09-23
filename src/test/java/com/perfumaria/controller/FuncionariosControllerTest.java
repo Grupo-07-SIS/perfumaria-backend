@@ -210,6 +210,38 @@ class FuncionariosControllerTest {
                     .andExpect(jsonPath("$.fkTipoUsuario").value(2));
         }
 
+                @Test
+                @DisplayName("deve aceitar criação sem fkOrganizacao no JSON")
+                void deveAceitarCriacaoSemFkOrganizacao() throws Exception {
+                    FuncionarioRequestDTO req = buildRequest("Carlos", "carlos@perfumaria.com");
+                    req.setFkOrganizacao(null);
+                    when(funcionarioService.criar(any(FuncionarioRequestDTO.class)))
+                        .thenReturn(buildResponse(UUID.randomUUID(), "Carlos", "carlos@perfumaria.com"));
+
+                    mockMvc.perform(post("/funcionarios")
+                            .principal(() -> "admin@perfumaria.com")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(req)))
+                        .andExpect(status().isCreated());
+
+                    verify(funcionarioService).criar(any(FuncionarioRequestDTO.class));
+                }
+
+                @Test
+                @DisplayName("deve continuar exigindo senha na criação")
+                void deveRejeitarCriacaoSemSenha() throws Exception {
+                    FuncionarioRequestDTO req = buildRequest("Carlos", "carlos@perfumaria.com");
+                    req.setSenha(null);
+
+                    mockMvc.perform(post("/funcionarios")
+                            .principal(() -> "admin@perfumaria.com")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(req)))
+                        .andExpect(status().isBadRequest());
+
+                    verify(funcionarioService, never()).criar(any());
+                }
+
         @Test
         @DisplayName("CT-FUNCIONARIOS-009: 400 quando o corpo está vazio (HTTP message not readable)")
         void deveRetornar400QuandoCorpoVazio() throws Exception {
@@ -304,6 +336,42 @@ class FuncionariosControllerTest {
                     .andExpect(jsonPath("$.id").value(id.toString()))
                     .andExpect(jsonPath("$.nome").value("Carlos Novo"));
         }
+
+                @Test
+                @DisplayName("deve aceitar atualização sem fkOrganizacao no JSON")
+                void deveAceitarAtualizacaoSemFkOrganizacao() throws Exception {
+                    UUID id = UUID.randomUUID();
+                    FuncionarioRequestDTO req = buildRequest("Carlos Novo", "carlos@perfumaria.com");
+                    req.setFkOrganizacao(null);
+                    when(funcionarioService.atualizar(eq(id), any(FuncionarioRequestDTO.class)))
+                        .thenReturn(buildResponse(id, "Carlos Novo", "carlos@perfumaria.com"));
+
+                    mockMvc.perform(put("/funcionarios/{id}", id)
+                            .principal(() -> "admin@perfumaria.com")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(req)))
+                        .andExpect(status().isOk());
+
+                    verify(funcionarioService).atualizar(eq(id), any(FuncionarioRequestDTO.class));
+                }
+
+                @Test
+                @DisplayName("deve aceitar atualização sem senha no JSON")
+                void deveAceitarAtualizacaoSemSenha() throws Exception {
+                    UUID id = UUID.randomUUID();
+                    FuncionarioRequestDTO req = buildRequest("Carlos Novo", "carlos@perfumaria.com");
+                    req.setSenha(null);
+                    when(funcionarioService.atualizar(eq(id), any(FuncionarioRequestDTO.class)))
+                        .thenReturn(buildResponse(id, "Carlos Novo", "carlos@perfumaria.com"));
+
+                    mockMvc.perform(put("/funcionarios/{id}", id)
+                            .principal(() -> "admin@perfumaria.com")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(req)))
+                        .andExpect(status().isOk());
+
+                    verify(funcionarioService).atualizar(eq(id), any(FuncionarioRequestDTO.class));
+                }
 
         @Test
         @DisplayName("CT-FUNCIONARIOS-023: RecursoNaoEncontradoException → 404")

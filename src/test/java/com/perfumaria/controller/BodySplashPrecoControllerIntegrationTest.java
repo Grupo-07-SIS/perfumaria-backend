@@ -94,11 +94,15 @@ class BodySplashPrecoControllerIntegrationTest {
     }
 
     private Long criarProdutoUnico() {
+        return criarProdutoUnico("Body Splash " + UUID.randomUUID().toString().substring(0, 8));
+    }
+
+    private Long criarProdutoUnico(String nome) {
         Categoria categoria = categoriaRepository.findAll().stream().findFirst().orElseThrow();
         Organizacao org = new Organizacao();
         org.setIdOrganizacao(1L);
         Produto p = new Produto();
-        p.setNome("Body Splash " + UUID.randomUUID().toString().substring(0, 8));
+        p.setNome(nome);
         p.setMarca("Marca Teste");
         p.setPrecoVenda(99.90);
         p.setPrecoPago(50.0);
@@ -153,6 +157,28 @@ class BodySplashPrecoControllerIntegrationTest {
                     .andExpect(jsonPath("$.number").value(0))
                     .andExpect(jsonPath("$.size").value(20));
         }
+
+                @Test
+                @DisplayName("deve filtrar página por produto.nome usando busca sem diferenciar maiúsculas e minúsculas")
+                void deveFiltrarPorNomeDoProdutoComBuscaIgnoreCase() throws Exception {
+                    String termoUnico = UUID.randomUUID().toString().substring(0, 8);
+                    Long produtoEncontradoId = criarProdutoUnico("Brisa " + termoUnico.toUpperCase());
+                    Long outroProdutoId = criarProdutoUnico("Brisa sem correspondencia");
+                    criarBodySplashRetornandoId(produtoEncontradoId);
+                    criarBodySplashRetornandoId(outroProdutoId);
+
+                    mockMvc.perform(get("/body-splash")
+                            .param("page", "0")
+                            .param("size", "10")
+                            .param("busca", termoUnico.toLowerCase())
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.number").value(0))
+                        .andExpect(jsonPath("$.size").value(10))
+                        .andExpect(jsonPath("$.totalElements").value(1))
+                        .andExpect(jsonPath("$.content[0].produtoNome")
+                            .value(org.hamcrest.Matchers.containsStringIgnoringCase(termoUnico)));
+                }
 
         @Test
         @DisplayName("CT-BODYSPLASH-002: deve retornar 401 sem token")
