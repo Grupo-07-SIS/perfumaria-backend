@@ -28,6 +28,11 @@ public class BodySplashPrecoService {
     private ProdutoRepository produtoRepository;
 
     @Transactional(readOnly = true)
+    public Page<BodySplashPrecoResponseDTO> listar(int page, int size, Long produtoId) {
+        return listar(page, size, produtoId, null);
+    }
+
+    @Transactional(readOnly = true)
     public Page<BodySplashPrecoResponseDTO> listar(int page, int size, Long produtoId, String busca) {
         validarPaginacao(page, size);
         Pageable pageable = PageRequest.of(page, size);

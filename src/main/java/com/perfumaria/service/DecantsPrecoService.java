@@ -28,6 +28,11 @@ public class DecantsPrecoService {
     private ProdutoRepository produtoRepository;
 
     @Transactional(readOnly = true)
+    public Page<DecantsPrecoResponseDTO> listar(int page, int size, Long perfumeId) {
+        return listar(page, size, perfumeId, null);
+    }
+
+    @Transactional(readOnly = true)
     public Page<DecantsPrecoResponseDTO> listar(int page, int size, Long perfumeId, String busca) {
         validarPaginacao(page, size);
         Pageable pageable = PageRequest.of(page, size);
