@@ -97,12 +97,12 @@ paths:
           schema:
             type: string
           description: Texto para busca parcial e sem distincao entre maiusculas e minusculas no nome.
-        - name: email
+        - name: busca
           in: query
           required: false
           schema:
             type: string
-            format: email
+          description: Busca parcial por nome, email ou telefone. Quando informada, substitui o filtro nome.
       responses:
         '200':
           description: Página de clientes retornada com sucesso
@@ -201,6 +201,12 @@ paths:
           schema:
             type: string
           example: Carlos
+        - name: busca
+          in: query
+          required: false
+          description: Busca parcial por nome, email ou funcao. Quando informada, substitui o filtro nome.
+          schema:
+            type: string
       responses:
         '200':
           description: Lista de funcionarios retornada com sucesso
@@ -215,13 +221,16 @@ paths:
     post:
       tags: [Funcionarios]
       summary: Criar novo funcionario
-      description: Cadastra um novo funcionario no sistema com dados pessoais, tipo de usuario e organizacao.
+      description: Cadastra um novo funcionario na organizacao do usuario autenticado. A senha e obrigatoria.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/FuncionarioRequestDTO'
+              allOf:
+                - $ref: '#/components/schemas/FuncionarioRequestDTO'
+                - type: object
+                  required: [senha]
       responses:
         '201':
           description: Funcionario criado com sucesso
@@ -319,6 +328,12 @@ paths:
           schema:
             type: string
           example: Natura
+        - name: busca
+          in: query
+          required: false
+          description: Busca parcial por nome, email ou CNPJ. Quando informada, substitui o filtro nome.
+          schema:
+            type: string
       responses:
         '200':
           description: Lista de fornecedores retornada com sucesso
@@ -333,7 +348,7 @@ paths:
     post:
       tags: [Fornecedores]
       summary: Criar novo fornecedor
-      description: Cadastra um novo fornecedor no sistema.
+      description: Cadastra um novo fornecedor na organizacao do usuario autenticado.
       requestBody:
         required: true
         content:
@@ -866,6 +881,11 @@ paths:
           schema:
             type: integer
             format: int64
+        - name: busca
+          in: query
+          schema:
+            type: string
+          description: Busca parcial pelo nome do perfume.
       responses:
         '200':
           description: Página de preços de decants
@@ -968,6 +988,11 @@ paths:
           schema:
             type: integer
             format: int64
+        - name: busca
+          in: query
+          schema:
+            type: string
+          description: Busca parcial pelo nome do produto.
       responses:
         '200':
           description: Página de preços de body splash
@@ -1755,6 +1780,7 @@ components:
     FuncionarioRequestDTO:
       type: object
       required: [nome, email, fkTipoUsuario]
+      description: A senha e obrigatoria no cadastro e opcional na atualizacao. A organizacao e obtida do usuario autenticado.
       properties:
         nome:
           type: string
@@ -1786,7 +1812,8 @@ components:
 
     FornecedorRequestDTO:
       type: object
-      required: [nome, cnpj, fkOrganizacao]
+      required: [nome, cnpj]
+      description: A organizacao e obtida do usuario autenticado.
       properties:
         nome:
           type: string
