@@ -9,6 +9,8 @@ public interface BodySplashPrecoRepository extends JpaRepository<BodySplashPreco
 
     Page<BodySplashPreco> findByProduto_IdProduto(Long produtoId, Pageable pageable);
 
+    Page<BodySplashPreco> findByProduto_NomeContainingIgnoreCase(String busca, Pageable pageable);
+
     boolean existsByProduto_IdProduto(Long produtoId);
 
     boolean existsByProduto_IdProdutoAndIdNot(Long produtoId, Long id);

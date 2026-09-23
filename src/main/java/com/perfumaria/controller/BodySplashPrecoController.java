@@ -35,8 +35,9 @@ public class BodySplashPrecoController {
         public ResponseEntity<Page<BodySplashPrecoResponseDTO>> listar(
                         @RequestParam(defaultValue = "0") int page,
                         @RequestParam(defaultValue = "20") int size,
-                        @RequestParam(required = false) Long produtoId) {
-                return ResponseEntity.ok(bodySplashPrecoService.listar(page, size, produtoId));
+                        @RequestParam(required = false) Long produtoId,
+                        @RequestParam(required = false) String busca) {
+                return ResponseEntity.ok(bodySplashPrecoService.listar(page, size, produtoId, busca));
     }
 
     @GetMapping("/{id}")
