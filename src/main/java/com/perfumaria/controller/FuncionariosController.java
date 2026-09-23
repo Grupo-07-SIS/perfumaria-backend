@@ -16,7 +16,10 @@ import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+
+import jakarta.validation.groups.Default;
 
 import java.util.List;
 import java.util.UUID;
@@ -39,7 +42,9 @@ public class FuncionariosController {
                         @RequestParam(required = false)
                         @Parameter(description = "Nome do funcionario para busca parcial", example = "Carlos") String nome,
                         @RequestParam(required = false) String busca) {
-                return ResponseEntity.ok(funcionarioService.listar(nome, busca));
+                return ResponseEntity.ok(busca == null
+                                ? funcionarioService.listar(nome)
+                                : funcionarioService.listar(nome, busca));
     }
 
     @GetMapping("/{id}")
@@ -62,7 +67,9 @@ public class FuncionariosController {
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
             @ApiResponse(responseCode = "409", description = "Email do funcionario ja cadastrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
-    public ResponseEntity<FuncionarioResponseDTO> criar(@Valid @RequestBody FuncionarioRequestDTO request) {
+        public ResponseEntity<FuncionarioResponseDTO> criar(
+                        @Validated({Default.class, FuncionarioRequestDTO.OnCreate.class})
+                        @RequestBody FuncionarioRequestDTO request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(funcionarioService.criar(request));
     }
 

@@ -15,8 +15,12 @@ import com.perfumaria.mapper.EnderecoMapper;
 import com.perfumaria.mapper.FornecedorMapper;
 import com.perfumaria.model.Fornecedor;
 import com.perfumaria.model.Organizacao;
+import com.perfumaria.model.Usuario;
 import com.perfumaria.repository.FornecedorRepository;
 import com.perfumaria.repository.OrganizacaoRepository;
+import com.perfumaria.repository.UsuarioRepository;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 @Service
 public class FornecedorService {
@@ -26,6 +30,9 @@ public class FornecedorService {
 
     @Autowired
     private OrganizacaoRepository organizacaoRepository;
+
+    @Autowired
+    private UsuarioRepository usuarioRepository;
 
     @Transactional(readOnly = true)
     public List<FornecedorResponseDTO> listar(String nome) {
@@ -113,6 +120,18 @@ public class FornecedorService {
     }
 
     private Organizacao resolverOrganizacao(Long idOrganizacao) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && !"anonymousUser".equals(authentication.getName())) {
+            Usuario usuario = usuarioRepository.findByEmail(authentication.getName())
+                    .orElseThrow(() -> new DadosInvalidosException("Usuario autenticado nao encontrado"));
+            if (usuario.getOrganizacao() == null) {
+                throw new DadosInvalidosException("Usuario autenticado nao possui organizacao");
+            }
+            return usuario.getOrganizacao();
+        }
+        if (idOrganizacao == null) {
+            throw new DadosInvalidosException("Organizacao nao informada");
+        }
         return organizacaoRepository.findById(idOrganizacao)
                 .orElseThrow(() -> new DadosInvalidosException("Organizacao informada nao existe"));
     }

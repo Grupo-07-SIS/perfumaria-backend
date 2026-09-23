@@ -11,7 +11,10 @@ import com.perfumaria.model.Usuario;
 import com.perfumaria.repository.FuncionarioRepository;
 import com.perfumaria.repository.OrganizacaoRepository;
 import com.perfumaria.repository.TipoUsuarioRepository;
+import com.perfumaria.repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -29,6 +32,9 @@ public class FuncionarioService {
 
     @Autowired
     private OrganizacaoRepository organizacaoRepository;
+
+        @Autowired
+        private UsuarioRepository usuarioRepository;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -67,8 +73,7 @@ public class FuncionarioService {
         TipoUsuario tipoUsuario = tipoUsuarioRepository.findById(request.getFkTipoUsuario())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Tipo de usuário não encontrado"));
 
-        Organizacao organizacao = organizacaoRepository.findById(request.getFkOrganizacao())
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Organização não encontrada"));
+        Organizacao organizacao = resolverOrganizacao(request.getFkOrganizacao());
 
         String senhaCriptografada = passwordEncoder.encode(request.getSenha());
 
@@ -90,8 +95,7 @@ public class FuncionarioService {
         TipoUsuario tipoUsuario = tipoUsuarioRepository.findById(request.getFkTipoUsuario())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Tipo de usuário não encontrado"));
 
-        Organizacao organizacao = organizacaoRepository.findById(request.getFkOrganizacao())
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Organização não encontrada"));
+        Organizacao organizacao = resolverOrganizacao(request.getFkOrganizacao());
 
         String senhaCriptografada = request.getSenha() != null && !request.getSenha().isBlank()
                 ? passwordEncoder.encode(request.getSenha())
@@ -109,4 +113,21 @@ public class FuncionarioService {
         }
         funcionarioRepository.deleteById(id);
     }
+
+        private Organizacao resolverOrganizacao(Long idOrganizacao) {
+                Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+                if (authentication != null && !"anonymousUser".equals(authentication.getName())) {
+                        Usuario usuario = usuarioRepository.findByEmail(authentication.getName())
+                                        .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário autenticado não encontrado"));
+                        if (usuario.getOrganizacao() == null) {
+                                throw new RecursoNaoEncontradoException("Organização do usuário autenticado não encontrada");
+                        }
+                        return usuario.getOrganizacao();
+                }
+                if (idOrganizacao == null) {
+                        throw new RecursoNaoEncontradoException("Organização não encontrada");
+                }
+                return organizacaoRepository.findById(idOrganizacao)
+                                .orElseThrow(() -> new RecursoNaoEncontradoException("Organização não encontrada"));
+        }
 }
