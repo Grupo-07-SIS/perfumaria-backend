@@ -28,12 +28,17 @@ public class DecantsPrecoService {
     private ProdutoRepository produtoRepository;
 
     @Transactional(readOnly = true)
-    public Page<DecantsPrecoResponseDTO> listar(int page, int size, Long perfumeId) {
+    public Page<DecantsPrecoResponseDTO> listar(int page, int size, Long perfumeId, String busca) {
         validarPaginacao(page, size);
         Pageable pageable = PageRequest.of(page, size);
-        Page<DecantsPreco> registros = perfumeId == null
-                ? decantsPrecoRepository.findAll(pageable)
-                : decantsPrecoRepository.findByPerfume_IdProduto(perfumeId, pageable);
+        Page<DecantsPreco> registros;
+        if (perfumeId != null) {
+            registros = decantsPrecoRepository.findByPerfume_IdProduto(perfumeId, pageable);
+        } else if (busca != null && !busca.isBlank()) {
+            registros = decantsPrecoRepository.findByPerfume_NomeContainingIgnoreCase(busca.trim(), pageable);
+        } else {
+            registros = decantsPrecoRepository.findAll(pageable);
+        }
         return registros.map(DecantsPrecoMapper::toResponse);
     }
 

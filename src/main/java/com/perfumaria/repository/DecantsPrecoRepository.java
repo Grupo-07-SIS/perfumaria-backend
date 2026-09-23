@@ -9,6 +9,8 @@ public interface DecantsPrecoRepository extends JpaRepository<DecantsPreco, Long
 
     Page<DecantsPreco> findByPerfume_IdProduto(Long perfumeId, Pageable pageable);
 
+    Page<DecantsPreco> findByPerfume_NomeContainingIgnoreCase(String busca, Pageable pageable);
+
     boolean existsByPerfume_IdProduto(Long perfumeId);
 
     boolean existsByPerfume_IdProdutoAndIdNot(Long perfumeId, Long id);

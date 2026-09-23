@@ -35,8 +35,9 @@ public class DecantsPrecoController {
         public ResponseEntity<Page<DecantsPrecoResponseDTO>> listar(
                         @RequestParam(defaultValue = "0") int page,
                         @RequestParam(defaultValue = "20") int size,
-                        @RequestParam(required = false) Long perfumeId) {
-                return ResponseEntity.ok(decantsPrecoService.listar(page, size, perfumeId));
+                        @RequestParam(required = false) Long perfumeId,
+                        @RequestParam(required = false) String busca) {
+                return ResponseEntity.ok(decantsPrecoService.listar(page, size, perfumeId, busca));
     }
 
     @GetMapping("/{id}")
