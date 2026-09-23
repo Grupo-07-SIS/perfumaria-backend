@@ -29,9 +29,19 @@ public class FornecedorService {
 
     @Transactional(readOnly = true)
     public List<FornecedorResponseDTO> listar(String nome) {
-        List<Fornecedor> fornecedores = nome == null || nome.isBlank()
-                ? fornecedorRepository.findAll()
-                : fornecedorRepository.findAllByNomeContainingIgnoreCase(nome.trim());
+        return listar(nome, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<FornecedorResponseDTO> listar(String nome, String busca) {
+        List<Fornecedor> fornecedores;
+        if (busca != null && !busca.isBlank()) {
+            fornecedores = fornecedorRepository.buscar(busca.trim());
+        } else if (nome != null && !nome.isBlank()) {
+            fornecedores = fornecedorRepository.findAllByNomeContainingIgnoreCase(nome.trim());
+        } else {
+            fornecedores = fornecedorRepository.findAll();
+        }
 
         return fornecedores.stream()
                 .map(FornecedorMapper::toResponse)

@@ -33,14 +33,23 @@ public class ClienteService {
 
     @Transactional(readOnly = true)
     public Page<ClienteResponseDTO> listar(int page, int size, Integer status, String nome) {
+        return listar(page, size, status, nome, null);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<ClienteResponseDTO> listar(int page, int size, Integer status, String nome, String busca) {
         validarPaginacao(page, size);
         Specification<Cliente> filtros = Specification.where(null);
         if (status != null) {
             filtros = filtros.and((root, query, cb) -> cb.equal(root.get("status"), status));
         }
-        if (nome != null && !nome.isBlank()) {
-            String termo = "%" + nome.trim().toLowerCase() + "%";
-            filtros = filtros.and((root, query, cb) -> cb.like(cb.lower(root.get("nome")), termo));
+        String termoBusca = busca != null && !busca.isBlank() ? busca : nome;
+        if (termoBusca != null && !termoBusca.isBlank()) {
+            String termo = "%" + termoBusca.trim().toLowerCase() + "%";
+            filtros = filtros.and((root, query, cb) -> cb.or(
+                    cb.like(cb.lower(root.get("nome")), termo),
+                    cb.like(cb.lower(root.get("email")), termo),
+                    cb.like(root.get("telefone"), termo)));
         }
 
         return clienteRepository.findAll(filtros, PageRequest.of(page, size, Sort.by("nome").ascending()))

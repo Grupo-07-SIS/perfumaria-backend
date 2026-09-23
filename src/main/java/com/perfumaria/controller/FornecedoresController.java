@@ -36,8 +36,9 @@ public class FornecedoresController {
     })
         public ResponseEntity<List<FornecedorResponseDTO>> listar(
                         @RequestParam(required = false)
-                        @Parameter(description = "Nome do fornecedor para busca parcial", example = "Natura") String nome) {
-                return ResponseEntity.ok(fornecedorService.listar(nome));
+                        @Parameter(description = "Nome do fornecedor para busca parcial", example = "Natura") String nome,
+                        @RequestParam(required = false) String busca) {
+                return ResponseEntity.ok(fornecedorService.listar(nome, busca));
     }
 
     @GetMapping("/{id}")

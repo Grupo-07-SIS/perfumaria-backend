@@ -34,9 +34,18 @@ public class FuncionarioService {
     private PasswordEncoder passwordEncoder;
 
     public List<FuncionarioResponseDTO> listar(String nome) {
-        List<Usuario> funcionarios = nome == null || nome.isBlank()
-                ? funcionarioRepository.findAllByTipoUsuarioIsNotNull()
-                : funcionarioRepository.findAllByTipoUsuarioIsNotNullAndNomeContainingIgnoreCase(nome.trim());
+                return listar(nome, null);
+        }
+
+        public List<FuncionarioResponseDTO> listar(String nome, String busca) {
+                List<Usuario> funcionarios;
+                if (busca != null && !busca.isBlank()) {
+                        funcionarios = funcionarioRepository.buscar(busca.trim());
+                } else if (nome != null && !nome.isBlank()) {
+                        funcionarios = funcionarioRepository.findAllByTipoUsuarioIsNotNullAndNomeContainingIgnoreCase(nome.trim());
+                } else {
+                        funcionarios = funcionarioRepository.findAllByTipoUsuarioIsNotNull();
+                }
 
         return funcionarios
                 .stream()

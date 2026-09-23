@@ -37,8 +37,9 @@ public class FuncionariosController {
     })
         public ResponseEntity<List<FuncionarioResponseDTO>> listar(
                         @RequestParam(required = false)
-                        @Parameter(description = "Nome do funcionario para busca parcial", example = "Carlos") String nome) {
-                return ResponseEntity.ok(funcionarioService.listar(nome));
+                        @Parameter(description = "Nome do funcionario para busca parcial", example = "Carlos") String nome,
+                        @RequestParam(required = false) String busca) {
+                return ResponseEntity.ok(funcionarioService.listar(nome, busca));
     }
 
     @GetMapping("/{id}")

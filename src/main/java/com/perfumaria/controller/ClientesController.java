@@ -43,8 +43,9 @@ public class ClientesController {
                         @RequestParam(defaultValue = "20") int size,
                         @RequestParam(required = false) Integer status,
                         @RequestParam(required = false)
-                        @Parameter(description = "Nome do cliente para busca parcial", example = "Maria") String nome) {
-                return ResponseEntity.ok(clienteService.listar(page, size, status, nome));
+                        @Parameter(description = "Nome do cliente para busca parcial", example = "Maria") String nome,
+                        @RequestParam(required = false) String busca) {
+                return ResponseEntity.ok(clienteService.listar(page, size, status, nome, busca));
         }
 
         @GetMapping("/{id:\\d+}")
