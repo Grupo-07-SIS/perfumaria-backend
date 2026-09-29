@@ -5,11 +5,12 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.groups.Default;
 
 @Schema(description = "Dados para cadastro ou atualização de funcionário")
 public class FuncionarioRequestDTO {
 
-    public interface OnCreate {
+    public interface Criacao extends Default {
     }
 
     @NotBlank(message = "nome é obrigatório")
@@ -23,8 +24,8 @@ public class FuncionarioRequestDTO {
     @Schema(description = "Email do funcionário", example = "carlos@perfumaria.com")
     private String email;
 
-    @NotBlank(message = "senha é obrigatória", groups = OnCreate.class)
-    @Size(min = 6, max = 100, message = "senha deve ter entre 6 e 100 caracteres", groups = OnCreate.class)
+    @NotBlank(message = "senha é obrigatória", groups = Criacao.class)
+    @Size(min = 6, max = 100, message = "senha deve ter entre 6 e 100 caracteres")
     @Schema(description = "Senha de acesso", example = "senha123")
     private String senha;
 
@@ -32,6 +33,7 @@ public class FuncionarioRequestDTO {
     @Schema(description = "ID do tipo de usuário", example = "1")
     private Long fkTipoUsuario;
 
+    @NotNull(message = "fkOrganizacao é obrigatório", groups = Criacao.class)
     @Schema(description = "ID da organização", example = "1")
     private Long fkOrganizacao;
 

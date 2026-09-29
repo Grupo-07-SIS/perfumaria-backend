@@ -1,5 +1,34 @@
 package com.perfumaria.service;
 
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.junit.jupiter.api.AfterEach;
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import static org.mockito.ArgumentMatchers.any;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
 import com.perfumaria.dto.funcionario.FuncionarioRequestDTO;
 import com.perfumaria.dto.funcionario.FuncionarioResponseDTO;
 import com.perfumaria.exception.EmailDuplicadoException;
@@ -11,34 +40,6 @@ import com.perfumaria.repository.FuncionarioRepository;
 import com.perfumaria.repository.OrganizacaoRepository;
 import com.perfumaria.repository.TipoUsuarioRepository;
 import com.perfumaria.repository.UsuarioRepository;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.crypto.password.PasswordEncoder;
-
-import java.util.Collections;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 /**
  * Testes unitários puros do {@link FuncionarioService}.
@@ -357,12 +358,13 @@ class FuncionarioServiceTest {
         }
 
             @Test
-            @DisplayName("deve usar organização autenticada no update sem organização e sem senha")
-            void deveUsarOrganizacaoAutenticadaSemAlterarSenha() {
+            @DisplayName("deve preservar organização existente no update sem organização e sem senha")
+            void devePreservarOrganizacaoExistenteSemAlterarSenha() {
                 UUID id = UUID.randomUUID();
-                Organizacao organizacaoAutenticada = buildOrganizacao(7L);
-                autenticarUsuario("admin@perfumaria.com", organizacaoAutenticada);
+                SecurityContextHolder.getContext().setAuthentication(
+                        new UsernamePasswordAuthenticationToken("admin@perfumaria.com", null));
                 Usuario existente = buildUsuario(id, "Carlos", "carlos@perfumaria.com");
+                Organizacao organizacaoOriginal = existente.getOrganizacao();
                 String senhaOriginal = existente.getSenha();
                 when(funcionarioRepository.findById(id)).thenReturn(Optional.of(existente));
                 when(tipoUsuarioRepository.findById(2L)).thenReturn(Optional.of(buildTipoUsuario(2L, "Vendedor")));
@@ -373,13 +375,49 @@ class FuncionarioServiceTest {
                 assertDoesNotThrow(() -> funcionarioService.atualizar(id, req));
 
                 assertAll(
-                    () -> assertEquals(7L, existente.getOrganizacao().getIdOrganizacao()),
+                    () -> assertSame(organizacaoOriginal, existente.getOrganizacao()),
                     () -> assertEquals(senhaOriginal, existente.getSenha())
                 );
                 verify(passwordEncoder, never()).encode(any());
-                verify(usuarioRepository).findByEmail("admin@perfumaria.com");
+                verify(usuarioRepository, never()).findByEmail(any());
                 verify(organizacaoRepository, never()).findById(any());
             }
+
+        @Test
+        void deveAtualizarOrganizacaoQuandoInformada() {
+            UUID id = UUID.randomUUID();
+            Usuario existente = buildUsuario(id, "Carlos", "carlos@perfumaria.com");
+            Organizacao novaOrganizacao = buildOrganizacao(7L);
+            SecurityContextHolder.getContext().setAuthentication(
+                    new UsernamePasswordAuthenticationToken("admin@perfumaria.com", null));
+            when(funcionarioRepository.findById(id)).thenReturn(Optional.of(existente));
+            when(tipoUsuarioRepository.findById(2L)).thenReturn(Optional.of(buildTipoUsuario(2L, "Vendedor")));
+            when(organizacaoRepository.findById(7L)).thenReturn(Optional.of(novaOrganizacao));
+            when(funcionarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
+            FuncionarioRequestDTO req = buildRequest("Carlos", "carlos@perfumaria.com", null, 2L, 7L);
+
+            funcionarioService.atualizar(id, req);
+
+            assertSame(novaOrganizacao, existente.getOrganizacao());
+            verify(usuarioRepository, never()).findByEmail(any());
+            verify(funcionarioRepository).save(existente);
+        }
+
+        @Test
+        void deveRejeitarOrganizacaoInexistenteNaAtualizacao() {
+            UUID id = UUID.randomUUID();
+            Usuario existente = buildUsuario(id, "Carlos", "carlos@perfumaria.com");
+            when(funcionarioRepository.findById(id)).thenReturn(Optional.of(existente));
+            when(tipoUsuarioRepository.findById(2L)).thenReturn(Optional.of(buildTipoUsuario(2L, "Vendedor")));
+            when(organizacaoRepository.findById(999L)).thenReturn(Optional.empty());
+            FuncionarioRequestDTO req = buildRequest("Carlos", "carlos@perfumaria.com", null, 2L, 999L);
+
+                RecursoNaoEncontradoException exception = assertThrows(
+                    RecursoNaoEncontradoException.class, () -> funcionarioService.atualizar(id, req));
+
+                assertEquals("Organização não encontrada", exception.getMessage());
+            verify(funcionarioRepository, never()).save(any());
+        }
 
         @Test
         @DisplayName("não deve recriptografar senha quando request envia senha nula ou em branco")

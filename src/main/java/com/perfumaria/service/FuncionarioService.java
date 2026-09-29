@@ -1,5 +1,14 @@
 package com.perfumaria.service;
 
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
 import com.perfumaria.dto.funcionario.FuncionarioRequestDTO;
 import com.perfumaria.dto.funcionario.FuncionarioResponseDTO;
 import com.perfumaria.exception.EmailDuplicadoException;
@@ -12,14 +21,6 @@ import com.perfumaria.repository.FuncionarioRepository;
 import com.perfumaria.repository.OrganizacaoRepository;
 import com.perfumaria.repository.TipoUsuarioRepository;
 import com.perfumaria.repository.UsuarioRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-
-import java.util.List;
-import java.util.UUID;
 
 @Service
 public class FuncionarioService {
@@ -95,7 +96,11 @@ public class FuncionarioService {
         TipoUsuario tipoUsuario = tipoUsuarioRepository.findById(request.getFkTipoUsuario())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Tipo de usuário não encontrado"));
 
-        Organizacao organizacao = resolverOrganizacao(request.getFkOrganizacao());
+        Organizacao organizacao = usuario.getOrganizacao();
+        if (request.getFkOrganizacao() != null) {
+            organizacao = organizacaoRepository.findById(request.getFkOrganizacao())
+                    .orElseThrow(() -> new RecursoNaoEncontradoException("Organização não encontrada"));
+        }
 
         String senhaCriptografada = request.getSenha() != null && !request.getSenha().isBlank()
                 ? passwordEncoder.encode(request.getSenha())
