@@ -33,8 +33,7 @@ public class FuncionarioRequestDTO {
     @Schema(description = "ID do tipo de usuário", example = "1")
     private Long fkTipoUsuario;
 
-    @NotNull(message = "fkOrganizacao é obrigatório", groups = Criacao.class)
-    @Schema(description = "ID da organização", example = "1")
+    @Schema(description = "ID da organização; no cadastro, usa a organização do usuário autenticado", example = "1")
     private Long fkOrganizacao;
 
     public String getNome() {

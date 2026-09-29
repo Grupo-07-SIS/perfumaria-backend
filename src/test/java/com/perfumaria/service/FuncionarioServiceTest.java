@@ -16,6 +16,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import static org.mockito.ArgumentMatchers.any;
 import org.mockito.InjectMocks;
@@ -262,13 +265,15 @@ class FuncionarioServiceTest {
             verify(passwordEncoder).encode("senha123");
         }
 
-        @Test
+        @ParameterizedTest
+        @NullSource
+        @ValueSource(longs = {999L})
         @DisplayName("deve ignorar fkOrganizacao do frontend e usar organização do usuário autenticado")
-        void deveIgnorarOrganizacaoDoFrontend() {
+        void deveIgnorarOrganizacaoDoFrontend(Long fkOrganizacao) {
             Organizacao organizacaoAutenticada = buildOrganizacao(7L);
             autenticarUsuario("admin@perfumaria.com", organizacaoAutenticada);
             FuncionarioRequestDTO req = buildRequest(
-                "Carlos", "carlos@perfumaria.com", "senha123", 2L, 999L);
+            "Carlos", "carlos@perfumaria.com", "senha123", 2L, fkOrganizacao);
             when(tipoUsuarioRepository.findById(2L)).thenReturn(Optional.of(buildTipoUsuario(2L, "Vendedor")));
             when(passwordEncoder.encode("senha123")).thenReturn("$2a$10$hash");
             when(funcionarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));

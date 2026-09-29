@@ -228,18 +228,20 @@ class FuncionariosControllerTest {
         }
 
                 @Test
-                @DisplayName("deve rejeitar criação sem fkOrganizacao no JSON")
-                void deveRejeitarCriacaoSemFkOrganizacao() throws Exception {
-                    FuncionarioRequestDTO req = buildRequest("Carlos", "carlos@perfumaria.com");
-                    req.setFkOrganizacao(null);
+                @DisplayName("deve aceitar criação sem fkOrganizacao no JSON")
+                void deveAceitarCriacaoSemFkOrganizacao() throws Exception {
+                    ObjectNode payload = objectMapper.valueToTree(buildRequest("Carlos", "carlos@perfumaria.com"));
+                    payload.remove("fkOrganizacao");
+                    when(funcionarioService.criar(any(FuncionarioRequestDTO.class)))
+                        .thenReturn(buildResponse(UUID.randomUUID(), "Carlos", "carlos@perfumaria.com"));
 
                     mockMvc.perform(post("/funcionarios")
                             .principal(() -> "admin@perfumaria.com")
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(objectMapper.writeValueAsString(req)))
-                        .andExpect(status().isBadRequest());
+                            .content(objectMapper.writeValueAsString(payload)))
+                        .andExpect(status().isCreated());
 
-                    verify(funcionarioService, never()).criar(any());
+                    verify(funcionarioService).criar(any(FuncionarioRequestDTO.class));
                 }
 
                 @Test
