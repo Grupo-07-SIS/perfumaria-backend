@@ -1,8 +1,10 @@
 package com.perfumaria.controller;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.perfumaria.dto.auth.LoginRequestDTO;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -15,19 +17,18 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.context.WebApplicationContext;
-
-import java.util.stream.Stream;
-
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.perfumaria.dto.auth.LoginRequestDTO;
+import com.perfumaria.repository.UsuarioRepository;
 
 /**
  * Testes de integração do {@link AuthController} executados contra o contexto
@@ -46,6 +47,9 @@ class AuthControllerIntegrationTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private UsuarioRepository usuarioRepository;
 
     private MockMvc mockMvc;
 
@@ -71,6 +75,8 @@ class AuthControllerIntegrationTest {
         @Test
         @DisplayName("CT-LOGIN-001: login com credenciais válidas retorna 200 + JWT + cookie")
         void loginComCredenciaisValidasRetornaToken() throws Exception {
+            Long idOrganizacao = usuarioRepository.findByEmail(EMAIL_VALIDO).orElseThrow()
+                    .getOrganizacao().getIdOrganizacao();
             // Arrange + Act
             MvcResult result = mockMvc.perform(post("/auth/login")
                             .contentType(MediaType.APPLICATION_JSON)
@@ -81,6 +87,9 @@ class AuthControllerIntegrationTest {
                     .andExpect(jsonPath("$.tokenType").value("Bearer"))
                     .andExpect(jsonPath("$.expiresIn").exists())
                     .andExpect(jsonPath("$.usuario.email").value(EMAIL_VALIDO))
+                    .andExpect(jsonPath("$.usuario.idOrganizacao").value(idOrganizacao.intValue()))
+                    .andExpect(jsonPath("$.usuario.senha").doesNotExist())
+                    .andExpect(jsonPath("$.usuario.password").doesNotExist())
                     .andExpect(cookie().exists("authToken"))
                     .andExpect(cookie().httpOnly("authToken", true))
                     .andReturn();

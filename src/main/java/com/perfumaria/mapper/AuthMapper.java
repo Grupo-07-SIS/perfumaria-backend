@@ -15,6 +15,9 @@ public class AuthMapper {
         dto.setTipoUsuario(usuario.getTipoUsuario() != null
                 ? usuario.getTipoUsuario().getFuncao()
                 : null);
+        dto.setIdOrganizacao(usuario.getOrganizacao() != null
+            ? usuario.getOrganizacao().getIdOrganizacao()
+            : null);
         return dto;
     }
 

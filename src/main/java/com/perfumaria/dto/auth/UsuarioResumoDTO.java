@@ -1,14 +1,16 @@
 package com.perfumaria.dto.auth;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-import io.swagger.v3.oas.annotations.media.Schema;
+import java.util.Collection;
+import java.util.List;
+import java.util.UUID;
+
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
-import java.util.Collection;
-import java.util.List;
-import java.util.UUID;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import io.swagger.v3.oas.annotations.media.Schema;
 
 @Schema(description = "Resumo do usuário autenticado")
 public class UsuarioResumoDTO implements UserDetails {
@@ -24,6 +26,9 @@ public class UsuarioResumoDTO implements UserDetails {
 
     @Schema(description = "Tipo/função do usuário", example = "ADMIN")
     private String tipoUsuario;
+
+    @Schema(description = "ID da organização do usuário autenticado", example = "1", nullable = true)
+    private Long idOrganizacao;
 
     @JsonIgnore
     @Schema(hidden = true)
@@ -59,6 +64,14 @@ public class UsuarioResumoDTO implements UserDetails {
 
     public void setTipoUsuario(String tipoUsuario) {
         this.tipoUsuario = tipoUsuario;
+    }
+
+    public Long getIdOrganizacao() {
+        return idOrganizacao;
+    }
+
+    public void setIdOrganizacao(Long idOrganizacao) {
+        this.idOrganizacao = idOrganizacao;
     }
 
     public String getSenha() {

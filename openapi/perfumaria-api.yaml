@@ -1764,6 +1764,12 @@ components:
           type: string
         tipoUsuario:
           type: string
+        idOrganizacao:
+          type: integer
+          format: int64
+          nullable: true
+          description: ID da organizacao vinculada ao usuario autenticado.
+          example: 1
 
     ClienteRequestDTO:
       type: object
