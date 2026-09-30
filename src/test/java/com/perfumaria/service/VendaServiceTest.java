@@ -7,6 +7,7 @@ import com.perfumaria.dto.venda.VendaRequestDTO;
 import com.perfumaria.dto.venda.VendaResponseDTO;
 import com.perfumaria.exception.DadosInvalidosException;
 import com.perfumaria.exception.RecursoNaoEncontradoException;
+import com.perfumaria.mapper.VendaMapper;
 import com.perfumaria.model.CanalVendaOnline;
 import com.perfumaria.model.Cliente;
 import com.perfumaria.model.ItensVenda;
@@ -23,6 +24,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -122,22 +126,28 @@ class VendaServiceTest {
     class Listar {
 
         @Test
-        @DisplayName("deve retornar lista de vendas sem itens")
-        void deveRetornarListaSemItens() {
+        @DisplayName("deve retornar produtos de cada venda e lista vazia quando nao ha itens")
+        void deveRetornarListaComItens() {
             Cliente cliente = buildCliente(1L, "Maria Silva");
             Venda v1 = buildVenda(1L, cliente, LocalDate.of(2026, 3, 1), 599.90);
             Venda v2 = buildVenda(2L, cliente, LocalDate.of(2026, 3, 15), 699.90);
                 when(vendaRepository.findAll(nullable(Specification.class), any(Pageable.class)))
                     .thenReturn(new PageImpl<>(List.of(v1, v2)));
+            Produto produto = buildProduto(1L, "Sauvage", 599.90);
+            when(itensVendaRepository.findByVendaIn(List.of(v1, v2)))
+                    .thenReturn(List.of(buildItem(1L, produto, v1, 2, 1199.80)));
 
                 Page<VendaResponseDTO> resultado = vendaService.listar(0, 20, null, null, null, null, null);
 
             assertAll(
                     () -> assertEquals(2, resultado.getTotalElements()),
                     () -> assertEquals("Maria Silva", resultado.getContent().get(0).getClienteNome()),
-                    () -> assertNull(resultado.getContent().get(0).getItens()),
-                    () -> assertNull(resultado.getContent().get(1).getItens())
+                        () -> assertEquals(1, resultado.getContent().get(0).getItens().size()),
+                        () -> assertEquals("Sauvage", resultado.getContent().get(0).getItens().get(0).getProdutoNome()),
+                        () -> assertEquals(2, resultado.getContent().get(0).getItens().get(0).getQuantidade()),
+                        () -> assertTrue(resultado.getContent().get(1).getItens().isEmpty())
             );
+                    verify(itensVendaRepository).findByVendaIn(List.of(v1, v2));
         }
 
         @Test
@@ -149,6 +159,7 @@ class VendaServiceTest {
                 Page<VendaResponseDTO> resultado = vendaService.listar(0, 20, null, null, null, null, null);
 
             assertTrue(resultado.isEmpty());
+            verifyNoInteractions(itensVendaRepository);
         }
 
             @Test
@@ -218,6 +229,57 @@ class VendaServiceTest {
     @Nested
     @DisplayName("criar()")
     class Criar {
+
+        @ParameterizedTest
+        @NullSource
+        @ValueSource(doubles = {0.0, 12.50})
+        void deveSalvarFreteOnlineESomarAposDesconto(Double frete) {
+            VendaRequestDTO request = buildVendaRequest(1L, List.of(buildItemRequest(1L, 2)));
+            request.setTipoVenda(TipoVenda.ONLINE);
+            request.setCanalVendaOnline(CanalVendaOnline.SITE);
+            request.setFrete(frete);
+            request.setDesconto(10.0);
+            request.setTipoDesconto(TipoDesconto.PERCENTUAL);
+            double freteEsperado = frete == null ? 0.0 : frete;
+            when(clienteRepository.findById(1L)).thenReturn(Optional.of(buildCliente(1L, "Maria")));
+            when(produtoRepository.findById(1L)).thenReturn(Optional.of(buildProduto(1L, "Perfume", 45.0)));
+            when(vendaRepository.save(any(Venda.class))).thenAnswer(invocation -> {
+                Venda venda = invocation.getArgument(0);
+                VendaResponseDTO response = VendaMapper.toResponse(venda);
+                assertEquals(freteEsperado, venda.getValorFrete());
+                assertEquals(freteEsperado, response.getFrete());
+                assertEquals(90.0, response.getSubtotal());
+                assertEquals(81.0 + freteEsperado, response.getValorFinal(), 0.001);
+                return venda;
+            });
+
+            vendaService.criar(request);
+
+            verify(vendaRepository).save(any(Venda.class));
+        }
+
+        @ParameterizedTest
+        @ValueSource(doubles = {-1.0, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY})
+        void deveRejeitarFreteInvalidoSemPersistir(double frete) {
+            VendaRequestDTO request = buildVendaRequest(1L, List.of(buildItemRequest(1L, 1)));
+            request.setTipoVenda(TipoVenda.ONLINE);
+            request.setCanalVendaOnline(CanalVendaOnline.WHATSAPP);
+            request.setFrete(frete);
+
+            assertThrows(DadosInvalidosException.class, () -> vendaService.criar(request));
+
+            verifyNoInteractions(vendaRepository, itensVendaRepository);
+        }
+
+        @Test
+        void deveRejeitarFretePositivoEmVendaPresencial() {
+            VendaRequestDTO request = buildVendaRequest(1L, List.of(buildItemRequest(1L, 1)));
+            request.setFrete(12.50);
+
+            assertThrows(DadosInvalidosException.class, () -> vendaService.criar(request));
+
+            verifyNoInteractions(vendaRepository, itensVendaRepository);
+        }
 
         @Test
         @DisplayName("deve criar venda com itens calculando precoTotal = precoVenda * quantidade")
@@ -466,12 +528,17 @@ class VendaServiceTest {
             Venda v1 = buildVenda(1L, cliente, LocalDate.of(2026, 3, 1), 599.90);
             Venda v2 = buildVenda(2L, cliente, LocalDate.of(2026, 3, 15), 699.90);
             when(vendaRepository.findByClienteNomeContainingIgnoreCase("Maria")).thenReturn(List.of(v1, v2));
+                when(itensVendaRepository.findByVendaIn(List.of(v1, v2))).thenReturn(List.of(
+                    buildItem(1L, buildProduto(1L, "Sauvage", 599.90), v1, 1, 599.90),
+                    buildItem(2L, buildProduto(2L, "Bleu de Chanel", 699.90), v2, 1, 699.90)));
 
             List<VendaResponseDTO> resultado = vendaService.buscarPorCliente("Maria");
 
             assertAll(
                     () -> assertEquals(2, resultado.size()),
-                    () -> assertEquals("Maria Silva", resultado.get(0).getClienteNome())
+                    () -> assertEquals("Maria Silva", resultado.get(0).getClienteNome()),
+                    () -> assertEquals("Sauvage", resultado.get(0).getItens().get(0).getProdutoNome()),
+                    () -> assertEquals("Bleu de Chanel", resultado.get(1).getItens().get(0).getProdutoNome())
             );
         }
 

@@ -29,6 +29,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class VendaService {
@@ -70,9 +72,11 @@ public class VendaService {
                     cb.like(cb.lower(root.join("cliente").get("nome")), termo));
         }
 
-        return vendaRepository.findAll(filtros,
-                        PageRequest.of(page, size, Sort.by("dataVenda").descending().and(Sort.by("idVenda").descending())))
-                .map(VendaMapper::toResponse);
+        Page<Venda> vendas = vendaRepository.findAll(filtros,
+            PageRequest.of(page, size, Sort.by("dataVenda").descending().and(Sort.by("idVenda").descending())));
+        Map<Long, List<ItensVenda>> itensPorVenda = buscarItensDasVendas(vendas.getContent());
+        return vendas.map(venda -> VendaMapper.toResponseComItens(venda,
+            itensPorVenda.getOrDefault(venda.getIdVenda(), List.of())));
     }
 
     @Transactional(readOnly = true)
@@ -89,6 +93,8 @@ public class VendaService {
             throw new DadosInvalidosException("Lista de itens nao pode ser vazia");
         }
 
+        double frete = normalizarFrete(request.getTipoVenda(), request.getFrete());
+
         Cliente cliente = clienteRepository.findById(request.getClienteId())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Cliente nao encontrado"));
 
@@ -99,6 +105,7 @@ public class VendaService {
         venda.setTipoVenda(request.getTipoVenda());
         venda.setCanalVendaOnline(normalizarCanal(request.getTipoVenda(), request.getCanalVendaOnline()));
         venda.setDesconto(request.getDesconto());
+        venda.setValorFrete(frete);
         venda.setTipoDesconto(request.getTipoDesconto());
         venda.setStatus(StatusVenda.PENDENTE);
 
@@ -162,10 +169,19 @@ public class VendaService {
 
     @Transactional(readOnly = true)
     public List<VendaResponseDTO> buscarPorCliente(String nomeCliente) {
-        return vendaRepository.findByClienteNomeContainingIgnoreCase(nomeCliente).stream()
-                .map(VendaMapper::toResponse)
+        List<Venda> vendas = vendaRepository.findByClienteNomeContainingIgnoreCase(nomeCliente);
+        Map<Long, List<ItensVenda>> itensPorVenda = buscarItensDasVendas(vendas);
+        return vendas.stream()
+            .map(venda -> VendaMapper.toResponseComItens(venda,
+                itensPorVenda.getOrDefault(venda.getIdVenda(), List.of())))
                 .toList();
     }
+
+        private Map<Long, List<ItensVenda>> buscarItensDasVendas(List<Venda> vendas) {
+        if (vendas.isEmpty()) return Map.of();
+        return itensVendaRepository.findByVendaIn(vendas).stream()
+            .collect(Collectors.groupingBy(item -> item.getVenda().getIdVenda()));
+        }
 
     @Transactional(readOnly = true)
     public List<ProdutoResponseDTO> buscarItensParaVenda(String nome) {
@@ -181,6 +197,17 @@ public class VendaService {
         if (Boolean.TRUE.equals(vendaFinalizada) && Boolean.TRUE.equals(vendaCancelada)) {
             throw new DadosInvalidosException("vendaFinalizada e vendaCancelada nao podem ser true ao mesmo tempo");
         }
+    }
+
+    private double normalizarFrete(TipoVenda tipoVenda, Double frete) {
+        if (frete == null) return 0.0;
+        if (!Double.isFinite(frete) || frete < 0) {
+            throw new DadosInvalidosException("Frete deve ser um valor finito maior ou igual a zero");
+        }
+        if (tipoVenda == TipoVenda.PRESENCIAL && frete > 0) {
+            throw new DadosInvalidosException("Venda presencial nao aceita frete");
+        }
+        return frete;
     }
 
     private CanalVendaOnline normalizarCanal(TipoVenda tipoVenda, CanalVendaOnline canalVendaOnline) {

@@ -1,20 +1,27 @@
 package com.perfumaria.controller;
 
+import static org.hamcrest.Matchers.closeTo;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.test.context.support.WithMockUser;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.context.WebApplicationContext;
-
-import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.WebApplicationContext;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -25,6 +32,9 @@ class VendasControllerIntegrationTest {
     @Autowired
     private WebApplicationContext webApplicationContext;
 
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
     private MockMvc mockMvc;
 
     @BeforeEach
@@ -32,6 +42,50 @@ class VendasControllerIntegrationTest {
         mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
                 .apply(springSecurity())
                 .build();
+    }
+
+    @ParameterizedTest
+    @ValueSource(doubles = {0.0, 12.50})
+    @Transactional
+    void devePersistirFreteEnviadoNoPostERetornarNoGet(double frete) throws Exception {
+        mockMvc.perform(post("/vendas")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {"clienteId":1,"forma":"Pix","tipoVenda":"ONLINE","canalVendaOnline":"SITE",
+                             "tipoDesconto":"VALOR","desconto":10,"frete":%s,
+                             "itens":[{"produtoId":1,"quantidade":1}]}
+                            """.formatted(Double.toString(frete))))
+                .andExpect(status().isCreated());
+
+        Long vendaId = jdbcTemplate.queryForObject("select max(idVenda) from Venda", Long.class);
+        mockMvc.perform(get("/vendas/{id}", vendaId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.frete").value(frete))
+                .andExpect(jsonPath("$.subtotal").value(599.90))
+                .andExpect(jsonPath("$.valorFinal").value(closeTo(589.90 + frete, 0.001)))
+                .andExpect(jsonPath("$.itens[0].produtoNome").value("Sauvage"))
+                .andExpect(jsonPath("$.itens[0].quantidade").value(1));
+
+            mockMvc.perform(get("/vendas").param("tipoVenda", "ONLINE").param("canalVendaOnline", "SITE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[?(@.id == " + vendaId + ")].itens[0].produtoNome").value(org.hamcrest.Matchers.contains("Sauvage")))
+                .andExpect(jsonPath("$.content[?(@.id == " + vendaId + ")].itens[0].quantidade").value(org.hamcrest.Matchers.contains(1)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ONLINE", "PRESENCIAL"})
+    @Transactional
+    void deveRejeitarFreteInvalidoSemCriarVenda(String tipoVenda) throws Exception {
+        Long totalAntes = jdbcTemplate.queryForObject("select count(*) from Venda", Long.class);
+        double frete = tipoVenda.equals("ONLINE") ? -1.0 : 12.50;
+        mockMvc.perform(post("/vendas")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {"clienteId":1,"tipoVenda":"%s","canalVendaOnline":"SITE","frete":%s,
+                             "itens":[{"produtoId":1,"quantidade":1}]}
+                            """.formatted(tipoVenda, Double.toString(frete))))
+                .andExpect(status().isBadRequest());
+        assertEquals(totalAntes, jdbcTemplate.queryForObject("select count(*) from Venda", Long.class));
     }
 
     @Test

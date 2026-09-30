@@ -5,6 +5,7 @@ import com.perfumaria.model.TipoDesconto;
 import com.perfumaria.model.TipoVenda;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 
@@ -22,6 +23,10 @@ public class VendaRequestDTO {
 
     @Schema(description = "Desconto aplicado", example = "10.00")
     private Double desconto;
+
+    @DecimalMin("0.0")
+    @Schema(description = "Frete da venda online. Omitido equivale a zero; venda presencial nao aceita frete positivo", example = "15.00")
+    private Double frete;
 
     @Schema(description = "Tipo do desconto", example = "VALOR")
     private TipoDesconto tipoDesconto;
@@ -64,6 +69,14 @@ public class VendaRequestDTO {
 
     public TipoDesconto getTipoDesconto() {
         return tipoDesconto;
+    }
+
+    public Double getFrete() {
+        return frete;
+    }
+
+    public void setFrete(Double frete) {
+        this.frete = frete;
     }
 
     public void setTipoDesconto(TipoDesconto tipoDesconto) {
