@@ -128,6 +128,14 @@ public class ClienteService {
         clienteRepository.save(cliente);
     }
 
+    @Transactional
+    public ClienteResponseDTO reativar(Long id) {
+        Cliente cliente = clienteRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Cliente nao encontrado"));
+        cliente.setStatus(1);
+        return toResponseComTotalPedidos(clienteRepository.save(cliente));
+    }
+
     private ClienteResponseDTO toResponseComTotalPedidos(Cliente cliente) {
         ClienteResponseDTO response = ClienteMapper.toResponse(cliente);
         response.setTotalPedidos(vendaRepository.countByClienteIdCliente(cliente.getIdCliente()));

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.perfumaria.dto.cliente.ClienteRequestDTO;
 import com.perfumaria.dto.endereco.EnderecoRequestDTO;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -16,12 +17,15 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -30,9 +34,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -61,6 +67,9 @@ class ClientesControllerIntegrationTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private EntityManager entityManager;
 
     private MockMvc mockMvc;
 
@@ -345,8 +354,102 @@ class ClientesControllerIntegrationTest {
         }
     }
 
-    // ============================================================
-    // DELETE /clientes/{id}
+        @Nested
+        @Transactional
+        @DisplayName("PATCH /clientes/{id}/reativar")
+        class ReativarCliente {
+
+        @Test
+        void deveReativarAposSoftDeleteEPreservarDados() throws Exception {
+            long id = criarClienteRetornandoId("Reativar");
+            MvcResult original = mockMvc.perform(get("/clientes/{id}", id))
+                .andExpect(status().isOk()).andReturn();
+            String dadosOriginais = original.getResponse().getContentAsString();
+            String email = objectMapper.readTree(dadosOriginais).get("email").asText();
+
+            mockMvc.perform(delete("/clientes/{id}", id))
+                .andExpect(status().isNoContent());
+            mockMvc.perform(get("/clientes/{id}", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(0));
+            mockMvc.perform(get("/clientes").param("status", "0").param("busca", email))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value(id));
+
+            mockMvc.perform(patch("/clientes/{id}/reativar", id))
+                .andExpect(status().isOk())
+                .andExpect(content().json(dadosOriginais));
+
+            entityManager.flush();
+            entityManager.clear();
+            mockMvc.perform(get("/clientes/{id}", id))
+                .andExpect(status().isOk())
+                .andExpect(content().json(dadosOriginais));
+            mockMvc.perform(get("/clientes").param("status", "1").param("busca", email))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(id));
+            mockMvc.perform(get("/clientes").param("status", "0").param("busca", email))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
+        }
+
+        @Test
+        void deveAceitarReativacaoRepetidaDeClienteAtivo() throws Exception {
+            long id = criarClienteRetornandoId("Reativar Ativo");
+            MvcResult primeira = mockMvc.perform(patch("/clientes/{id}/reativar", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(1)).andReturn();
+
+            mockMvc.perform(patch("/clientes/{id}/reativar", id))
+                .andExpect(status().isOk())
+                .andExpect(content().json(primeira.getResponse().getContentAsString()));
+        }
+
+        @Test
+        void deveRetornar404ParaClienteInexistente() throws Exception {
+            mockMvc.perform(patch("/clientes/{id}/reativar", 999_999L))
+                .andExpect(status().isNotFound());
+        }
+
+        @Test
+        void deveRetornar404ParaIdTextual() throws Exception {
+            mockMvc.perform(patch("/clientes/{id}/reativar", "abc"))
+                .andExpect(status().isNotFound());
+        }
+
+        @Test
+        void deveRejeitarReativacaoSemAutenticacao() throws Exception {
+            long id = criarClienteRetornandoId("Reativar Anonimo");
+            mockMvc.perform(delete("/clientes/{id}", id))
+                .andExpect(status().isNoContent());
+
+            mockMvc.perform(patch("/clientes/{id}/reativar", id).with(anonymous()))
+                .andExpect(status().isUnauthorized());
+
+            mockMvc.perform(get("/clientes/{id}", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(0));
+        }
+
+        @Test
+        void deveRejeitarReativacaoSemPerfilAdmin() throws Exception {
+            long id = criarClienteRetornandoId("Reativar Proibido");
+            mockMvc.perform(delete("/clientes/{id}", id))
+                .andExpect(status().isNoContent());
+
+            mockMvc.perform(patch("/clientes/{id}/reativar", id)
+                    .with(user("vendedor").roles("VENDEDOR")))
+                .andExpect(status().isForbidden());
+
+            mockMvc.perform(get("/clientes/{id}", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(0));
+        }
+        }
+
+        // ============================================================
+        // DELETE /clientes/{id}
     // ============================================================
     @Nested
     @DisplayName("DELETE /clientes/{id}")

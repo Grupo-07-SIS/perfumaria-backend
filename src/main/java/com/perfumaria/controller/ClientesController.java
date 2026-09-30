@@ -84,8 +84,21 @@ public class ClientesController {
                 return ResponseEntity.ok(clienteService.atualizar(id, request));
         }
 
+        @PatchMapping("/{id:\\d+}/reativar")
+        @Operation(summary = "Reativar cliente", description = "Define status 1 sem alterar os demais dados. Pode ser chamado para um cliente ja ativo e nao requer corpo.")
+        @ApiResponses({
+                        @ApiResponse(responseCode = "200", description = "Cliente ativo", content = @Content(schema = @Schema(implementation = ClienteResponseDTO.class))),
+                        @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+                        @ApiResponse(responseCode = "403", description = "Acesso restrito a administradores", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+                        @ApiResponse(responseCode = "404", description = "Cliente nao encontrado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+        })
+        public ResponseEntity<ClienteResponseDTO> reativar(
+                        @PathVariable @Parameter(description = "ID do cliente", example = "1") Long id) {
+                return ResponseEntity.ok(clienteService.reativar(id));
+        }
+
         @DeleteMapping("/{id:\\d+}")
-        @Operation(summary = "Remover cliente", description = "Remove um cliente do sistema pelo seu ID.")
+        @Operation(summary = "Remover cliente", description = "Desativa o cliente definindo status 0 (soft delete), preservando seus dados para reativacao.")
         @ApiResponses({
                         @ApiResponse(responseCode = "204", description = "Cliente removido com sucesso"),
                         @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),

@@ -177,7 +177,7 @@ paths:
     delete:
       tags: [Clientes]
       summary: Remover cliente
-      description: Remove um cliente do sistema pelo seu ID.
+      description: Desativa o cliente definindo status 0 (soft delete), preservando seus dados para reativacao.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
@@ -185,6 +185,31 @@ paths:
           description: Cliente removido com sucesso
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /clientes/{id}/reativar:
+    patch:
+      tags: [Clientes]
+      summary: Reativar cliente
+      description: Define status 1 para um cliente desativado por soft delete, sem alterar seus demais dados. Nao requer corpo. Chamadas repetidas ou para clientes ja ativos retornam 200. Requer perfil ADMIN.
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200':
+          description: Cliente ativo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClienteResponseDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Acesso restrito a administradores
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDTO'
         '404':
           $ref: '#/components/responses/NotFound'
 

@@ -18,6 +18,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -37,6 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -317,6 +319,53 @@ class ClienteServiceTest {
             // Act + Assert
             assertThrows(TelefoneDuplicadoException.class, () -> clienteService.atualizar(1L, request));
             verify(clienteRepository, never()).save(any());
+        }
+    }
+
+    @Nested
+    @DisplayName("reativar()")
+    class Reativar {
+
+        @ParameterizedTest
+        @ValueSource(ints = {0, 1})
+        void deveAtivarClientePreservandoDados(Integer statusInicial) {
+            Cliente existente = buildClienteEntity(1L, "Maria", "11999998888");
+            existente.setStatus(statusInicial);
+            LocalDate dataCadastro = LocalDate.of(2025, 1, 15);
+            existente.setDataCadastro(dataCadastro);
+            Endereco endereco = new Endereco();
+            endereco.setLogradouro("Rua das Flores");
+            existente.setEndereco(endereco);
+            when(clienteRepository.findById(1L)).thenReturn(Optional.of(existente));
+            when(clienteRepository.save(existente)).thenReturn(existente);
+            when(vendaRepository.countByClienteIdCliente(1L)).thenReturn(5);
+
+            ClienteResponseDTO response = clienteService.reativar(1L);
+
+            assertAll(
+                    () -> assertEquals(1, existente.getStatus()),
+                    () -> assertEquals(1, response.getStatus()),
+                    () -> assertEquals(1L, response.getId()),
+                    () -> assertEquals("Maria", response.getNome()),
+                    () -> assertEquals("11999998888", response.getTelefone()),
+                    () -> assertEquals("cliente1@example.com", response.getEmail()),
+                    () -> assertEquals(dataCadastro, existente.getDataCadastro()),
+                    () -> assertSame(endereco, existente.getEndereco()),
+                    () -> assertEquals("Rua das Flores", response.getEndereco().getLogradouro()),
+                    () -> assertEquals(5, response.getTotalPedidos())
+            );
+            verify(clienteRepository).save(existente);
+            verify(clienteRepository, never()).deleteById(any());
+        }
+
+        @Test
+        void deveRejeitarClienteInexistenteSemSalvar() {
+            when(clienteRepository.findById(999L)).thenReturn(Optional.empty());
+
+            assertThrows(RecursoNaoEncontradoException.class, () -> clienteService.reativar(999L));
+
+            verify(clienteRepository, never()).save(any());
+            verify(vendaRepository, never()).countByClienteIdCliente(anyLong());
         }
     }
 
