@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -86,6 +87,8 @@ public class FuncionarioService {
     }
 
     public FuncionarioResponseDTO atualizar(UUID id, FuncionarioRequestDTO request) {
+        validarPermissaoAdministrativaSeAutenticado();
+
         Usuario usuario = funcionarioRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Funcionário não encontrado"));
 
@@ -98,9 +101,11 @@ public class FuncionarioService {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Tipo de usuário não encontrado"));
 
         Organizacao organizacao = usuario.getOrganizacao();
-        if (request.getFkOrganizacao() != null) {
-            organizacao = organizacaoRepository.findById(request.getFkOrganizacao())
-                    .orElseThrow(() -> new RecursoNaoEncontradoException("Organização não encontrada"));
+        if (organizacao == null) {
+            Organizacao autenticada = usuarioAutenticado() != null ? usuarioAutenticado().getOrganizacao() : null;
+            if (autenticada != null) {
+                organizacao = autenticada;
+            }
         }
 
         String senhaCriptografada = request.getSenha() != null && !request.getSenha().isBlank()
@@ -114,14 +119,17 @@ public class FuncionarioService {
     }
 
     public void remover(UUID id) {
-        Usuario usuario = funcionarioRepository.findById(id)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Funcionário não encontrado"));
+        if (!funcionarioRepository.existsById(id)) {
+            throw new RecursoNaoEncontradoException("Funcionário não encontrado");
+        }
+
+        validarPermissaoAdministrativaSeAutenticado();
 
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.isAuthenticated()
-                && !"anonymousUser".equals(authentication.getName())) {
+        if (authentication != null && !"anonymousUser".equals(authentication.getName())) {
             Usuario usuarioLogado = usuarioRepository.findByEmail(authentication.getName()).orElse(null);
-            if (usuarioLogado != null && usuarioLogado.getIdUsuario().equals(usuario.getIdUsuario())) {
+            if (usuarioLogado != null && usuarioLogado.getIdUsuario() != null
+                    && usuarioLogado.getIdUsuario().equals(id)) {
                 throw new DadosInvalidosException("Você não pode remover seu próprio usuário administrador");
             }
         }
@@ -129,20 +137,38 @@ public class FuncionarioService {
         funcionarioRepository.deleteById(id);
     }
 
-        private Organizacao resolverOrganizacao(Long idOrganizacao) {
-                Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-                if (authentication != null && !"anonymousUser".equals(authentication.getName())) {
-                        Usuario usuario = usuarioRepository.findByEmail(authentication.getName())
-                                        .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário autenticado não encontrado"));
-                        if (usuario.getOrganizacao() == null) {
-                                throw new RecursoNaoEncontradoException("Organização do usuário autenticado não encontrada");
-                        }
-                        return usuario.getOrganizacao();
-                }
-                if (idOrganizacao == null) {
-                        throw new RecursoNaoEncontradoException("Organização não encontrada");
-                }
-                return organizacaoRepository.findById(idOrganizacao)
-                                .orElseThrow(() -> new RecursoNaoEncontradoException("Organização não encontrada"));
+    private Organizacao resolverOrganizacao(Long idOrganizacao) {
+        Usuario usuarioAutenticado = usuarioAutenticado();
+        if (usuarioAutenticado != null) {
+            if (usuarioAutenticado.getOrganizacao() == null) {
+                throw new RecursoNaoEncontradoException("Organização do usuário autenticado não encontrada");
+            }
+            return usuarioAutenticado.getOrganizacao();
         }
+        if (idOrganizacao == null) {
+            throw new RecursoNaoEncontradoException("Organização não encontrada");
+        }
+        return organizacaoRepository.findById(idOrganizacao)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Organização não encontrada"));
+    }
+
+    private Usuario usuarioAutenticado() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || authentication.getName() == null
+                || "anonymousUser".equals(authentication.getName()) || authentication.getName().isBlank()) {
+            return null;
+        }
+        return usuarioRepository.findByEmail(authentication.getName()).orElse(null);
+    }
+
+    private void validarPermissaoAdministrativaSeAutenticado() {
+        Usuario usuarioLogado = usuarioAutenticado();
+        if (usuarioLogado == null) {
+            return;
+        }
+        if (usuarioLogado.getTipoUsuario() == null
+                || !"ADMIN".equalsIgnoreCase(usuarioLogado.getTipoUsuario().getFuncao())) {
+            throw new AccessDeniedException("Acesso negado: somente administradores podem gerenciar funcionários");
+        }
+    }
 }

@@ -171,6 +171,10 @@ CREATE TABLE IF NOT EXISTS ItensVenda (
     fkVenda      INT    NOT NULL,
     quantidade   INT    NOT NULL DEFAULT 1,
     precoTotal   DOUBLE NOT NULL,
+    tipoItem     VARCHAR(30) NULL,
+    volumeMl     INT NULL,
+    valorUnitario DOUBLE NULL,
+    nomeItem     VARCHAR(200) NULL,
     PRIMARY KEY (idItensVenda),
     CONSTRAINT fk_itens_produto
         FOREIGN KEY (fkProduto)

@@ -59,6 +59,7 @@ public class BodySplashPrecoService {
         Produto produto = produtoRepository.findById(request.getProdutoId())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Produto nao encontrado"));
 
+        validarProdutoParaBodySplash(produto);
         if (bodySplashPrecoRepository.existsByProduto_IdProduto(request.getProdutoId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Produto ja possui preco de body splash");
         }
@@ -76,6 +77,7 @@ public class BodySplashPrecoService {
         Produto produto = produtoRepository.findById(request.getProdutoId())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Produto nao encontrado"));
 
+        validarProdutoParaBodySplash(produto);
         if (bodySplashPrecoRepository.existsByProduto_IdProdutoAndIdNot(request.getProdutoId(), id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Produto ja possui preco de body splash");
         }
@@ -91,6 +93,15 @@ public class BodySplashPrecoService {
             throw new RecursoNaoEncontradoException("Preco de body splash nao encontrado");
         }
         bodySplashPrecoRepository.deleteById(id);
+    }
+
+    private void validarProdutoParaBodySplash(Produto produto) {
+        if (produto.getCategoria() == null || produto.getCategoria().getNome() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Produto sem categoria nao pode ter precificacao de body splash");
+        }
+        if (!"Body Splash".equalsIgnoreCase(produto.getCategoria().getNome())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A precificacao de body splash so pode ser vinculada a produtos da categoria Body Splash");
+        }
     }
 
     private void validarPaginacao(int page, int size) {

@@ -1,5 +1,6 @@
 package com.perfumaria.dto.venda;
 
+import com.perfumaria.model.TipoItemVenda;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 @Schema(description = "Item de uma venda (response)")
@@ -16,6 +17,12 @@ public class ItemVendaResponseDTO {
 
     @Schema(description = "Valor total do item (unitário x quantidade)", example = "700.00")
     private Double valorTotal;
+
+    @Schema(description = "Tipo da apresentacao vendida", example = "DECANT")
+    private TipoItemVenda tipoItem;
+
+    @Schema(description = "Volume da apresentacao vendida em ml", example = "5")
+    private Integer volumeMl;
 
     public String getProdutoNome() {
         return produtoNome;
@@ -47,5 +54,21 @@ public class ItemVendaResponseDTO {
 
     public void setValorTotal(Double valorTotal) {
         this.valorTotal = valorTotal;
+    }
+
+    public TipoItemVenda getTipoItem() {
+        return tipoItem;
+    }
+
+    public void setTipoItem(TipoItemVenda tipoItem) {
+        this.tipoItem = tipoItem;
+    }
+
+    public Integer getVolumeMl() {
+        return volumeMl;
+    }
+
+    public void setVolumeMl(Integer volumeMl) {
+        this.volumeMl = volumeMl;
     }
 }

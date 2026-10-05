@@ -8,15 +8,21 @@ import com.perfumaria.dto.venda.VendaResponseDTO;
 import com.perfumaria.exception.DadosInvalidosException;
 import com.perfumaria.exception.RecursoNaoEncontradoException;
 import com.perfumaria.mapper.VendaMapper;
+import com.perfumaria.model.BodySplashPreco;
 import com.perfumaria.model.CanalVendaOnline;
+import com.perfumaria.model.Categoria;
 import com.perfumaria.model.Cliente;
+import com.perfumaria.model.DecantsPreco;
 import com.perfumaria.model.ItensVenda;
 import com.perfumaria.model.Produto;
 import com.perfumaria.model.StatusVenda;
 import com.perfumaria.model.TipoDesconto;
+import com.perfumaria.model.TipoItemVenda;
 import com.perfumaria.model.TipoVenda;
 import com.perfumaria.model.Venda;
+import com.perfumaria.repository.BodySplashPrecoRepository;
 import com.perfumaria.repository.ClienteRepository;
+import com.perfumaria.repository.DecantsPrecoRepository;
 import com.perfumaria.repository.ItensVendaRepository;
 import com.perfumaria.repository.ProdutoRepository;
 import com.perfumaria.repository.VendaRepository;
@@ -35,6 +41,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
@@ -43,6 +50,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -61,6 +69,12 @@ class VendaServiceTest {
     @Mock
     private ProdutoRepository produtoRepository;
 
+    @Mock
+    private DecantsPrecoRepository decantsPrecoRepository;
+
+    @Mock
+    private BodySplashPrecoRepository bodySplashPrecoRepository;
+
     @InjectMocks
     private VendaService vendaService;
 
@@ -77,6 +91,14 @@ class VendaServiceTest {
         p.setIdProduto(id);
         p.setNome(nome);
         p.setPrecoVenda(precoVenda);
+        return p;
+    }
+
+    private Produto buildProdutoComCategoria(Long id, String nome, Double precoVenda, String categoriaNome) {
+        Produto p = buildProduto(id, nome, precoVenda);
+        Categoria categoria = new Categoria();
+        categoria.setNome(categoriaNome);
+        p.setCategoria(categoria);
         return p;
     }
 
@@ -229,6 +251,25 @@ class VendaServiceTest {
     @Nested
     @DisplayName("criar()")
     class Criar {
+
+        @Test
+        @DisplayName("deve rejeitar a soma de itens quando excede o estoque do mesmo produto")
+        void deveRejeitarItensAgrupadosQueExcedemEstoque() {
+            Cliente cliente = buildCliente(1L, "Maria Silva");
+            Produto produto = buildProduto(1L, "Sauvage", 599.90);
+            produto.setEstoqueAtual(10);
+            VendaRequestDTO request = buildVendaRequest(1L, List.of(
+                    buildItemRequest(1L, 6),
+                    buildItemRequest(1L, 6)
+            ));
+
+            when(clienteRepository.findById(1L)).thenReturn(Optional.of(cliente));
+            when(produtoRepository.findById(1L)).thenReturn(Optional.of(produto));
+            when(produtoRepository.existsById(1L)).thenReturn(true);
+
+            assertThrows(DadosInvalidosException.class, () -> vendaService.criar(request));
+            verify(vendaRepository, never()).save(any(Venda.class));
+        }
 
         @ParameterizedTest
         @NullSource
@@ -552,6 +593,69 @@ class VendaServiceTest {
 
             assertTrue(resultado.isEmpty());
         }
+    }
+
+    @Test
+    @DisplayName("deve registrar decant virtual com o preco da volumetria correta")
+    void deveRegistrarDecantVirtual() {
+        Cliente cliente = buildCliente(1L, "Maria Silva");
+        Produto perfume = buildProdutoComCategoria(1L, "Sauvage", 599.90, "Perfume");
+        perfume.setEstoqueAtual(10);
+        DecantsPreco decant = new DecantsPreco();
+        decant.setPerfume(perfume);
+        decant.setPreco2ml(BigDecimal.valueOf(49.90));
+        decant.setPreco3ml(BigDecimal.valueOf(69.90));
+        decant.setPreco5ml(BigDecimal.valueOf(89.90));
+        decant.setPreco10ml(BigDecimal.valueOf(119.90));
+
+        VendaRequestDTO request = buildVendaRequest(1L, List.of(buildItemRequest(1002L, 1)));
+
+        when(clienteRepository.findById(1L)).thenReturn(Optional.of(cliente));
+        when(produtoRepository.findById(1002L)).thenReturn(Optional.empty());
+        when(produtoRepository.findById(1L)).thenReturn(Optional.of(perfume));
+        when(decantsPrecoRepository.findByPerfume_IdProduto(eq(1L), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(decant)));
+        when(vendaRepository.save(any(Venda.class))).thenAnswer(inv -> {
+            Venda venda = inv.getArgument(0);
+            assertEquals(49.90, venda.getValorTotal(), 0.01);
+            return venda;
+        });
+
+        vendaService.criar(request);
+
+        verify(itensVendaRepository).save(argThat(item ->
+                item.getTipoItem() == TipoItemVenda.DECANT
+                        && item.getVolumeMl() == 2
+                        && item.getNomeItem().contains("Decant")
+                        && item.getValorUnitario() == 49.90));
+    }
+
+    @Test
+    @DisplayName("deve registrar body splash virtual com o preco da volumetria correta")
+    void deveRegistrarBodySplashVirtual() {
+        Cliente cliente = buildCliente(1L, "Maria Silva");
+        Produto bodySplash = buildProdutoComCategoria(4L, "Sauvage", 299.90, "Body Splash");
+        BodySplashPreco preco = new BodySplashPreco();
+        preco.setProduto(bodySplash);
+        preco.setPreco10ml(BigDecimal.valueOf(69.90));
+        preco.setPreco15ml(BigDecimal.valueOf(89.90));
+        preco.setPreco20ml(BigDecimal.valueOf(119.90));
+        preco.setPreco25ml(BigDecimal.valueOf(149.90));
+        preco.setPreco30ml(BigDecimal.valueOf(179.90));
+
+        VendaRequestDTO request = buildVendaRequest(1L, List.of(buildItemRequest(4010L, 1)));
+
+        when(clienteRepository.findById(1L)).thenReturn(Optional.of(cliente));
+        when(produtoRepository.findById(4010L)).thenReturn(Optional.empty());
+        when(produtoRepository.findById(4L)).thenReturn(Optional.of(bodySplash));
+        when(bodySplashPrecoRepository.findByProduto_IdProduto(eq(4L), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(preco)));
+        when(vendaRepository.save(any(Venda.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        vendaService.criar(request);
+
+        verify(itensVendaRepository).save(argThat(item ->
+                item.getTipoItem() == TipoItemVenda.BODY_SPLASH_FRACIONADO
+                        && item.getVolumeMl() == 10
+                        && item.getValorUnitario() == 69.90));
     }
 
     // ============================================================

@@ -15,6 +15,7 @@ import com.perfumaria.model.DecantsPreco;
 import com.perfumaria.model.ItensVenda;
 import com.perfumaria.model.Produto;
 import com.perfumaria.model.StatusVenda;
+import com.perfumaria.model.TipoItemVenda;
 import com.perfumaria.model.TipoVenda;
 import com.perfumaria.model.Venda;
 import com.perfumaria.repository.BodySplashPrecoRepository;
@@ -35,6 +36,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -124,26 +126,38 @@ public class VendaService {
         venda.setTipoDesconto(request.getTipoDesconto());
         venda.setStatus(StatusVenda.PENDENTE);
 
-        double valorTotal = 0.0;
-        for (ItemVendaRequestDTO itemReq : request.getItens()) {
-            Produto produto = produtoRepository.findById(itemReq.getProdutoId())
-                    .orElseThrow(() -> new RecursoNaoEncontradoException("Produto nao encontrado"));
-            double precoTotal = produto.getPrecoVenda() * itemReq.getQuantidade();
-            valorTotal += precoTotal;
+        Map<Long, Integer> quantidadesPorProduto = agregarQuantidadesPorProduto(request.getItens());
+        List<ItemVendaResolvido> itensResolvidos = request.getItens().stream()
+                .map(this::resolverItemVenda)
+                .toList();
+
+        for (Map.Entry<Long, Integer> entrada : quantidadesPorProduto.entrySet()) {
+            Produto produtoBase = produtoRepository.findById(entrada.getKey())
+                    .orElse(null);
+            if (produtoBase != null) {
+                validarEstoqueProduto(produtoBase, entrada.getValue());
+            }
         }
+
+        double valorTotal = itensResolvidos.stream()
+                .mapToDouble(ItemVendaResolvido::getPrecoTotal)
+                .sum();
 
         venda.setValorTotal(valorTotal);
         venda.setSubtotal(valorTotal);
         Venda vendaSalva = vendaRepository.save(venda);
 
-        for (ItemVendaRequestDTO itemReq : request.getItens()) {
-            Produto produto = produtoRepository.findById(itemReq.getProdutoId()).orElseThrow();
+        for (ItemVendaResolvido itemResolvido : itensResolvidos) {
             ItensVenda item = new ItensVenda();
             item.setVenda(vendaSalva);
             item.setCliente(cliente);
-            item.setProduto(produto);
-            item.setQuantidade(itemReq.getQuantidade());
-            item.setPrecoTotal(produto.getPrecoVenda() * itemReq.getQuantidade());
+            item.setProduto(itemResolvido.getProdutoBase());
+            item.setQuantidade(itemResolvido.getQuantidade());
+            item.setPrecoTotal(itemResolvido.getPrecoTotal());
+            item.setTipoItem(itemResolvido.getTipoItem());
+            item.setVolumeMl(itemResolvido.getVolumeMl());
+            item.setValorUnitario(itemResolvido.getPrecoUnitario());
+            item.setNomeItem(itemResolvido.getNomeItem());
             itensVendaRepository.save(item);
         }
     }
@@ -278,6 +292,181 @@ public class VendaService {
             return (long) volumeMl;
         }
         return produtoId * 1000L + volumeMl;
+    }
+
+    private ItemVendaResolvido resolverItemVenda(ItemVendaRequestDTO itemReq) {
+        if (itemReq == null || itemReq.getProdutoId() == null) {
+            throw new DadosInvalidosException("Produto informado e obrigatorio");
+        }
+        if (itemReq.getQuantidade() == null || itemReq.getQuantidade() < 1) {
+            throw new DadosInvalidosException("Quantidade invalida para o item");
+        }
+
+        Produto produtoBase = produtoRepository.findById(itemReq.getProdutoId()).orElse(null);
+        if (produtoBase != null) {
+            validarEstoqueProduto(produtoBase, itemReq.getQuantidade());
+            return new ItemVendaResolvido(produtoBase, TipoItemVenda.PRODUTO, null, produtoBase.getPrecoVenda(), produtoBase.getNome(), itemReq.getQuantidade());
+        }
+
+        long produtoBaseId = itemReq.getProdutoId() / 1000L;
+        int volumeMl = (int) (itemReq.getProdutoId() % 1000L);
+
+        if (produtoBaseId <= 0 || volumeMl <= 0) {
+            throw new RecursoNaoEncontradoException("Produto nao encontrado");
+        }
+
+        Produto produtoReferencia = produtoRepository.findById(produtoBaseId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Produto-base nao encontrado"));
+
+        if (produtoReferencia.getCategoria() == null || produtoReferencia.getCategoria().getNome() == null) {
+            throw new DadosInvalidosException("Produto sem categoria nao pode ser vendido como apresentacao fracionada");
+        }
+
+        String categoria = produtoReferencia.getCategoria().getNome();
+        if ("Perfume".equalsIgnoreCase(categoria)) {
+            DecantsPreco decant = decantsPrecoRepository.findByPerfume_IdProduto(produtoBaseId, PageRequest.of(0, 20))
+                    .stream()
+                    .findFirst()
+                    .orElseThrow(() -> new RecursoNaoEncontradoException("Preco de decant nao encontrado para o perfume informado"));
+
+            BigDecimal precoUnitario = resolverPrecoDecant(decant, volumeMl);
+            if (precoUnitario == null) {
+                throw new DadosInvalidosException("Volume de decant nao suportado: " + volumeMl + "ml");
+            }
+
+            return new ItemVendaResolvido(produtoReferencia, TipoItemVenda.DECANT, volumeMl, precoUnitario.doubleValue(), "Decant " + produtoReferencia.getNome() + " " + volumeMl + "ml", itemReq.getQuantidade());
+        }
+
+        if ("Body Splash".equalsIgnoreCase(categoria)) {
+            BodySplashPreco bodySplash = bodySplashPrecoRepository.findByProduto_IdProduto(produtoBaseId, PageRequest.of(0, 20))
+                    .stream()
+                    .findFirst()
+                    .orElseThrow(() -> new RecursoNaoEncontradoException("Preco de body splash nao encontrado para o produto informado"));
+
+            BigDecimal precoUnitario = resolverPrecoBodySplash(bodySplash, volumeMl);
+            if (precoUnitario == null) {
+                throw new DadosInvalidosException("Volume de body splash nao suportado: " + volumeMl + "ml");
+            }
+
+            return new ItemVendaResolvido(produtoReferencia, TipoItemVenda.BODY_SPLASH_FRACIONADO, volumeMl, precoUnitario.doubleValue(), "Body Splash " + produtoReferencia.getNome() + " " + volumeMl + "ml", itemReq.getQuantidade());
+        }
+
+        throw new DadosInvalidosException("ID de produto virtual invalido para a categoria atual");
+    }
+
+    private BigDecimal resolverPrecoDecant(DecantsPreco decant, int volumeMl) {
+        if (decant == null) {
+            return null;
+        }
+        return switch (volumeMl) {
+            case 2 -> decant.getPreco2ml();
+            case 3 -> decant.getPreco3ml();
+            case 5 -> decant.getPreco5ml();
+            case 10 -> decant.getPreco10ml();
+            default -> null;
+        };
+    }
+
+    private BigDecimal resolverPrecoBodySplash(BodySplashPreco bodySplash, int volumeMl) {
+        if (bodySplash == null) {
+            return null;
+        }
+        return switch (volumeMl) {
+            case 10 -> bodySplash.getPreco10ml();
+            case 15 -> bodySplash.getPreco15ml();
+            case 20 -> bodySplash.getPreco20ml();
+            case 25 -> bodySplash.getPreco25ml();
+            case 30 -> bodySplash.getPreco30ml();
+            default -> null;
+        };
+    }
+
+    private Map<Long, Integer> agregarQuantidadesPorProduto(List<ItemVendaRequestDTO> itens) {
+        Map<Long, Integer> totais = new HashMap<>();
+        for (ItemVendaRequestDTO item : itens) {
+            if (item == null || item.getProdutoId() == null) {
+                continue;
+            }
+            long produtoBaseId = detectarProdutoBaseId(item.getProdutoId());
+            if (produtoBaseId <= 0) {
+                continue;
+            }
+            totais.merge(produtoBaseId, item.getQuantidade() == null ? 0 : item.getQuantidade(), Integer::sum);
+        }
+        return totais;
+    }
+
+    private long detectarProdutoBaseId(Long produtoId) {
+        if (produtoId == null) {
+            return 0L;
+        }
+        if (produtoRepository.existsById(produtoId)) {
+            return produtoId;
+        }
+        long produtoBaseId = produtoId / 1000L;
+        int volumeMl = (int) (produtoId % 1000L);
+        if (produtoBaseId <= 0 || volumeMl <= 0) {
+            return 0L;
+        }
+        return produtoBaseId;
+    }
+
+    private void validarEstoqueProduto(Produto produto, Integer quantidade) {
+        if (produto == null) {
+            return;
+        }
+        if (produto.getEstoqueAtual() == null) {
+            return;
+        }
+        if (quantidade > produto.getEstoqueAtual()) {
+            throw new DadosInvalidosException("Estoque insuficiente para o produto " + produto.getNome());
+        }
+    }
+
+    private static class ItemVendaResolvido {
+        private final Produto produtoBase;
+        private final TipoItemVenda tipoItem;
+        private final Integer volumeMl;
+        private final Double precoUnitario;
+        private final String nomeItem;
+        private final Integer quantidade;
+
+        private ItemVendaResolvido(Produto produtoBase, TipoItemVenda tipoItem, Integer volumeMl, Double precoUnitario, String nomeItem, Integer quantidade) {
+            this.produtoBase = produtoBase;
+            this.tipoItem = tipoItem;
+            this.volumeMl = volumeMl;
+            this.precoUnitario = precoUnitario;
+            this.nomeItem = nomeItem;
+            this.quantidade = quantidade;
+        }
+
+        public Produto getProdutoBase() {
+            return produtoBase;
+        }
+
+        public TipoItemVenda getTipoItem() {
+            return tipoItem;
+        }
+
+        public Integer getVolumeMl() {
+            return volumeMl;
+        }
+
+        public Double getPrecoUnitario() {
+            return precoUnitario;
+        }
+
+        public String getNomeItem() {
+            return nomeItem;
+        }
+
+        public Integer getQuantidade() {
+            return quantidade;
+        }
+
+        public Double getPrecoTotal() {
+            return precoUnitario * quantidade;
+        }
     }
 
     private void validarFiltros(int page, int size, Boolean vendaFinalizada, Boolean vendaCancelada) {

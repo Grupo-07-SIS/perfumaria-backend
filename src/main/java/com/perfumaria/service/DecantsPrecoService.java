@@ -55,6 +55,7 @@ public class DecantsPrecoService {
     @Transactional
     public DecantsPrecoResponseDTO criar(DecantsPrecoRequestDTO request) {
         Produto perfume = buscarPerfume(request.getPerfumeId());
+        validarProdutoParaDecant(perfume);
         if (decantsPrecoRepository.existsByPerfume_IdProduto(request.getPerfumeId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Perfume ja possui preco de decant");
         }
@@ -66,6 +67,7 @@ public class DecantsPrecoService {
     public DecantsPrecoResponseDTO atualizar(Long id, DecantsPrecoRequestDTO request) {
         DecantsPreco entity = buscarEntidade(id);
         Produto perfume = buscarPerfume(request.getPerfumeId());
+        validarProdutoParaDecant(perfume);
         if (decantsPrecoRepository.existsByPerfume_IdProdutoAndIdNot(request.getPerfumeId(), id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Perfume ja possui preco de decant");
         }
@@ -89,6 +91,15 @@ public class DecantsPrecoService {
     private Produto buscarPerfume(Long perfumeId) {
         return produtoRepository.findById(perfumeId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Perfume nao encontrado"));
+    }
+
+    private void validarProdutoParaDecant(Produto perfume) {
+        if (perfume.getCategoria() == null || perfume.getCategoria().getNome() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Perfume sem categoria nao pode ter precificacao de decant");
+        }
+        if (!"Perfume".equalsIgnoreCase(perfume.getCategoria().getNome())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A precificacao de decant so pode ser vinculada a produtos da categoria Perfume");
+        }
     }
 
     private void validarPaginacao(int page, int size) {

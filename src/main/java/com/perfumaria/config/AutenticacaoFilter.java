@@ -16,9 +16,11 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
+import org.springframework.util.AntPathMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.List;
 
 
 /**
@@ -51,6 +53,26 @@ public class AutenticacaoFilter extends OncePerRequestFilter {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AutenticacaoFilter.class);
     private static final String COOKIE_NOME = "authToken";
+    private static final List<String> URLS_IGNORADAS = List.of(
+            "/swagger-ui/**",
+            "/swagger-ui.html",
+            "/swagger-resources",
+            "/swagger-resources/**",
+            "/configuration/ui",
+            "/configuration/security",
+            "/api/public/**",
+            "/api/public/authenticate",
+            "/webjars/**",
+            "/v3/api-docs/**",
+            "/actuator/*",
+            "/usuarios/login/**",
+            "/usuarios/logout/**",
+            "/auth/**",
+            "/h2-console/**",
+            "/h2-console/*/**",
+            "/error/**"
+    );
+    private static final AntPathMatcher PATH_MATCHER = new AntPathMatcher();
 
     private final AuthLoaderService authLoaderService;
     private final GerenciadorTokenJwt jwtTokenManager;
@@ -58,6 +80,12 @@ public class AutenticacaoFilter extends OncePerRequestFilter {
     public AutenticacaoFilter(AuthLoaderService authLoaderService, GerenciadorTokenJwt jwtTokenManager) {
         this.authLoaderService = authLoaderService;
         this.jwtTokenManager = jwtTokenManager;
+    }
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String requestPath = request.getServletPath();
+        return URLS_IGNORADAS.stream().anyMatch(pattern -> PATH_MATCHER.match(pattern, requestPath));
     }
 
     @Override

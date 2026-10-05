@@ -11,6 +11,19 @@ public class ItensVenda {
     private Integer quantidade;
     private Double precoTotal;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipoItem")
+    private TipoItemVenda tipoItem;
+
+    @Column(name = "volumeMl")
+    private Integer volumeMl;
+
+    @Column(name = "valorUnitario")
+    private Double valorUnitario;
+
+    @Column(name = "nomeItem")
+    private String nomeItem;
+
     @ManyToOne
     @JoinColumn(name = "fkProduto")
     private Produto produto;
@@ -45,6 +58,38 @@ public class ItensVenda {
 
     public void setPrecoTotal(Double precoTotal) {
         this.precoTotal = precoTotal;
+    }
+
+    public TipoItemVenda getTipoItem() {
+        return tipoItem;
+    }
+
+    public void setTipoItem(TipoItemVenda tipoItem) {
+        this.tipoItem = tipoItem;
+    }
+
+    public Integer getVolumeMl() {
+        return volumeMl;
+    }
+
+    public void setVolumeMl(Integer volumeMl) {
+        this.volumeMl = volumeMl;
+    }
+
+    public Double getValorUnitario() {
+        return valorUnitario;
+    }
+
+    public void setValorUnitario(Double valorUnitario) {
+        this.valorUnitario = valorUnitario;
+    }
+
+    public String getNomeItem() {
+        return nomeItem;
+    }
+
+    public void setNomeItem(String nomeItem) {
+        this.nomeItem = nomeItem;
     }
 
     public Produto getProduto() {

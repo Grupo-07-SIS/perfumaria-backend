@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,6 +41,7 @@ public class FuncionariosController {
     @Autowired
     private FuncionarioService funcionarioService;
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
         @Operation(summary = "Listar funcionarios", description = "Retorna os funcionarios cadastrados e permite busca parcial por nome.")
     @ApiResponses({
@@ -55,6 +57,7 @@ public class FuncionariosController {
                                 : funcionarioService.listar(nome, busca));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/{id}")
     @Operation(summary = "Buscar funcionario por ID", description = "Busca um funcionario especifico pelo seu identificador unico.")
     @ApiResponses({
@@ -67,6 +70,7 @@ public class FuncionariosController {
         return ResponseEntity.ok(funcionarioService.buscarPorId(id));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     @Operation(summary = "Criar novo funcionario", description = "Cadastra um novo funcionario no sistema com seus dados, tipo de usuario, organizacao e endereco.")
     @ApiResponses({
@@ -81,6 +85,7 @@ public class FuncionariosController {
         return ResponseEntity.status(HttpStatus.CREATED).body(funcionarioService.criar(request));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
     @Operation(summary = "Atualizar funcionario", description = "Atualiza os dados de um funcionario existente.")
     @ApiResponses({
@@ -96,6 +101,7 @@ public class FuncionariosController {
         return ResponseEntity.ok(funcionarioService.atualizar(id, request));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     @Operation(summary = "Remover funcionario", description = "Remove um funcionario do sistema pelo seu ID.")
     @ApiResponses({

@@ -42,10 +42,12 @@ public class VendaMapper {
 
     public static ItemVendaResponseDTO toItemResponse(ItensVenda item) {
         ItemVendaResponseDTO dto = new ItemVendaResponseDTO();
-        dto.setProdutoNome(item.getProduto() != null ? item.getProduto().getNome() : null);
+        dto.setProdutoNome(item.getNomeItem() != null ? item.getNomeItem() : (item.getProduto() != null ? item.getProduto().getNome() : null));
         dto.setQuantidade(item.getQuantidade());
-        dto.setValorUnitario(item.getProduto() != null ? item.getProduto().getPrecoVenda() : null);
+        dto.setValorUnitario(item.getValorUnitario() != null ? item.getValorUnitario() : (item.getProduto() != null ? item.getProduto().getPrecoVenda() : null));
         dto.setValorTotal(item.getPrecoTotal());
+        dto.setTipoItem(item.getTipoItem());
+        dto.setVolumeMl(item.getVolumeMl());
         return dto;
     }
 
