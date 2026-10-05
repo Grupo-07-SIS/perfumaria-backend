@@ -3,6 +3,7 @@ package com.perfumaria.controller;
 import com.perfumaria.dto.error.ErrorResponseDTO;
 import com.perfumaria.dto.produto.ProdutoRequestDTO;
 import com.perfumaria.dto.produto.ProdutoResponseDTO;
+import com.perfumaria.dto.produto.ProdutoSelectDTO;
 import com.perfumaria.service.ProdutoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -49,7 +50,7 @@ public class ProdutosController {
                                 ordenacao, estoqueMin, estoqueMax));
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/id/{id}")
     @Operation(summary = "Buscar produto por ID", description = "Busca um produto especifico pelo seu identificador unico.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Produto encontrado", content = @Content(schema = @Schema(implementation = ProdutoResponseDTO.class))),
@@ -109,5 +110,24 @@ public class ProdutosController {
     public ResponseEntity<List<ProdutoResponseDTO>> buscarPorNome(
             @RequestParam @Parameter(description = "Termo de busca pelo nome do produto", example = "Sauvage") String nome) {
         return ResponseEntity.ok(produtoService.buscarPorNome(nome));
+    }
+
+    @GetMapping("/categoria/{nomeCategoria}")
+    @Operation(summary = "Buscar produtos por categoria", description = "Retorna os produtos da categoria informada, com apenas id e nome para uso em selects.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Produtos encontrados", content = @Content(array = @ArraySchema(schema = @Schema(implementation = ProdutoSelectDTO.class)))),
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Categoria nao encontrada", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    public ResponseEntity<List<ProdutoSelectDTO>> buscarPorCategoriaNome(
+            @PathVariable @Parameter(description = "Nome da categoria", example = "Perfume") String nomeCategoria) {
+        return ResponseEntity.ok(produtoService.buscarPorCategoriaNome(nomeCategoria));
+    }
+
+    @GetMapping("/{nomeCategoria}")
+    @Operation(summary = "Buscar produtos por categoria pelo nome em URL", description = "Alias para /produtos/categoria/{nomeCategoria}. Ex.: /produtos/Perfume e /produtos/Body%20Splash.")
+    public ResponseEntity<List<ProdutoSelectDTO>> buscarPorCategoriaNomeAlias(
+            @PathVariable @Parameter(description = "Nome da categoria", example = "Perfume") String nomeCategoria) {
+        return ResponseEntity.ok(produtoService.buscarPorCategoriaNome(nomeCategoria));
     }
 }

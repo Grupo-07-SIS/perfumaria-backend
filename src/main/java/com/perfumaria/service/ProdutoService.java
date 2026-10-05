@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.perfumaria.dto.produto.ProdutoRequestDTO;
 import com.perfumaria.dto.produto.ProdutoResponseDTO;
+import com.perfumaria.dto.produto.ProdutoSelectDTO;
 import com.perfumaria.exception.DadosInvalidosException;
 import com.perfumaria.exception.RecursoNaoEncontradoException;
 import com.perfumaria.mapper.ProdutoMapper;
@@ -159,6 +160,22 @@ public class ProdutoService {
         }
         return produtoRepository.findByNomeContainingIgnoreCase(nome).stream()
                 .map(ProdutoMapper::toResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProdutoSelectDTO> buscarPorCategoriaNome(String nomeCategoria) {
+        if (nomeCategoria == null || nomeCategoria.isBlank()) {
+            throw new DadosInvalidosException("Parametro categoria e obrigatorio");
+        }
+
+        String categoriaNormalizada = nomeCategoria.trim();
+        Categoria categoria = categoriaRepository.findByNomeIgnoreCase(categoriaNormalizada)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Categoria nao encontrada: " + categoriaNormalizada));
+
+        return produtoRepository.findByCategoria_NomeIgnoreCaseOrderByNomeAsc(categoria.getNome())
+                .stream()
+                .map(ProdutoMapper::toSelectDTO)
                 .toList();
     }
 

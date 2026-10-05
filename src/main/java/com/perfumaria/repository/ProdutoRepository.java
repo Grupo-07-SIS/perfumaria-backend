@@ -17,6 +17,8 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long>, JpaSpec
 
     List<Produto> findByNomeContainingIgnoreCase(String nome);
 
+    List<Produto> findByCategoria_NomeIgnoreCaseOrderByNomeAsc(String nomeCategoria);
+
     int countByCategoria_IdCategoria(Long idCategoria);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)

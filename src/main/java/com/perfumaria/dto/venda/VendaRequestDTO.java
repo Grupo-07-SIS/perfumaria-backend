@@ -28,11 +28,11 @@ public class VendaRequestDTO {
     @Schema(description = "Frete da venda online. Omitido equivale a zero; venda presencial nao aceita frete positivo", example = "15.00")
     private Double frete;
 
-    @Schema(description = "Tipo do desconto", example = "VALOR")
+    @Schema(description = "Tipo do desconto", example = "PERCENTUAL")
     private TipoDesconto tipoDesconto;
 
     @NotNull
-    @Schema(description = "Tipo de venda", example = "PRESENCIAL")
+    @Schema(description = "Tipo de venda", example = "ONLINE")
     private TipoVenda tipoVenda;
 
     @Schema(description = "Canal da venda online", example = "WHATSAPP")
@@ -40,7 +40,7 @@ public class VendaRequestDTO {
 
     @NotEmpty
     @Valid
-    @Schema(description = "Lista de itens da venda")
+    @Schema(description = "Lista de itens da venda", example = "[{\"produtoId\":1,\"quantidade\":1},{\"produtoId\":2,\"quantidade\":2}]")
     private List<ItemVendaRequestDTO> itens;
 
     public Long getClienteId() {

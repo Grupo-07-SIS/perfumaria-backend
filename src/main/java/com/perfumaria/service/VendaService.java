@@ -8,14 +8,18 @@ import com.perfumaria.dto.venda.VendaResponseDTO;
 import com.perfumaria.exception.DadosInvalidosException;
 import com.perfumaria.exception.RecursoNaoEncontradoException;
 import com.perfumaria.mapper.VendaMapper;
+import com.perfumaria.model.BodySplashPreco;
 import com.perfumaria.model.Cliente;
 import com.perfumaria.model.CanalVendaOnline;
+import com.perfumaria.model.DecantsPreco;
 import com.perfumaria.model.ItensVenda;
 import com.perfumaria.model.Produto;
 import com.perfumaria.model.StatusVenda;
 import com.perfumaria.model.TipoVenda;
 import com.perfumaria.model.Venda;
+import com.perfumaria.repository.BodySplashPrecoRepository;
 import com.perfumaria.repository.ClienteRepository;
+import com.perfumaria.repository.DecantsPrecoRepository;
 import com.perfumaria.repository.ItensVendaRepository;
 import com.perfumaria.repository.ProdutoRepository;
 import com.perfumaria.repository.VendaRepository;
@@ -27,10 +31,14 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 public class VendaService {
@@ -46,6 +54,12 @@ public class VendaService {
 
     @Autowired
     private ProdutoRepository produtoRepository;
+
+    @Autowired
+    private DecantsPrecoRepository decantsPrecoRepository;
+
+    @Autowired
+    private BodySplashPrecoRepository bodySplashPrecoRepository;
 
     @Transactional(readOnly = true)
     public Page<VendaResponseDTO> listar(int page, int size, TipoVenda tipoVenda,
@@ -101,6 +115,7 @@ public class VendaService {
         Venda venda = new Venda();
         venda.setCliente(cliente);
         venda.setDataVenda(LocalDate.now());
+        venda.setDataEnvio(LocalDateTime.now());
         venda.setFormaPagamento(request.getForma());
         venda.setTipoVenda(request.getTipoVenda());
         venda.setCanalVendaOnline(normalizarCanal(request.getTipoVenda(), request.getCanalVendaOnline()));
@@ -185,9 +200,84 @@ public class VendaService {
 
     @Transactional(readOnly = true)
     public List<ProdutoResponseDTO> buscarItensParaVenda(String nome) {
-        return produtoRepository.findByNomeContainingIgnoreCase(nome).stream()
+        String termo = nome == null ? "" : nome.trim();
+        List<ProdutoResponseDTO> produtos = produtoRepository.findByNomeContainingIgnoreCase(termo).stream()
                 .map(VendaMapper::toProdutoResponse)
                 .toList();
+
+        List<ProdutoResponseDTO> decants = decantsPrecoRepository.findAll().stream()
+                .filter(decant -> decant.getPerfume() != null)
+                .filter(decant -> termo.isBlank() || decant.getPerfume().getNome().toLowerCase().contains(termo.toLowerCase()))
+                .flatMap(this::extrairOpcoesDecant)
+                .toList();
+
+        List<ProdutoResponseDTO> bodySplash = bodySplashPrecoRepository.findAll().stream()
+                .filter(produto -> produto.getProduto() != null)
+                .filter(produto -> termo.isBlank() || produto.getProduto().getNome().toLowerCase().contains(termo.toLowerCase()))
+                .flatMap(this::extrairOpcoesBodySplash)
+                .toList();
+
+        return Stream.concat(produtos.stream(), Stream.concat(decants.stream(), bodySplash.stream()))
+                .sorted(Comparator.comparing(ProdutoResponseDTO::getNome, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
+    private Stream<ProdutoResponseDTO> extrairOpcoesDecant(DecantsPreco decant) {
+        Produto perfume = decant.getPerfume();
+        if (perfume == null) {
+            return Stream.empty();
+        }
+
+        return Stream.of(
+                opcaoDecant(perfume, "2ml", decant.getPreco2ml(), 2),
+                opcaoDecant(perfume, "3ml", decant.getPreco3ml(), 3),
+                opcaoDecant(perfume, "5ml", decant.getPreco5ml(), 5),
+                opcaoDecant(perfume, "10ml", decant.getPreco10ml(), 10)
+        ).filter(java.util.Objects::nonNull);
+    }
+
+    private Stream<ProdutoResponseDTO> extrairOpcoesBodySplash(BodySplashPreco bodySplash) {
+        Produto produto = bodySplash.getProduto();
+        if (produto == null) {
+            return Stream.empty();
+        }
+
+        return Stream.of(
+                opcaoBodySplash(produto, "10ml", bodySplash.getPreco10ml(), 10),
+                opcaoBodySplash(produto, "15ml", bodySplash.getPreco15ml(), 15),
+                opcaoBodySplash(produto, "20ml", bodySplash.getPreco20ml(), 20),
+                opcaoBodySplash(produto, "25ml", bodySplash.getPreco25ml(), 25),
+                opcaoBodySplash(produto, "30ml", bodySplash.getPreco30ml(), 30)
+        ).filter(java.util.Objects::nonNull);
+    }
+
+    private ProdutoResponseDTO opcaoDecant(Produto perfume, String volume, BigDecimal preco, int volumeMl) {
+        if (preco == null) {
+            return null;
+        }
+        ProdutoResponseDTO dto = new ProdutoResponseDTO();
+        dto.setId(gerarIdComVolume(perfume.getIdProduto(), volumeMl));
+        dto.setNome("Decant " + perfume.getNome() + " " + volume);
+        dto.setPrecoVenda(preco.doubleValue());
+        return dto;
+    }
+
+    private ProdutoResponseDTO opcaoBodySplash(Produto produto, String volume, BigDecimal preco, int volumeMl) {
+        if (preco == null) {
+            return null;
+        }
+        ProdutoResponseDTO dto = new ProdutoResponseDTO();
+        dto.setId(gerarIdComVolume(produto.getIdProduto(), volumeMl));
+        dto.setNome("Body Splash " + produto.getNome() + " " + volume);
+        dto.setPrecoVenda(preco.doubleValue());
+        return dto;
+    }
+
+    private Long gerarIdComVolume(Long produtoId, int volumeMl) {
+        if (produtoId == null) {
+            return (long) volumeMl;
+        }
+        return produtoId * 1000L + volumeMl;
     }
 
     private void validarFiltros(int page, int size, Boolean vendaFinalizada, Boolean vendaCancelada) {

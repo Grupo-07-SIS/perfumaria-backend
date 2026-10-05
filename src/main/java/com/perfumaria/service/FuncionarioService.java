@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import com.perfumaria.dto.funcionario.FuncionarioRequestDTO;
 import com.perfumaria.dto.funcionario.FuncionarioResponseDTO;
+import com.perfumaria.exception.DadosInvalidosException;
 import com.perfumaria.exception.EmailDuplicadoException;
 import com.perfumaria.exception.RecursoNaoEncontradoException;
 import com.perfumaria.mapper.FuncionarioMapper;
@@ -113,9 +114,18 @@ public class FuncionarioService {
     }
 
     public void remover(UUID id) {
-        if (!funcionarioRepository.existsById(id)) {
-            throw new RecursoNaoEncontradoException("Funcionário não encontrado");
+        Usuario usuario = funcionarioRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Funcionário não encontrado"));
+
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.isAuthenticated()
+                && !"anonymousUser".equals(authentication.getName())) {
+            Usuario usuarioLogado = usuarioRepository.findByEmail(authentication.getName()).orElse(null);
+            if (usuarioLogado != null && usuarioLogado.getIdUsuario().equals(usuario.getIdUsuario())) {
+                throw new DadosInvalidosException("Você não pode remover seu próprio usuário administrador");
+            }
         }
+
         funcionarioRepository.deleteById(id);
     }
 
