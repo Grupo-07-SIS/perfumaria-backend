@@ -216,17 +216,22 @@ public class VendaService {
     public List<ProdutoResponseDTO> buscarItensParaVenda(String nome) {
         String termo = nome == null ? "" : nome.trim();
         List<ProdutoResponseDTO> produtos = produtoRepository.findByNomeContainingIgnoreCase(termo).stream()
+                .filter(produto -> Integer.valueOf(1).equals(produto.getStatus()))
                 .map(VendaMapper::toProdutoResponse)
                 .toList();
 
         List<ProdutoResponseDTO> decants = decantsPrecoRepository.findAll().stream()
                 .filter(decant -> decant.getPerfume() != null)
+                .filter(decant -> Integer.valueOf(1).equals(decant.getStatus())
+                        && Integer.valueOf(1).equals(decant.getPerfume().getStatus()))
                 .filter(decant -> termo.isBlank() || decant.getPerfume().getNome().toLowerCase().contains(termo.toLowerCase()))
                 .flatMap(this::extrairOpcoesDecant)
                 .toList();
 
         List<ProdutoResponseDTO> bodySplash = bodySplashPrecoRepository.findAll().stream()
                 .filter(produto -> produto.getProduto() != null)
+                .filter(produto -> Integer.valueOf(1).equals(produto.getStatus())
+                        && Integer.valueOf(1).equals(produto.getProduto().getStatus()))
                 .filter(produto -> termo.isBlank() || produto.getProduto().getNome().toLowerCase().contains(termo.toLowerCase()))
                 .flatMap(this::extrairOpcoesBodySplash)
                 .toList();
@@ -304,6 +309,7 @@ public class VendaService {
 
         Produto produtoBase = produtoRepository.findById(itemReq.getProdutoId()).orElse(null);
         if (produtoBase != null) {
+            validarProdutoAtivo(produtoBase);
             validarEstoqueProduto(produtoBase, itemReq.getQuantidade());
             return new ItemVendaResolvido(produtoBase, TipoItemVenda.PRODUTO, null, produtoBase.getPrecoVenda(), produtoBase.getNome(), itemReq.getQuantidade());
         }
@@ -318,6 +324,8 @@ public class VendaService {
         Produto produtoReferencia = produtoRepository.findById(produtoBaseId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Produto-base nao encontrado"));
 
+        validarProdutoAtivo(produtoReferencia);
+
         if (produtoReferencia.getCategoria() == null || produtoReferencia.getCategoria().getNome() == null) {
             throw new DadosInvalidosException("Produto sem categoria nao pode ser vendido como apresentacao fracionada");
         }
@@ -330,6 +338,9 @@ public class VendaService {
                     .orElseThrow(() -> new RecursoNaoEncontradoException("Preco de decant nao encontrado para o perfume informado"));
 
             BigDecimal precoUnitario = resolverPrecoDecant(decant, volumeMl);
+            if (!Integer.valueOf(1).equals(decant.getStatus())) {
+                throw new DadosInvalidosException("Preco de decant inativo nao pode ser vendido");
+            }
             if (precoUnitario == null) {
                 throw new DadosInvalidosException("Volume de decant nao suportado: " + volumeMl + "ml");
             }
@@ -344,6 +355,9 @@ public class VendaService {
                     .orElseThrow(() -> new RecursoNaoEncontradoException("Preco de body splash nao encontrado para o produto informado"));
 
             BigDecimal precoUnitario = resolverPrecoBodySplash(bodySplash, volumeMl);
+            if (!Integer.valueOf(1).equals(bodySplash.getStatus())) {
+                throw new DadosInvalidosException("Preco de body splash inativo nao pode ser vendido");
+            }
             if (precoUnitario == null) {
                 throw new DadosInvalidosException("Volume de body splash nao suportado: " + volumeMl + "ml");
             }
@@ -352,6 +366,12 @@ public class VendaService {
         }
 
         throw new DadosInvalidosException("ID de produto virtual invalido para a categoria atual");
+    }
+
+    private void validarProdutoAtivo(Produto produto) {
+        if (!Integer.valueOf(1).equals(produto.getStatus())) {
+            throw new DadosInvalidosException("Produto inativo nao pode ser vendido");
+        }
     }
 
     private BigDecimal resolverPrecoDecant(DecantsPreco decant, int volumeMl) {

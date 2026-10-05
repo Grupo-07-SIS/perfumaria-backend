@@ -17,6 +17,17 @@ public class DecantsPreco {
     @JoinColumn(name = "Produto_idProduto", nullable = false)
     private Produto perfume;
 
+    @Column(nullable = false)
+    private Integer status = 1;
+
+    public Integer getStatus() {
+        return status;
+    }
+
+    public void setStatus(Integer status) {
+        this.status = status;
+    }
+
     @Column(name = "preco2ml")
     private BigDecimal preco2ml;
     @Column(name = "preco3ml")

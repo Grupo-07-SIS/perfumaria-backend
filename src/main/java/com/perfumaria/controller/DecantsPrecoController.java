@@ -27,7 +27,7 @@ public class DecantsPrecoController {
         private DecantsPrecoService decantsPrecoService;
 
     @GetMapping
-    @Operation(summary = "Listar todos os preços de decants", description = "Retorna a tabela completa de precos de decants para todos os produtos.")
+    @Operation(summary = "Listar precos ativos de decants", description = "Retorna apenas precos ativos vinculados a perfumes ativos, com filtros aplicados antes da paginacao.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Pagina de precos de decants retornada com sucesso"),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
@@ -41,7 +41,7 @@ public class DecantsPrecoController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Buscar preço de decant por ID", description = "Busca o registro de preco de decant pelo seu identificador unico.")
+    @Operation(summary = "Buscar preço de decant por ID", description = "Busca um preco ativo vinculado a um perfume ativo. Registros inativos retornam 404.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Preco de decant encontrado", content = @Content(schema = @Schema(implementation = DecantsPrecoResponseDTO.class))),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
@@ -80,7 +80,7 @@ public class DecantsPrecoController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Remover preço de decant", description = "Remove um registro de preco de decant pelo seu ID.")
+    @Operation(summary = "Inativar preco de decant", description = "Inativa definitivamente o registro, preservando precos e vinculo com o perfume. Nao permite reativacao nem reutilizacao em outro produto.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Preco de decant removido com sucesso"),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),

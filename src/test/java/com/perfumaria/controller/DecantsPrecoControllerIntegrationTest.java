@@ -160,7 +160,7 @@ class DecantsPrecoControllerIntegrationTest {
         }
 
         private Long criarPerfume(String nome) {
-        Categoria categoria = categoriaRepository.findAll().stream().findFirst().orElseThrow();
+        Categoria categoria = categoriaRepository.findByNomeIgnoreCase("Perfume").orElseThrow();
         Organizacao organizacao = new Organizacao();
         organizacao.setIdOrganizacao(1L);
         Produto perfume = new Produto();

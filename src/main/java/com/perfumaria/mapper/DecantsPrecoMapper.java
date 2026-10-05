@@ -27,6 +27,7 @@ public class DecantsPrecoMapper {
     public static DecantsPrecoResponseDTO toResponse(DecantsPreco entity) {
         DecantsPrecoResponseDTO dto = new DecantsPrecoResponseDTO();
         dto.setId(entity.getId());
+        dto.setStatus(entity.getStatus());
         if (entity.getPerfume() != null) {
             dto.setPerfumeId(entity.getPerfume().getIdProduto());
             dto.setPerfumeNome(entity.getPerfume().getNome());

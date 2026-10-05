@@ -107,6 +107,7 @@ CREATE TABLE IF NOT EXISTS Produto (
 
 CREATE TABLE IF NOT EXISTS DecantsPreco (
     idDecantsPreco    INT            NOT NULL AUTO_INCREMENT,
+    status            TINYINT        NOT NULL DEFAULT 1,
     Produto_idProduto INT            NOT NULL,
     preco2ml          DECIMAL(10,2)  NULL,
     preco3ml          DECIMAL(10,2)  NULL,
@@ -117,11 +118,11 @@ CREATE TABLE IF NOT EXISTS DecantsPreco (
     CONSTRAINT fk_decants_produto
         FOREIGN KEY (Produto_idProduto)
         REFERENCES Produto (idProduto)
-        ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS BodySplashPreco (
     idBodySplashPreco INT            NOT NULL AUTO_INCREMENT,
+    status            TINYINT        NOT NULL DEFAULT 1,
     Produto_idProduto INT            NOT NULL,
     preco10ml         DECIMAL(10,2)  NULL,
     preco15ml         DECIMAL(10,2)  NULL,
@@ -133,7 +134,6 @@ CREATE TABLE IF NOT EXISTS BodySplashPreco (
     CONSTRAINT fk_bodysplash_produto
         FOREIGN KEY (Produto_idProduto)
         REFERENCES Produto (idProduto)
-        ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS Venda (

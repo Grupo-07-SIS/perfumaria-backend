@@ -4,8 +4,22 @@ import com.perfumaria.model.DecantsPreco;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import java.util.Optional;
 
 public interface DecantsPrecoRepository extends JpaRepository<DecantsPreco, Long> {
+
+    @Query("""
+            select d from DecantsPreco d
+            where d.status = 1 and d.perfume.status = 1
+              and (:perfumeId is null or d.perfume.idProduto = :perfumeId)
+              and (:busca is null or lower(d.perfume.nome) like lower(concat('%', :busca, '%')))
+            """)
+    Page<DecantsPreco> buscarAtivos(@Param("perfumeId") Long perfumeId,
+                                   @Param("busca") String busca, Pageable pageable);
+
+    Optional<DecantsPreco> findByPerfume_IdProduto(Long perfumeId);
 
     Page<DecantsPreco> findByPerfume_IdProduto(Long perfumeId, Pageable pageable);
 

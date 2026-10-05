@@ -2,6 +2,30 @@
 
 API REST desenvolvida com **Spring Boot** para o sistema de gerenciamento de uma perfumaria.
 
+## Inativacao definitiva de produtos
+
+`DELETE /produtos/{id}` define `status=0` no produto e nos registros vinculados de
+`DecantsPreco` e `BodySplashPreco`, na mesma transacao. Nenhum registro, preco,
+estoque ou vinculo com itens de venda e apagado. Para produtos sem fracionados,
+somente o produto e inativado. Chamadas repetidas continuam retornando 204.
+
+Produtos e precos inativos nao podem ser alterados, reativados ou usados em novas
+vendas. Para comercializar novamente, cadastre um novo produto, mesmo com o mesmo
+nome, e novos precos vinculados ao novo ID. Os endpoints DELETE de precos
+fracionados tambem inativam definitivamente, sem excluir seus registros.
+
+A listagem de produtos retorna ativos por padrao; `status=0` permite consultar
+inativos. A consulta do produto por ID preserva acesso aos registros inativos.
+Listagens e buscas de precos fracionados retornam somente precos ativos vinculados
+a produtos ativos; consultas por ID de precos inativos retornam 404, sem apagar
+os registros do banco. As respostas de precos incluem `status`. Os selects por
+categoria e a busca de itens para venda excluem inativos. O historico de vendas
+continua usando os dados gravados no momento da venda.
+
+O H2 inicializado por `schema.sql` ja inclui as novas colunas e chaves estrangeiras
+sem exclusao em cascata. Para bancos MySQL existentes, aplique
+`docs/migracao-inativacao-produtos.sql` antes de publicar a nova API.
+
 ---
 
 ## 📋 Pré-requisitos

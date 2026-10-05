@@ -98,7 +98,7 @@ class BodySplashPrecoControllerIntegrationTest {
     }
 
     private Long criarProdutoUnico(String nome) {
-        Categoria categoria = categoriaRepository.findAll().stream().findFirst().orElseThrow();
+        Categoria categoria = categoriaRepository.findByNomeIgnoreCase("Body Splash").orElseThrow();
         Organizacao org = new Organizacao();
         org.setIdOrganizacao(1L);
         Produto p = new Produto();

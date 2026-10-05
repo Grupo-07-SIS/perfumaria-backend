@@ -27,7 +27,7 @@ public class BodySplashPrecoController {
     private BodySplashPrecoService bodySplashPrecoService;
 
     @GetMapping
-    @Operation(summary = "Listar todos os preços de body splash", description = "Retorna a tabela completa de precos de body splash para todos os produtos.")
+    @Operation(summary = "Listar precos ativos de body splash", description = "Retorna apenas precos ativos vinculados a produtos ativos, com filtros aplicados antes da paginacao.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Pagina de precos de body splash retornada com sucesso"),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
@@ -41,7 +41,7 @@ public class BodySplashPrecoController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Buscar preço de body splash por ID", description = "Busca o registro de preco de body splash pelo seu identificador unico.")
+    @Operation(summary = "Buscar preço de body splash por ID", description = "Busca um preco ativo vinculado a um produto ativo. Registros inativos retornam 404.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Preco de body splash encontrado", content = @Content(schema = @Schema(implementation = BodySplashPrecoResponseDTO.class))),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
@@ -81,7 +81,7 @@ public class BodySplashPrecoController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Remover preço de body splash", description = "Remove um registro de preco de body splash pelo seu ID.")
+    @Operation(summary = "Inativar preco de body splash", description = "Inativa definitivamente o registro, preservando precos e vinculo com o produto. Nao permite reativacao nem reutilizacao em outro produto.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Preco de body splash removido com sucesso"),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),

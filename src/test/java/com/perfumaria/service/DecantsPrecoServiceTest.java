@@ -5,6 +5,7 @@ import com.perfumaria.dto.decantspreco.DecantsPrecoResponseDTO;
 import com.perfumaria.exception.DadosInvalidosException;
 import com.perfumaria.exception.RecursoNaoEncontradoException;
 import com.perfumaria.model.DecantsPreco;
+import com.perfumaria.model.Categoria;
 import com.perfumaria.model.Produto;
 import com.perfumaria.repository.DecantsPrecoRepository;
 import com.perfumaria.repository.ProdutoRepository;
@@ -46,7 +47,7 @@ class DecantsPrecoServiceTest {
     @Test
     void deveListarPaginadoComFiltroDePerfume() {
         DecantsPreco entity = entity(1L, produto(7L, "Sauvage"));
-        when(decantsPrecoRepository.findByPerfume_IdProduto(eq(7L), any(Pageable.class)))
+        when(decantsPrecoRepository.buscarAtivos(eq(7L), eq(null), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(entity)));
 
         Page<DecantsPrecoResponseDTO> resultado = service.listar(0, 20, 7L);
@@ -105,9 +106,9 @@ class DecantsPrecoServiceTest {
         when(decantsPrecoRepository.save(entity)).thenReturn(entity);
         assertEquals(8L, service.atualizar(1L, request(8L)).getPerfumeId());
 
-        when(decantsPrecoRepository.existsById(1L)).thenReturn(true);
         service.remover(1L);
-        verify(decantsPrecoRepository).deleteById(1L);
+        assertEquals(0, entity.getStatus());
+        verify(decantsPrecoRepository, never()).deleteById(any());
     }
 
     @Test
@@ -120,6 +121,10 @@ class DecantsPrecoServiceTest {
         Produto produto = new Produto();
         produto.setIdProduto(id);
         produto.setNome(nome);
+        produto.setStatus(1);
+        Categoria categoria = new Categoria();
+        categoria.setNome("Perfume");
+        produto.setCategoria(categoria);
         return produto;
     }
 

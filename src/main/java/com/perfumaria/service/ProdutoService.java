@@ -25,6 +25,8 @@ import com.perfumaria.model.Organizacao;
 import com.perfumaria.model.Produto;
 import com.perfumaria.model.Usuario;
 import com.perfumaria.repository.CategoriaRepository;
+import com.perfumaria.repository.DecantsPrecoRepository;
+import com.perfumaria.repository.BodySplashPrecoRepository;
 import com.perfumaria.repository.ProdutoRepository;
 import com.perfumaria.repository.UsuarioRepository;
 
@@ -51,9 +53,16 @@ public class ProdutoService {
     @Autowired
     private UsuarioRepository usuarioRepository;
 
+    @Autowired
+    private DecantsPrecoRepository decantsPrecoRepository;
+
+    @Autowired
+    private BodySplashPrecoRepository bodySplashPrecoRepository;
+
     @Transactional(readOnly = true)
     public List<ProdutoResponseDTO> listar() {
         return produtoRepository.findAll().stream()
+                .filter(produto -> Integer.valueOf(1).equals(produto.getStatus()))
                 .map(ProdutoMapper::toResponse)
                 .toList();
     }
@@ -75,9 +84,8 @@ public class ProdutoService {
         Sort sort = resolverOrdenacao(ordenacao);
         Specification<Produto> filtros = Specification.where(null);
 
-        if (status != null) {
-            filtros = filtros.and((root, query, cb) -> cb.equal(root.get("status"), status));
-        }
+        int statusFiltro = status == null ? 1 : status;
+        filtros = filtros.and((root, query, cb) -> cb.equal(root.get("status"), statusFiltro));
         if (marca != null && !marca.isBlank()) {
             String termo = "%" + marca.trim().toLowerCase() + "%";
             filtros = filtros.and((root, query, cb) -> cb.like(cb.lower(root.get("marca")), termo));
@@ -129,6 +137,10 @@ public class ProdutoService {
         Produto produto = produtoRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Produto nao encontrado"));
 
+        if (!Integer.valueOf(1).equals(produto.getStatus())) {
+            throw new DadosInvalidosException("Produto inativo nao pode ser alterado ou reativado. Cadastre um novo produto");
+        }
+
         Categoria categoria = resolverCategoria(request.getFkCategoria());
 
         produto.setNome(request.getNome());
@@ -147,10 +159,20 @@ public class ProdutoService {
 
     @Transactional
     public void remover(Long id) {
-        if (!produtoRepository.existsById(id)) {
-            throw new RecursoNaoEncontradoException("Produto nao encontrado");
-        }
-        produtoRepository.deleteById(id);
+        Produto produto = produtoRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Produto nao encontrado"));
+        produto.setStatus(0);
+        produtoRepository.save(produto);
+
+        // Use os vinculos existentes, mesmo se a categoria tiver sido alterada.
+        decantsPrecoRepository.findByPerfume_IdProduto(id).ifPresent(precos -> {
+            precos.setStatus(0);
+            decantsPrecoRepository.save(precos);
+        });
+        bodySplashPrecoRepository.findByProduto_IdProduto(id).ifPresent(precos -> {
+            precos.setStatus(0);
+            bodySplashPrecoRepository.save(precos);
+        });
     }
 
     @Transactional(readOnly = true)
@@ -159,6 +181,7 @@ public class ProdutoService {
             throw new DadosInvalidosException("Parametro nome e obrigatorio");
         }
         return produtoRepository.findByNomeContainingIgnoreCase(nome).stream()
+                .filter(produto -> Integer.valueOf(1).equals(produto.getStatus()))
                 .map(ProdutoMapper::toResponse)
                 .toList();
     }
@@ -175,6 +198,7 @@ public class ProdutoService {
 
         return produtoRepository.findByCategoria_NomeIgnoreCaseOrderByNomeAsc(categoria.getNome())
                 .stream()
+                .filter(produto -> Integer.valueOf(1).equals(produto.getStatus()))
                 .map(ProdutoMapper::toSelectDTO)
                 .toList();
     }

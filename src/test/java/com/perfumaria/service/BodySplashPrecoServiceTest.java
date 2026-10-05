@@ -4,6 +4,7 @@ import com.perfumaria.dto.bodysplashpreco.BodySplashPrecoRequestDTO;
 import com.perfumaria.dto.bodysplashpreco.BodySplashPrecoResponseDTO;
 import com.perfumaria.exception.RecursoNaoEncontradoException;
 import com.perfumaria.model.BodySplashPreco;
+import com.perfumaria.model.Categoria;
 import com.perfumaria.model.Produto;
 import com.perfumaria.repository.BodySplashPrecoRepository;
 import com.perfumaria.repository.ProdutoRepository;
@@ -47,6 +48,10 @@ class BodySplashPrecoServiceTest {
         Produto p = new Produto();
         p.setIdProduto(id);
         p.setNome(nome);
+        p.setStatus(1);
+        Categoria categoria = new Categoria();
+        categoria.setNome("Body Splash");
+        p.setCategoria(categoria);
         return p;
     }
 
@@ -85,7 +90,7 @@ class BodySplashPrecoServiceTest {
         void deveRetornarLista() {
             Produto p1 = buildProduto(1L, "Body Splash Sauvage");
             Produto p2 = buildProduto(2L, "Body Splash Bleu");
-                when(bodySplashPrecoRepository.findAll(any(Pageable.class)))
+                when(bodySplashPrecoRepository.buscarAtivos(eq(null), eq(null), any(Pageable.class)))
                     .thenReturn(new PageImpl<>(List.of(buildEntity(1L, p1), buildEntity(2L, p2))));
 
                 Page<BodySplashPrecoResponseDTO> resultado = bodySplashPrecoService.listar(0, 20, null);
@@ -101,7 +106,7 @@ class BodySplashPrecoServiceTest {
             @DisplayName("deve filtrar por produto")
             void deveFiltrarPorProduto() {
                 Produto produto = buildProduto(1L, "Body Splash Sauvage");
-                when(bodySplashPrecoRepository.findByProduto_IdProduto(eq(1L), any(Pageable.class)))
+                when(bodySplashPrecoRepository.buscarAtivos(eq(1L), eq(null), any(Pageable.class)))
                     .thenReturn(new PageImpl<>(List.of(buildEntity(1L, produto))));
 
                 Page<BodySplashPrecoResponseDTO> resultado = bodySplashPrecoService.listar(0, 20, 1L);
@@ -285,17 +290,20 @@ class BodySplashPrecoServiceTest {
         @Test
         @DisplayName("deve remover registro existente")
         void deveRemover() {
-            when(bodySplashPrecoRepository.existsById(1L)).thenReturn(true);
+            BodySplashPreco entity = buildEntity(1L, buildProduto(1L, "Body Splash"));
+            when(bodySplashPrecoRepository.findById(1L)).thenReturn(Optional.of(entity));
 
             bodySplashPrecoService.remover(1L);
 
-            verify(bodySplashPrecoRepository).deleteById(1L);
+            assertEquals(0, entity.getStatus());
+            verify(bodySplashPrecoRepository).save(entity);
+            verify(bodySplashPrecoRepository, never()).deleteById(anyLong());
         }
 
         @Test
         @DisplayName("deve lançar 404 quando registro não encontrado")
         void deveLancar404() {
-            when(bodySplashPrecoRepository.existsById(99L)).thenReturn(false);
+            when(bodySplashPrecoRepository.findById(99L)).thenReturn(Optional.empty());
 
             assertThrows(RecursoNaoEncontradoException.class,
                     () -> bodySplashPrecoService.remover(99L));

@@ -17,6 +17,17 @@ public class BodySplashPreco {
     @JoinColumn(name = "Produto_idProduto")
     private Produto produto;
 
+    @Column(nullable = false)
+    private Integer status = 1;
+
+    public Integer getStatus() {
+        return status;
+    }
+
+    public void setStatus(Integer status) {
+        this.status = status;
+    }
+
     private BigDecimal preco10ml;
     private BigDecimal preco15ml;
     private BigDecimal preco20ml;

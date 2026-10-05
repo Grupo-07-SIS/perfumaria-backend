@@ -36,20 +36,18 @@ public class DecantsPrecoService {
     public Page<DecantsPrecoResponseDTO> listar(int page, int size, Long perfumeId, String busca) {
         validarPaginacao(page, size);
         Pageable pageable = PageRequest.of(page, size);
-        Page<DecantsPreco> registros;
-        if (perfumeId != null) {
-            registros = decantsPrecoRepository.findByPerfume_IdProduto(perfumeId, pageable);
-        } else if (busca != null && !busca.isBlank()) {
-            registros = decantsPrecoRepository.findByPerfume_NomeContainingIgnoreCase(busca.trim(), pageable);
-        } else {
-            registros = decantsPrecoRepository.findAll(pageable);
-        }
+        String termo = perfumeId == null && busca != null && !busca.isBlank() ? busca.trim() : null;
+        Page<DecantsPreco> registros = decantsPrecoRepository.buscarAtivos(perfumeId, termo, pageable);
         return registros.map(DecantsPrecoMapper::toResponse);
     }
 
     @Transactional(readOnly = true)
     public DecantsPrecoResponseDTO buscarPorId(Long id) {
-        return DecantsPrecoMapper.toResponse(buscarEntidade(id));
+        DecantsPreco entity = decantsPrecoRepository.findById(id)
+                .filter(precos -> Integer.valueOf(1).equals(precos.getStatus())
+                        && Integer.valueOf(1).equals(precos.getPerfume().getStatus()))
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Preco de decant nao encontrado"));
+        return DecantsPrecoMapper.toResponse(entity);
     }
 
     @Transactional
@@ -66,6 +64,10 @@ public class DecantsPrecoService {
     @Transactional
     public DecantsPrecoResponseDTO atualizar(Long id, DecantsPrecoRequestDTO request) {
         DecantsPreco entity = buscarEntidade(id);
+        if (!Integer.valueOf(1).equals(entity.getStatus())
+                || !Integer.valueOf(1).equals(entity.getPerfume().getStatus())) {
+            throw new DadosInvalidosException("Preco de decant inativo nao pode ser alterado ou reativado. Cadastre um novo produto");
+        }
         Produto perfume = buscarPerfume(request.getPerfumeId());
         validarProdutoParaDecant(perfume);
         if (decantsPrecoRepository.existsByPerfume_IdProdutoAndIdNot(request.getPerfumeId(), id)) {
@@ -77,10 +79,9 @@ public class DecantsPrecoService {
 
     @Transactional
     public void remover(Long id) {
-        if (!decantsPrecoRepository.existsById(id)) {
-            throw new RecursoNaoEncontradoException("Preco de decant nao encontrado");
-        }
-        decantsPrecoRepository.deleteById(id);
+        DecantsPreco entity = buscarEntidade(id);
+        entity.setStatus(0);
+        decantsPrecoRepository.save(entity);
     }
 
     private DecantsPreco buscarEntidade(Long id) {
@@ -94,6 +95,9 @@ public class DecantsPrecoService {
     }
 
     private void validarProdutoParaDecant(Produto perfume) {
+        if (!Integer.valueOf(1).equals(perfume.getStatus())) {
+            throw new DadosInvalidosException("Produto inativo nao pode receber precos de decant. Cadastre um novo produto");
+        }
         if (perfume.getCategoria() == null || perfume.getCategoria().getNome() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Perfume sem categoria nao pode ter precificacao de decant");
         }

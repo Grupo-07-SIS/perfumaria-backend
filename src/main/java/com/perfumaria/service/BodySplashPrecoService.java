@@ -36,20 +36,16 @@ public class BodySplashPrecoService {
     public Page<BodySplashPrecoResponseDTO> listar(int page, int size, Long produtoId, String busca) {
         validarPaginacao(page, size);
         Pageable pageable = PageRequest.of(page, size);
-        Page<BodySplashPreco> registros;
-        if (produtoId != null) {
-            registros = bodySplashPrecoRepository.findByProduto_IdProduto(produtoId, pageable);
-        } else if (busca != null && !busca.isBlank()) {
-            registros = bodySplashPrecoRepository.findByProduto_NomeContainingIgnoreCase(busca.trim(), pageable);
-        } else {
-            registros = bodySplashPrecoRepository.findAll(pageable);
-        }
+        String termo = produtoId == null && busca != null && !busca.isBlank() ? busca.trim() : null;
+        Page<BodySplashPreco> registros = bodySplashPrecoRepository.buscarAtivos(produtoId, termo, pageable);
         return registros.map(BodySplashPrecoMapper::toResponse);
     }
 
     @Transactional(readOnly = true)
     public BodySplashPrecoResponseDTO buscarPorId(Long id) {
         BodySplashPreco entity = bodySplashPrecoRepository.findById(id)
+                .filter(precos -> Integer.valueOf(1).equals(precos.getStatus())
+                        && Integer.valueOf(1).equals(precos.getProduto().getStatus()))
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Preco de body splash nao encontrado"));
         return BodySplashPrecoMapper.toResponse(entity);
     }
@@ -74,6 +70,11 @@ public class BodySplashPrecoService {
         BodySplashPreco entity = bodySplashPrecoRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Preco de body splash nao encontrado"));
 
+        if (!Integer.valueOf(1).equals(entity.getStatus())
+                || !Integer.valueOf(1).equals(entity.getProduto().getStatus())) {
+            throw new DadosInvalidosException("Preco de body splash inativo nao pode ser alterado ou reativado. Cadastre um novo produto");
+        }
+
         Produto produto = produtoRepository.findById(request.getProdutoId())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Produto nao encontrado"));
 
@@ -89,13 +90,16 @@ public class BodySplashPrecoService {
 
     @Transactional
     public void remover(Long id) {
-        if (!bodySplashPrecoRepository.existsById(id)) {
-            throw new RecursoNaoEncontradoException("Preco de body splash nao encontrado");
-        }
-        bodySplashPrecoRepository.deleteById(id);
+        BodySplashPreco entity = bodySplashPrecoRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Preco de body splash nao encontrado"));
+        entity.setStatus(0);
+        bodySplashPrecoRepository.save(entity);
     }
 
     private void validarProdutoParaBodySplash(Produto produto) {
+        if (!Integer.valueOf(1).equals(produto.getStatus())) {
+            throw new DadosInvalidosException("Produto inativo nao pode receber precos de body splash. Cadastre um novo produto");
+        }
         if (produto.getCategoria() == null || produto.getCategoria().getNome() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Produto sem categoria nao pode ter precificacao de body splash");
         }

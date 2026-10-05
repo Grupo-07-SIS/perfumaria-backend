@@ -824,17 +824,18 @@ class ProdutosControllerIntegrationTest {
         }
 
         @Test
-        @DisplayName("CT-PRODUTOS-041/064: produto removido retorna 404 em GET /{id}")
-        void produtoRemovidoRetorna404NaConsulta() throws Exception {
+        @DisplayName("CT-PRODUTOS-041/064: produto inativo continua acessivel para rastreabilidade")
+        void produtoRemovidoContinuaAcessivelNaConsulta() throws Exception {
             long id = criarProdutoRetornandoId("RemBusca", CATEGORIA_PERFUME);
 
             mockMvc.perform(delete("/produtos/{id}", id)
                             .header(HttpHeaders.AUTHORIZATION, bearer()))
                     .andExpect(status().isNoContent());
 
-            mockMvc.perform(get("/produtos/{id}", id)
+            mockMvc.perform(get("/produtos/id/{id}", id)
                             .header(HttpHeaders.AUTHORIZATION, bearer()))
-                    .andExpect(status().isNotFound());
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.status").value(0));
         }
 
         @Test

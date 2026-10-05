@@ -9,6 +9,8 @@ import com.perfumaria.model.Organizacao;
 import com.perfumaria.model.Produto;
 import com.perfumaria.model.Usuario;
 import com.perfumaria.repository.CategoriaRepository;
+import com.perfumaria.repository.DecantsPrecoRepository;
+import com.perfumaria.repository.BodySplashPrecoRepository;
 import com.perfumaria.repository.ProdutoRepository;
 import com.perfumaria.repository.UsuarioRepository;
 import org.junit.jupiter.api.AfterEach;
@@ -51,6 +53,12 @@ class ProdutoServiceTest {
 
     @Mock
     private UsuarioRepository usuarioRepository;
+
+    @Mock
+    private DecantsPrecoRepository decantsPrecoRepository;
+
+    @Mock
+    private BodySplashPrecoRepository bodySplashPrecoRepository;
 
     @InjectMocks
     private ProdutoService produtoService;
@@ -289,15 +297,18 @@ class ProdutoServiceTest {
         @Test
         @DisplayName("deve remover produto existente")
         void deveRemoverProdutoExistente() {
-            when(produtoRepository.existsById(1L)).thenReturn(true);
+            Produto produto = buildProduto(1L);
+            when(produtoRepository.findById(1L)).thenReturn(Optional.of(produto));
             produtoService.remover(1L);
-            verify(produtoRepository).deleteById(1L);
+            assertEquals(0, produto.getStatus());
+            verify(produtoRepository).save(produto);
+            verify(produtoRepository, never()).deleteById(any());
         }
 
         @Test
         @DisplayName("deve lançar RecursoNaoEncontradoException quando produto não existe")
         void deveLancarQuandoNaoEncontrado() {
-            when(produtoRepository.existsById(999L)).thenReturn(false);
+            when(produtoRepository.findById(999L)).thenReturn(Optional.empty());
             assertThrows(RecursoNaoEncontradoException.class, () -> produtoService.remover(999L));
         }
     }

@@ -91,6 +91,7 @@ class VendaServiceTest {
         p.setIdProduto(id);
         p.setNome(nome);
         p.setPrecoVenda(precoVenda);
+        p.setStatus(1);
         return p;
     }
 

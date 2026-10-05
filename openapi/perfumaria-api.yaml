@@ -453,7 +453,7 @@ paths:
     get:
       tags: [Produtos]
       summary: Listar produtos com paginação e filtros
-      description: Retorna produtos paginados, com dados de categoria e organizacao.
+      description: Retorna produtos ativos por padrao, paginados, com dados de categoria e organizacao. Use status=0 para consultar inativos definitivos.
       parameters:
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/SizeParam'
@@ -546,7 +546,7 @@ paths:
     put:
       tags: [Produtos]
       summary: Atualizar produto
-      description: Atualiza os dados de um produto existente.
+      description: Atualiza os dados de um produto ativo. Produtos inativados definitivamente nao podem ser alterados nem reativados.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       requestBody:
@@ -571,7 +571,7 @@ paths:
     delete:
       tags: [Produtos]
       summary: Remover produto
-      description: Remove um produto do sistema pelo seu ID.
+      description: Inativa definitivamente o produto e seus precos fracionados, preservando vinculos e historico de vendas. Nao permite reativacao; cadastre um novo produto para novos vinculos.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
@@ -898,6 +898,7 @@ paths:
     get:
       tags: [Decants Preço]
       summary: Listar preços de decants com paginação
+      description: Retorna somente precos ativos vinculados a perfumes ativos. Os filtros sao aplicados antes da paginacao.
       parameters:
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/SizeParam'
@@ -948,7 +949,7 @@ paths:
     get:
       tags: [Decants Preço]
       summary: Buscar preço de decant por ID
-      description: Busca o registro de preco de decant pelo seu identificador unico.
+      description: Busca um preco ativo vinculado a um perfume ativo. Registros inativos retornam 404.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
@@ -990,7 +991,7 @@ paths:
     delete:
       tags: [Decants Preço]
       summary: Remover preço de decant
-      description: Remove um registro de preco de decant pelo seu ID.
+      description: Inativa definitivamente o registro, preservando precos e vinculo com o perfume. Nao permite reativacao nem reutilizacao em outro produto.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
@@ -1005,6 +1006,7 @@ paths:
     get:
       tags: [Body Splash Preço]
       summary: Listar preços de body splash com paginação
+      description: Retorna somente precos ativos vinculados a produtos ativos. Os filtros sao aplicados antes da paginacao.
       parameters:
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/SizeParam'
@@ -1052,6 +1054,7 @@ paths:
     get:
       tags: [Body Splash Preço]
       summary: Buscar preço de body splash por ID
+      description: Busca um preco ativo vinculado a um produto ativo. Registros inativos retornam 404.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
@@ -1088,6 +1091,7 @@ paths:
     delete:
       tags: [Body Splash Preço]
       summary: Remover preço de body splash
+      description: Inativa definitivamente o registro, preservando precos e vinculo com o produto. Nao permite reativacao nem reutilizacao em outro produto.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
@@ -1439,6 +1443,10 @@ components:
       type: object
       description: O runtime retorna produtoNome, sem produtoId.
       properties:
+        status:
+          type: integer
+          enum: [0, 1]
+          description: 1 ativo; 0 inativo definitivamente.
         id:
           type: integer
           format: int64
@@ -1641,6 +1649,10 @@ components:
     DecantsPrecoResponseDTO:
       type: object
       properties:
+        status:
+          type: integer
+          enum: [0, 1]
+          description: 1 ativo; 0 inativo definitivamente.
         id:
           type: integer
           format: int64
