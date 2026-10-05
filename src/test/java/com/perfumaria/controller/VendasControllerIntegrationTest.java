@@ -95,7 +95,7 @@ class VendasControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.number").value(0))
                 .andExpect(jsonPath("$.size").value(20))
-                .andExpect(jsonPath("$.totalElements").value(4))
+                .andExpect(jsonPath("$.totalElements").value(16))
                 .andExpect(jsonPath("$.content[0].tipoVenda").exists())
                 .andExpect(jsonPath("$.content[0].status").exists())
                 .andExpect(jsonPath("$.content[0].tipoDesconto").exists());
@@ -108,7 +108,7 @@ class VendasControllerIntegrationTest {
                         .param("tipoVenda", "ONLINE")
                         .param("canalVendaOnline", "WHATSAPP"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.totalElements").value(5))
                 .andExpect(jsonPath("$.content[0].tipoVenda").value("ONLINE"))
                 .andExpect(jsonPath("$.content[0].canalVendaOnline").value("WHATSAPP"));
     }
@@ -118,7 +118,7 @@ class VendasControllerIntegrationTest {
     void deveFiltrarFinalizadas() throws Exception {
         mockMvc.perform(get("/vendas").param("vendaFinalizada", "true"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.totalElements").value(9))
                 .andExpect(jsonPath("$.content[0].status").value("FINALIZADA"))
                 .andExpect(jsonPath("$.content[1].status").value("FINALIZADA"));
     }
@@ -128,7 +128,7 @@ class VendasControllerIntegrationTest {
     void deveFiltrarCanceladas() throws Exception {
         mockMvc.perform(get("/vendas").param("vendaCancelada", "true"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.totalElements").value(3))
                 .andExpect(jsonPath("$.content[0].status").value("CANCELADA"));
     }
 
@@ -137,7 +137,7 @@ class VendasControllerIntegrationTest {
     void deveFiltrarPorNomeCliente() throws Exception {
         mockMvc.perform(get("/vendas").param("nomeCliente", "maria"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.totalElements").value(7))
                 .andExpect(jsonPath("$.content[0].clienteNome").value("Maria Silva"));
     }
 
@@ -159,5 +159,51 @@ class VendasControllerIntegrationTest {
 
         mockMvc.perform(get("/vendas").param("size", "101"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void deveTerNovasVendasComItensETotaisConsistentes() throws Exception {
+        assertEquals(0, jdbcTemplate.queryForObject("""
+                select count(*) from Venda
+                where tipo is null or tipo not in
+                    ('Pix', 'Cartão de crédito', 'Cartão de débito', 'Dinheiro', 'Transferência bancária')
+                """, Integer.class));
+        assertEquals(5, jdbcTemplate.queryForObject(
+                "select count(distinct tipo) from Venda", Integer.class));
+        assertEquals(12, jdbcTemplate.queryForObject(
+                "select count(*) from Venda where dataVenda >= '2026-05-01'", Integer.class));
+        assertEquals(16, jdbcTemplate.queryForObject("""
+                select count(*) from ItensVenda i
+                join Venda v on v.idVenda = i.fkVenda
+                where v.dataVenda >= '2026-05-01'
+                """, Integer.class));
+        assertEquals(0, jdbcTemplate.queryForObject("""
+                select count(*) from Venda v
+                where v.dataVenda >= '2026-05-01'
+                  and (abs(v.subtotal - coalesce(
+                      (select sum(i.precoTotal) from ItensVenda i where i.fkVenda = v.idVenda), 0)) > 0.001
+                      or abs(v.valorTotal - v.subtotal) > 0.001)
+                """, Integer.class));
+        assertEquals(0, jdbcTemplate.queryForObject("""
+                select count(*) from ItensVenda i
+                join Venda v on v.idVenda = i.fkVenda
+                where v.dataVenda >= '2026-05-01'
+                  and (i.nomeItem is null or i.tipoItem is null or i.valorUnitario is null
+                       or abs(i.precoTotal - i.quantidade * i.valorUnitario) > 0.001
+                       or (i.tipoItem <> 'PRODUTO' and i.volumeMl is null))
+                """, Integer.class));
+
+        mockMvc.perform(get("/vendas").param("nomeCliente", "maria"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].dataVenda").value("2026-10-05"))
+                .andExpect(jsonPath("$.content[0].forma").value("Cartão de crédito"))
+                .andExpect(jsonPath("$.content[0].itens.length()").value(2))
+                .andExpect(jsonPath("$.content[0].itens[?(@.tipoItem == 'DECANT')].volumeMl")
+                        .value(org.hamcrest.Matchers.contains(5)));
+        mockMvc.perform(get("/vendas").param("nomeCliente", "ana"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].itens[0].tipoItem").value("BODY_SPLASH_FRACIONADO"))
+                .andExpect(jsonPath("$.content[0].itens[0].volumeMl").value(30))
+                .andExpect(jsonPath("$.content[0].itens[0].valorUnitario").value(139.90));
     }
 }

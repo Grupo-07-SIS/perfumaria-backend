@@ -40,11 +40,11 @@ class DashboardControllerIntegrationTest {
     void deveRetornarKpisConsolidadosSemPeriodo() throws Exception {
         mockMvc.perform(get("/dashboard/kpis"))
                 .andExpect(status().isOk())
-            .andExpect(jsonPath("$.vendasPeriodo.vendas").value(4))
+            .andExpect(jsonPath("$.vendasPeriodo.vendas").value(16))
             .andExpect(jsonPath("$.vendasPeriodo.comparacaoPeriodoAnterior").value(0.0))
-            .andExpect(jsonPath("$.faturamentoPeriodo.valor").value(1899.70))
+            .andExpect(jsonPath("$.faturamentoPeriodo.valor").value(closeTo(4998.30, 0.001)))
             .andExpect(jsonPath("$.faturamentoPeriodo.comparacaoAnterior").value(0.0))
-                .andExpect(jsonPath("$.margemLucro.valor").value(closeTo(42.096, 0.001)))
+                .andExpect(jsonPath("$.margemLucro.valor").value(closeTo(2.567, 0.001)))
             .andExpect(jsonPath("$.margemLucro.comparacaoAnterior").value(0.0))
             .andExpect(jsonPath("$.clientesCadastrados").value(greaterThanOrEqualTo(3)))
             .andExpect(jsonPath("$.produtosCriticos").value(2));
@@ -92,11 +92,11 @@ class DashboardControllerIntegrationTest {
             void deveRetornarAsSeisVendasMaisRecentes() throws Exception {
             mockMvc.perform(get("/dashboard/vendas-recentes"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.vendas.length()").value(4))
-                .andExpect(jsonPath("$.vendas[0].cliente").value("Joao Santos"))
-                .andExpect(jsonPath("$.vendas[0].dataVenda").value("2026-04-10T00:00:00"))
-                .andExpect(jsonPath("$.vendas[0].status").value("CANCELADA"))
-                .andExpect(jsonPath("$.vendas[1].dataVenda").value("2026-04-01T00:00:00"));
+                .andExpect(jsonPath("$.vendas.length()").value(6))
+                .andExpect(jsonPath("$.vendas[0].cliente").value("Maria Silva"))
+                .andExpect(jsonPath("$.vendas[0].dataVenda").value("2026-10-05T00:00:00"))
+                .andExpect(jsonPath("$.vendas[0].status").value("PENDENTE"))
+                .andExpect(jsonPath("$.vendas[1].dataVenda").value("2026-09-28T00:00:00"));
             }
 
             @Test

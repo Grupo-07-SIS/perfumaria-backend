@@ -130,23 +130,23 @@ JOIN Categoria c ON c.idCategoria = p.fkCategoria
 WHERE p.nome = 'Le Male' AND c.nome = 'Body Splash';
 
 -- Vendas (para testar totalPedidos)
-INSERT INTO Venda (fkCliente, dataVenda, dataEnvio, valorTotal, subtotal, tipoVenda, desconto, tipoDesconto, status)
-SELECT c.idCliente, '2026-03-01', '2026-03-01T10:15:00', 599.90, 599.90, 'PRESENCIAL', 0, 'VALOR', 'FINALIZADA'
+INSERT INTO Venda (fkCliente, dataVenda, dataEnvio, valorTotal, subtotal, tipoVenda, desconto, tipoDesconto, tipo, status)
+SELECT c.idCliente, '2026-03-01', '2026-03-01T10:15:00', 599.90, 599.90, 'PRESENCIAL', 0, 'VALOR', 'Pix', 'FINALIZADA'
 FROM Cliente c
 WHERE c.telefone = '11999998888';
 
-INSERT INTO Venda (fkCliente, dataVenda, dataEnvio, valorTotal, subtotal, tipoVenda, canalVendaOnline, desconto, tipoDesconto, status)
-SELECT c.idCliente, '2026-03-15', '2026-03-15T18:45:00', 699.90, 699.90, 'ONLINE', 'WHATSAPP', 10, 'PERCENTUAL', 'PENDENTE'
+INSERT INTO Venda (fkCliente, dataVenda, dataEnvio, valorTotal, subtotal, tipoVenda, canalVendaOnline, desconto, tipoDesconto, tipo, status)
+SELECT c.idCliente, '2026-03-15', '2026-03-15T18:45:00', 699.90, 699.90, 'ONLINE', 'WHATSAPP', 10, 'PERCENTUAL', 'Transferência bancária', 'PENDENTE'
 FROM Cliente c
 WHERE c.telefone = '11999998888';
 
-INSERT INTO Venda (fkCliente, dataVenda, dataEnvio, valorTotal, subtotal, tipoVenda, canalVendaOnline, desconto, tipoDesconto, status)
-SELECT c.idCliente, '2026-04-01', '2026-04-01T09:30:00', 1299.80, 1299.80, 'ONLINE', 'SITE', 50, 'VALOR', 'FINALIZADA'
+INSERT INTO Venda (fkCliente, dataVenda, dataEnvio, valorTotal, subtotal, tipoVenda, canalVendaOnline, desconto, tipoDesconto, tipo, status)
+SELECT c.idCliente, '2026-04-01', '2026-04-01T09:30:00', 1299.80, 1299.80, 'ONLINE', 'SITE', 50, 'VALOR', 'Cartão de crédito', 'FINALIZADA'
 FROM Cliente c
 WHERE c.telefone = '11999998888';
 
-INSERT INTO Venda (fkCliente, dataVenda, dataEnvio, valorTotal, subtotal, tipoVenda, desconto, tipoDesconto, status)
-SELECT c.idCliente, '2026-04-10', '2026-04-10T15:20:00', 599.90, 599.90, 'PRESENCIAL', 0, 'VALOR', 'CANCELADA'
+INSERT INTO Venda (fkCliente, dataVenda, dataEnvio, valorTotal, subtotal, tipoVenda, desconto, tipoDesconto, tipo, status)
+SELECT c.idCliente, '2026-04-10', '2026-04-10T15:20:00', 599.90, 599.90, 'PRESENCIAL', 0, 'VALOR', 'Dinheiro', 'CANCELADA'
 FROM Cliente c
 WHERE c.telefone = '11988887777';
 
@@ -182,3 +182,55 @@ JOIN Categoria cat ON cat.idCategoria = p.fkCategoria
 JOIN Cliente c ON c.telefone = '11999998888'
 JOIN Venda v ON v.fkCliente = c.idCliente AND v.dataVenda = '2026-04-01' AND v.valorTotal = 1299.80
 WHERE p.nome = 'Bleu de Chanel' AND cat.nome = 'Perfume';
+
+-- Historico adicional: produtos inteiros e apresentacoes fracionadas.
+INSERT INTO Venda (fkCliente, dataVenda, dataEnvio, valorTotal, subtotal,
+                   tipoVenda, canalVendaOnline, desconto, tipoDesconto, tipo,
+                   valorFrete, status)
+SELECT c.idCliente, CAST(h.dataVenda AS DATE), CAST(h.dataHora AS TIMESTAMP),
+       h.subtotal, h.subtotal, h.tipoVenda, h.canal, h.desconto, h.tipoDesconto,
+       h.pagamento, h.frete, h.status
+FROM (VALUES
+    ('joao@email.com',  '2026-05-05', '2026-05-05 10:30:00', 499.90, 'PRESENCIAL', NULL,       0,  'VALOR',      'Dinheiro',               0,     'FINALIZADA'),
+    ('ana@email.com',   '2026-05-18', '2026-05-18 14:45:00', 179.80, 'ONLINE',     'WHATSAPP', 5,  'PERCENTUAL', 'Pix',                    12.50, 'FINALIZADA'),
+    ('maria@email.com', '2026-06-03', '2026-06-03 09:15:00', 209.70, 'ONLINE',     'SITE',     10, 'VALOR',      'Cartão de crédito',      15,    'FINALIZADA'),
+    ('joao@email.com',  '2026-06-21', '2026-06-21 16:20:00', 329.90, 'ONLINE',     'WHATSAPP', 0,  'VALOR',      'Transferência bancária', 10,    'PENDENTE'),
+    ('ana@email.com',   '2026-07-07', '2026-07-07 11:10:00', 779.80, 'PRESENCIAL', NULL,       20, 'VALOR',      'Cartão de débito',       0,     'FINALIZADA'),
+    ('maria@email.com', '2026-07-22', '2026-07-22 18:05:00', 149.90, 'ONLINE',     'SITE',     0,  'VALOR',      'Pix',                    15,    'CANCELADA'),
+    ('joao@email.com',  '2026-08-04', '2026-08-04 13:35:00', 499.80, 'PRESENCIAL', NULL,       10, 'PERCENTUAL', 'Dinheiro',               0,     'FINALIZADA'),
+    ('ana@email.com',   '2026-08-19', '2026-08-19 17:50:00', 259.80, 'ONLINE',     'WHATSAPP', 0,  'VALOR',      'Transferência bancária', 12,    'PENDENTE'),
+    ('maria@email.com', '2026-09-02', '2026-09-02 10:40:00', 799.80, 'ONLINE',     'SITE',     5,  'PERCENTUAL', 'Cartão de crédito',      18,    'FINALIZADA'),
+    ('joao@email.com',  '2026-09-15', '2026-09-15 15:25:00', 129.80, 'ONLINE',     'WHATSAPP', 0,  'VALOR',      'Pix',                    10,    'FINALIZADA'),
+    ('ana@email.com',   '2026-09-28', '2026-09-28 12:00:00', 139.90, 'PRESENCIAL', NULL,       0,  'VALOR',      'Cartão de débito',       0,     'CANCELADA'),
+    ('maria@email.com', '2026-10-05', '2026-10-05 14:10:00', 689.80, 'ONLINE',     'SITE',     15, 'VALOR',      'Cartão de crédito',      15,    'PENDENTE')
+) h(email, dataVenda, dataHora, subtotal, tipoVenda, canal, desconto,
+    tipoDesconto, pagamento, frete, status)
+JOIN Cliente c ON c.email = h.email;
+
+-- Cada item preserva nome, tipo, volume e valor unitario do momento da venda.
+INSERT INTO ItensVenda (fkProduto, fkCliente, fkVenda, quantidade, precoTotal,
+                       tipoItem, volumeMl, valorUnitario, nomeItem)
+SELECT p.idProduto, v.fkCliente, v.idVenda, h.quantidade,
+       h.quantidade * h.valorUnitario, h.tipoItem, h.volumeMl,
+       h.valorUnitario, h.nomeItem
+FROM (VALUES
+    ('2026-05-05 10:30:00', 'Le Male',        'Perfume',     1, 499.90, 'PRODUTO',               NULL, 'Le Male'),
+    ('2026-05-18 14:45:00', 'Sauvage',        'Perfume',     2, 89.90,  'DECANT',                5,    'Decant Sauvage 5ml'),
+    ('2026-06-03 09:15:00', 'Sauvage',        'Body Splash', 3, 69.90,  'BODY_SPLASH_FRACIONADO', 10,   'Body Splash Sauvage 10ml'),
+    ('2026-06-21 16:20:00', 'Bleu de Chanel', 'Body Splash', 1, 329.90, 'PRODUTO',               NULL, 'Bleu de Chanel'),
+    ('2026-07-07 11:10:00', 'Bleu de Chanel', 'Perfume',     1, 699.90, 'PRODUTO',               NULL, 'Bleu de Chanel'),
+    ('2026-07-07 11:10:00', 'Le Male',        'Perfume',     1, 79.90,  'DECANT',                5,    'Decant Le Male 5ml'),
+    ('2026-07-22 18:05:00', 'Bleu de Chanel', 'Perfume',     1, 149.90, 'DECANT',                10,   'Decant Bleu de Chanel 10ml'),
+    ('2026-08-04 13:35:00', 'Le Male',        'Body Splash', 2, 249.90, 'PRODUTO',               NULL, 'Le Male'),
+    ('2026-08-19 17:50:00', 'Bleu de Chanel', 'Body Splash', 2, 129.90, 'BODY_SPLASH_FRACIONADO', 20,   'Body Splash Bleu de Chanel 20ml'),
+    ('2026-09-02 10:40:00', 'Le Male',        'Perfume',     1, 499.90, 'PRODUTO',               NULL, 'Le Male'),
+    ('2026-09-02 10:40:00', 'Sauvage',        'Body Splash', 1, 299.90, 'PRODUTO',               NULL, 'Sauvage'),
+    ('2026-09-15 15:25:00', 'Sauvage',        'Perfume',     1, 49.90,  'DECANT',                2,    'Decant Sauvage 2ml'),
+    ('2026-09-15 15:25:00', 'Bleu de Chanel', 'Perfume',     1, 79.90,  'DECANT',                3,    'Decant Bleu de Chanel 3ml'),
+    ('2026-09-28 12:00:00', 'Le Male',        'Body Splash', 1, 139.90, 'BODY_SPLASH_FRACIONADO', 30,   'Body Splash Le Male 30ml'),
+    ('2026-10-05 14:10:00', 'Sauvage',        'Perfume',     1, 599.90, 'PRODUTO',               NULL, 'Sauvage'),
+    ('2026-10-05 14:10:00', 'Sauvage',        'Perfume',     1, 89.90,  'DECANT',                5,    'Decant Sauvage 5ml')
+) h(dataHora, produto, categoria, quantidade, valorUnitario, tipoItem, volumeMl, nomeItem)
+JOIN Venda v ON v.dataEnvio = CAST(h.dataHora AS TIMESTAMP)
+JOIN Categoria cat ON cat.nome = h.categoria
+JOIN Produto p ON p.nome = h.produto AND p.fkCategoria = cat.idCategoria;
