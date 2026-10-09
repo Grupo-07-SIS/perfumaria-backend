@@ -19,6 +19,7 @@ import com.perfumaria.exception.TelefoneDuplicadoException;
 import com.perfumaria.mapper.ClienteMapper;
 import com.perfumaria.mapper.EnderecoMapper;
 import com.perfumaria.model.Cliente;
+import com.perfumaria.model.Organizacao;
 import com.perfumaria.repository.ClienteRepository;
 import com.perfumaria.repository.VendaRepository;
 
@@ -31,6 +32,9 @@ public class ClienteService {
     @Autowired
     private VendaRepository vendaRepository;
 
+    @Autowired
+    private OrganizacaoAutenticadaService organizacaoService;
+
     @Transactional(readOnly = true)
     public Page<ClienteResponseDTO> listar(int page, int size, Integer status, String nome) {
         return listar(page, size, status, nome, null);
@@ -40,6 +44,11 @@ public class ClienteService {
     public Page<ClienteResponseDTO> listar(int page, int size, Integer status, String nome, String busca) {
         validarPaginacao(page, size);
         Specification<Cliente> filtros = Specification.where(null);
+        Organizacao organizacao = organizacaoAtual();
+        if (organizacao != null) {
+            filtros = filtros.and((root, query, cb) -> cb.equal(root.get("organizacao").get("idOrganizacao"),
+                    organizacao.getIdOrganizacao()));
+        }
         if (status != null) {
             filtros = filtros.and((root, query, cb) -> cb.equal(root.get("status"), status));
         }
@@ -66,6 +75,7 @@ public class ClienteService {
     public ClienteResponseDTO buscarPorId(Long id) {
         Cliente cliente = clienteRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Cliente nao encontrado"));
+        validarProprietario(cliente);
         return toResponseComTotalPedidos(cliente);
     }
 
@@ -80,12 +90,13 @@ public class ClienteService {
         }
 
         Cliente cliente = ClienteMapper.toEntity(request);
+        cliente.setOrganizacao(organizacaoAtual());
         cliente.setDataCadastro(LocalDate.now());
         cliente.setStatus(1);
 
         Cliente salvo = clienteRepository.save(cliente);
         ClienteResponseDTO response = ClienteMapper.toResponse(salvo);
-        response.setTotalPedidos(vendaRepository.countByClienteIdCliente(salvo.getIdCliente()));
+        response.setTotalPedidos(contarPedidos(salvo));
         return response;
     }
 
@@ -93,6 +104,7 @@ public class ClienteService {
     public ClienteResponseDTO atualizar(Long id, ClienteRequestDTO request) {
         Cliente cliente = clienteRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Cliente nao encontrado"));
+        validarProprietario(cliente);
 
         if (clienteRepository.existsByTelefoneAndIdClienteNot(request.getTelefone(), id)) {
             throw new TelefoneDuplicadoException("Telefone do cliente ja cadastrado");
@@ -116,7 +128,7 @@ public class ClienteService {
 
         Cliente salvo = clienteRepository.save(cliente);
         ClienteResponseDTO response = ClienteMapper.toResponse(salvo);
-        response.setTotalPedidos(vendaRepository.countByClienteIdCliente(salvo.getIdCliente()));
+        response.setTotalPedidos(contarPedidos(salvo));
         return response;
     }
 
@@ -124,6 +136,7 @@ public class ClienteService {
     public void remover(Long id) {
         Cliente cliente = clienteRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Cliente nao encontrado"));
+        validarProprietario(cliente);
         cliente.setStatus(0);
         clienteRepository.save(cliente);
     }
@@ -132,13 +145,33 @@ public class ClienteService {
     public ClienteResponseDTO reativar(Long id) {
         Cliente cliente = clienteRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Cliente nao encontrado"));
+        validarProprietario(cliente);
         cliente.setStatus(1);
         return toResponseComTotalPedidos(clienteRepository.save(cliente));
     }
 
     private ClienteResponseDTO toResponseComTotalPedidos(Cliente cliente) {
         ClienteResponseDTO response = ClienteMapper.toResponse(cliente);
-        response.setTotalPedidos(vendaRepository.countByClienteIdCliente(cliente.getIdCliente()));
+        response.setTotalPedidos(contarPedidos(cliente));
         return response;
+    }
+
+    private int contarPedidos(Cliente cliente) {
+        Organizacao organizacao = organizacaoAtual();
+        return organizacao == null ? vendaRepository.countByClienteIdCliente(cliente.getIdCliente())
+                : vendaRepository.countByClienteIdClienteAndOrganizacao_IdOrganizacao(
+                    cliente.getIdCliente(), organizacao.getIdOrganizacao());
+    }
+
+    private Organizacao organizacaoAtual() {
+        return organizacaoService == null ? null : organizacaoService.obter();
+    }
+
+    private void validarProprietario(Cliente cliente) {
+        Organizacao organizacao = organizacaoAtual();
+        if (organizacao != null && (cliente.getOrganizacao() == null
+                || !organizacao.getIdOrganizacao().equals(cliente.getOrganizacao().getIdOrganizacao()))) {
+            throw new RecursoNaoEncontradoException("Cliente nao encontrado");
+        }
     }
 }

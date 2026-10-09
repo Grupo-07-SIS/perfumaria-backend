@@ -10,6 +10,8 @@ public class ItensVenda {
     private Long idItensVenda;
     private Integer quantidade;
     private Double precoTotal;
+    @Column(name = "custoTotalSnapshot", nullable = false)
+    private Double custoTotalSnapshot;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "tipoItem")
@@ -59,6 +61,10 @@ public class ItensVenda {
     public void setPrecoTotal(Double precoTotal) {
         this.precoTotal = precoTotal;
     }
+
+    public Double getCustoTotalSnapshot() { return custoTotalSnapshot; }
+
+    public void setCustoTotalSnapshot(Double custoTotalSnapshot) { this.custoTotalSnapshot = custoTotalSnapshot; }
 
     public TipoItemVenda getTipoItem() {
         return tipoItem;

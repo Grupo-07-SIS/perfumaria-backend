@@ -18,16 +18,19 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.perfumaria.dto.auth.LoginRequestDTO;
+import com.perfumaria.model.Usuario;
 import com.perfumaria.repository.UsuarioRepository;
 
 /**
@@ -58,7 +61,9 @@ class AuthControllerIntegrationTest {
 
     @org.junit.jupiter.api.BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
+        mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
+            .apply(springSecurity())
+            .build();
     }
 
     private String toJson(String email, String senha) throws Exception {
@@ -176,6 +181,127 @@ class AuthControllerIntegrationTest {
                     .andExpect(cookie().exists("authToken"))
                     .andExpect(cookie().maxAge("authToken", 0));
         }
+    }
+
+    @Nested
+    @DisplayName("PATCH /auth/alterar-senha")
+    class AlterarSenhaEndpoint {
+
+        @Test
+        void exigeAutenticacao() throws Exception {
+            mockMvc.perform(patch("/auth/alterar-senha")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"senhaAtual\":\"admin123\",\"novaSenha\":\"novaSenha123\"}"))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        void alteraSenhaComSenhaAtualCorretaERenovaToken() throws Exception {
+            Usuario admin = usuarioRepository.findByEmail(EMAIL_VALIDO).orElseThrow();
+            String senhaOriginal = admin.getSenha();
+            try {
+                MvcResult login = mockMvc.perform(post("/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(toJson(EMAIL_VALIDO, SENHA_VALIDA)))
+                        .andExpect(status().isOk())
+                        .andReturn();
+                String token = objectMapper.readTree(login.getResponse().getContentAsString()).get("accessToken").asText();
+
+                MvcResult alteracao = mockMvc.perform(patch("/auth/alterar-senha")
+                                .header("Authorization", "Bearer " + token)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"senhaAtual\":\"admin123\",\"novaSenha\":\"novaSenha123\"}"))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.accessToken").exists())
+                        .andExpect(jsonPath("$.usuario.email").value(EMAIL_VALIDO))
+                        .andExpect(jsonPath("$.usuario.senha").doesNotExist())
+                        .andExpect(cookie().httpOnly("authToken", true))
+                        .andReturn();
+                String novoToken = objectMapper.readTree(alteracao.getResponse().getContentAsString()).get("accessToken").asText();
+
+                mockMvc.perform(post("/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(toJson(EMAIL_VALIDO, "novaSenha123")))
+                        .andExpect(status().isOk());
+                assertTrue(!novoToken.isBlank());
+            } finally {
+                admin.setSenha(senhaOriginal);
+                usuarioRepository.save(admin);
+            }
+        }
+
+        @Test
+        void rejeitaSenhaAtualIncorretaENaoAlteraSenha() throws Exception {
+            Usuario admin = usuarioRepository.findByEmail(EMAIL_VALIDO).orElseThrow();
+            String senhaOriginal = admin.getSenha();
+            String token = tokenDeLogin(EMAIL_VALIDO, SENHA_VALIDA);
+
+            mockMvc.perform(patch("/auth/alterar-senha")
+                            .header("Authorization", "Bearer " + token)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"senhaAtual\":\"incorreta\",\"novaSenha\":\"novaSenha123\"}"))
+                    .andExpect(status().isUnauthorized());
+
+            assertTrue(usuarioRepository.findByEmail(EMAIL_VALIDO).orElseThrow().getSenha().equals(senhaOriginal));
+        }
+    }
+
+    @Nested
+    @DisplayName("PATCH /auth/alterar-email")
+    class AlterarEmailEndpoint {
+
+        @Test
+        void exigeAutenticacao() throws Exception {
+            mockMvc.perform(patch("/auth/alterar-email")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"senhaAtual\":\"admin123\",\"novoEmail\":\"novo@perfumaria.test\"}"))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        void alteraEmailERenovaJwtComNovoIdentificador() throws Exception {
+            Usuario admin = usuarioRepository.findByEmail(EMAIL_VALIDO).orElseThrow();
+            String novoEmail = "s" + java.util.UUID.randomUUID() + "@x.co";
+            String token = tokenDeLogin(EMAIL_VALIDO, SENHA_VALIDA);
+            try {
+                MvcResult alteracao = mockMvc.perform(patch("/auth/alterar-email")
+                                .header("Authorization", "Bearer " + token)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(java.util.Map.of(
+                                        "senhaAtual", SENHA_VALIDA,
+                                        "novoEmail", novoEmail.toUpperCase(java.util.Locale.ROOT)))))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.usuario.email").value(novoEmail))
+                        .andExpect(jsonPath("$.accessToken").exists())
+                        .andExpect(cookie().httpOnly("authToken", true))
+                        .andReturn();
+                String novoToken = objectMapper.readTree(alteracao.getResponse().getContentAsString()).get("accessToken").asText();
+                mockMvc.perform(get("/produtos").header("Authorization", "Bearer " + novoToken))
+                        .andExpect(result -> assertTrue(result.getResponse().getStatus() != 401));
+            } finally {
+                admin.setEmail(EMAIL_VALIDO);
+                usuarioRepository.save(admin);
+            }
+        }
+
+        @Test
+        void rejeitaEmailJaCadastrado() throws Exception {
+            String token = tokenDeLogin(EMAIL_VALIDO, SENHA_VALIDA);
+            mockMvc.perform(patch("/auth/alterar-email")
+                            .header("Authorization", "Bearer " + token)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"senhaAtual\":\"admin123\",\"novoEmail\":\"carlos@perfumaria.com\"}"))
+                    .andExpect(status().isConflict());
+        }
+    }
+
+    private String tokenDeLogin(String email, String senha) throws Exception {
+        MvcResult login = mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(toJson(email, senha)))
+                .andExpect(status().isOk())
+                .andReturn();
+        return objectMapper.readTree(login.getResponse().getContentAsString()).get("accessToken").asText();
     }
 
     @Nested

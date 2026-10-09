@@ -58,7 +58,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @ActiveProfiles("test")
-@WithMockUser(roles = "ADMIN")
+@WithMockUser(username = "admin@perfumaria.com", roles = "ADMIN")
 @DisplayName("ClientesController - Testes de Integração")
 class ClientesControllerIntegrationTest {
 

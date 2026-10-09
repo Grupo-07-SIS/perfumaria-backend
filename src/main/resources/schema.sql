@@ -31,9 +31,11 @@ CREATE TABLE IF NOT EXISTS Cliente (
     telefone     CHAR(11)    NULL,
     email        VARCHAR(100) NOT NULL,
     status       TINYINT     NOT NULL DEFAULT 1,
+    fkOrganizacao INT        NULL,
     PRIMARY KEY (idCliente),
     CONSTRAINT uq_cliente_telefone UNIQUE (telefone),
-    CONSTRAINT uq_cliente_email UNIQUE (email)
+    CONSTRAINT uq_cliente_email UNIQUE (email),
+    CONSTRAINT fk_cliente_organizacao FOREIGN KEY (fkOrganizacao) REFERENCES Organizacao (idOrganizacao)
 );
 
 CREATE TABLE IF NOT EXISTS Usuario (
@@ -140,6 +142,7 @@ CREATE TABLE IF NOT EXISTS Venda (
     idVenda          INT         NOT NULL AUTO_INCREMENT,
     fkCliente        INT         NOT NULL,
     dataVenda        DATE        NOT NULL,
+    dataHoraVenda    TIMESTAMP   NULL,
     valorTotal       DOUBLE      NOT NULL DEFAULT 0,
     subtotal         DOUBLE      NULL     DEFAULT 0,
     tipoVenda        VARCHAR(15) NOT NULL,
@@ -150,6 +153,7 @@ CREATE TABLE IF NOT EXISTS Venda (
     dataEnvio        TIMESTAMP   NULL,
     valorFrete       DOUBLE      NULL     DEFAULT 0,
     status            VARCHAR(15) NOT NULL DEFAULT 'PENDENTE',
+    fkOrganizacao     INT         NULL,
     PRIMARY KEY (idVenda),
     CONSTRAINT chk_venda_tipo CHECK (tipoVenda IN ('PRESENCIAL', 'ONLINE')),
     CONSTRAINT chk_venda_canal CHECK (canalVendaOnline IS NULL OR canalVendaOnline IN ('WHATSAPP', 'SITE')),
@@ -161,7 +165,10 @@ CREATE TABLE IF NOT EXISTS Venda (
     ),
     CONSTRAINT fk_venda_cliente
         FOREIGN KEY (fkCliente)
-        REFERENCES Cliente (idCliente)
+        REFERENCES Cliente (idCliente),
+    CONSTRAINT fk_venda_organizacao
+        FOREIGN KEY (fkOrganizacao)
+        REFERENCES Organizacao (idOrganizacao)
 );
 
 CREATE TABLE IF NOT EXISTS ItensVenda (
@@ -171,6 +178,7 @@ CREATE TABLE IF NOT EXISTS ItensVenda (
     fkVenda      INT    NOT NULL,
     quantidade   INT    NOT NULL DEFAULT 1,
     precoTotal   DOUBLE NOT NULL,
+    custoTotalSnapshot DOUBLE NULL,
     tipoItem     VARCHAR(30) NULL,
     volumeMl     INT NULL,
     valorUnitario DOUBLE NULL,

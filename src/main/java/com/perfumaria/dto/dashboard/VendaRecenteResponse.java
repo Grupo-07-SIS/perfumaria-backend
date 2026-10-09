@@ -3,13 +3,13 @@ package com.perfumaria.dto.dashboard;
 import com.perfumaria.model.StatusVenda;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 public record VendaRecenteResponse(
         Long vendaId,
         String cliente,
         BigDecimal valor,
-        LocalDateTime dataVenda,
+        LocalDate dataVenda,
         String formaPagamento,
         StatusVenda status) {
 }

@@ -18,6 +18,23 @@ FROM TipoUsuario tu
 JOIN Organizacao o ON o.nome = 'Perfumaria Central'
 WHERE tu.funcao = 'Admin';
 
+-- Funcionarios de teste (senha: admin123 -> BCrypt hash)
+INSERT INTO Usuario (idUsuario, nome, email, senha, fkTipoUsuario, status, fkOrganizacao)
+SELECT RANDOM_UUID(), 'Carlos Souza', 'carlos@perfumaria.com',
+       '$2a$10$5BTghTYS9QyGhxWr8A3EMeiWnK0W.izDv0hHPPO8aOmfgX2BmG50O',
+       tu.idTipoUsuario, 1, o.idOrganizacao
+FROM TipoUsuario tu
+JOIN Organizacao o ON o.nome = 'Perfumaria Central'
+WHERE tu.funcao = 'Funcionario';
+
+INSERT INTO Usuario (idUsuario, nome, email, senha, fkTipoUsuario, status, fkOrganizacao)
+SELECT RANDOM_UUID(), 'Beatriz Lima', 'beatriz@perfumaria.com',
+       '$2a$10$5BTghTYS9QyGhxWr8A3EMeiWnK0W.izDv0hHPPO8aOmfgX2BmG50O',
+       tu.idTipoUsuario, 1, o.idOrganizacao
+FROM TipoUsuario tu
+JOIN Organizacao o ON o.nome = 'Perfumaria Central'
+WHERE tu.funcao = 'Funcionario';
+
 -- Categorias
 INSERT INTO Categoria (nome) VALUES ('Perfume');
 INSERT INTO Categoria (nome) VALUES ('Decant');
@@ -92,6 +109,55 @@ SELECT 'Le Male', 'Jean Paul Gaultier', 150, 249.90, '2026-02-12', c.idCategoria
 FROM Categoria c
 JOIN Organizacao o ON o.nome = 'Perfumaria Central'
 WHERE c.nome = 'Body Splash';
+
+-- Produtos adicionais com nomes exclusivos para ampliar a massa de demonstração.
+INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
+SELECT 'Éclat de Cedro', 'Maison Aurora', 210, 379.90, '2026-09-01', c.idCategoria, 1, 100, 'ML', 'UNISSEX', 14, o.idOrganizacao
+FROM Categoria c
+JOIN Organizacao o ON o.nome = 'Perfumaria Central'
+WHERE c.nome = 'Perfume';
+
+INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
+SELECT 'Jardim de Íris', 'Ateliê Botânico', 170, 289.90, '2026-09-05', c.idCategoria, 1, 75, 'ML', 'FEMININO', 11, o.idOrganizacao
+FROM Categoria c
+JOIN Organizacao o ON o.nome = 'Perfumaria Central'
+WHERE c.nome = 'Perfume';
+
+INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
+SELECT 'Maré Cítrica', 'Costa Essências', 180, 329.90, '2026-09-10', c.idCategoria, 1, 100, 'ML', 'UNISSEX', 13, o.idOrganizacao
+FROM Categoria c
+JOIN Organizacao o ON o.nome = 'Perfumaria Central'
+WHERE c.nome = 'Perfume';
+
+INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
+SELECT 'Chá Branco', 'Nuvem Natural', 35, 89.90, '2026-09-12', c.idCategoria, 1, 200, 'ML', 'UNISSEX', 22, o.idOrganizacao
+FROM Categoria c
+JOIN Organizacao o ON o.nome = 'Perfumaria Central'
+WHERE c.nome = 'Body Splash';
+
+INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
+SELECT 'Algodão e Baunilha', 'Jardim Suave', 50, 109.90, '2026-09-18', c.idCategoria, 1, 180, 'ML', 'FEMININO', 18, o.idOrganizacao
+FROM Categoria c
+JOIN Organizacao o ON o.nome = 'Perfumaria Central'
+WHERE c.nome = 'Body Splash';
+
+INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
+SELECT 'Ombra de Mirra', 'Atelier Notturno', 520, 329.90, '2026-09-20', c.idCategoria, 1, 100, 'ML', 'UNISSEX', 3, o.idOrganizacao
+FROM Categoria c
+JOIN Organizacao o ON o.nome = 'Perfumaria Central'
+WHERE c.nome = 'Perfume';
+
+INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
+SELECT 'Brisa de Alecrim', 'Verde Horizonte', 90, 279.90, '2026-09-21', c.idCategoria, 1, 100, 'ML', 'UNISSEX', 16, o.idOrganizacao
+FROM Categoria c
+JOIN Organizacao o ON o.nome = 'Perfumaria Central'
+WHERE c.nome = 'Perfume';
+
+INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
+SELECT 'Creme de Cacau Branco', 'Doce Botica', 18, 79.90, '2026-09-22', c.idCategoria, 1, 200, 'G', 'UNISSEX', 25, o.idOrganizacao
+FROM Categoria c
+JOIN Organizacao o ON o.nome = 'Perfumaria Central'
+WHERE c.nome = 'Creme';
 
 INSERT INTO DecantsPreco (Produto_idProduto, preco2ml, preco3ml, preco5ml, preco10ml)
 SELECT p.idProduto, 49.90, 69.90, 89.90, 119.90
@@ -234,3 +300,154 @@ FROM (VALUES
 JOIN Venda v ON v.dataEnvio = CAST(h.dataHora AS TIMESTAMP)
 JOIN Categoria cat ON cat.nome = h.categoria
 JOIN Produto p ON p.nome = h.produto AND p.fkCategoria = cat.idCategoria;
+
+-- Mapeamentos explícitos exclusivos dos dados de desenvolvimento/teste.
+UPDATE Cliente SET fkOrganizacao = (SELECT idOrganizacao FROM Organizacao WHERE nome = 'Perfumaria Central')
+WHERE email IN ('maria@email.com', 'joao@email.com', 'ana@email.com');
+UPDATE Venda SET fkOrganizacao = (SELECT idOrganizacao FROM Organizacao WHERE nome = 'Perfumaria Central')
+WHERE fkCliente IN (SELECT idCliente FROM Cliente WHERE email IN ('maria@email.com', 'joao@email.com', 'ana@email.com'));
+UPDATE ItensVenda SET custoTotalSnapshot =
+    (SELECT p.precoPago * ItensVenda.quantidade
+        * CASE WHEN ItensVenda.tipoItem IN ('DECANT', 'BODY_SPLASH_FRACIONADO')
+               THEN ItensVenda.volumeMl / CASE WHEN p.medida = 'L' THEN p.volume * 1000 ELSE p.volume END
+               ELSE 1 END
+     FROM Produto p WHERE p.idProduto = ItensVenda.fkProduto)
+WHERE custoTotalSnapshot IS NULL;
+
+ALTER TABLE Cliente ALTER COLUMN fkOrganizacao SET NOT NULL;
+ALTER TABLE Venda ALTER COLUMN fkOrganizacao SET NOT NULL;
+ALTER TABLE ItensVenda ALTER COLUMN custoTotalSnapshot SET NOT NULL;
+
+-- Vendas recentes de demonstração com horário real e custos snapshot preenchidos.
+INSERT INTO Venda (fkCliente, fkOrganizacao, dataVenda, dataHoraVenda, valorTotal, subtotal,
+                   tipoVenda, desconto, tipoDesconto, tipo, status)
+SELECT c.idCliente, o.idOrganizacao, '2026-10-06', '2026-10-06T10:30:00', 379.90, 379.90,
+       'PRESENCIAL', 10, 'VALOR', 'Pix', 'FINALIZADA'
+FROM Cliente c
+JOIN Organizacao o ON o.nome = 'Perfumaria Central'
+WHERE c.email = 'maria@email.com';
+
+INSERT INTO Venda (fkCliente, fkOrganizacao, dataVenda, dataHoraVenda, valorTotal, subtotal,
+                   tipoVenda, canalVendaOnline, desconto, tipoDesconto, tipo, status)
+SELECT c.idCliente, o.idOrganizacao, '2026-10-07', '2026-10-07T14:45:00', 379.80, 379.80,
+       'ONLINE', 'WHATSAPP', 10, 'PERCENTUAL', 'Cartão de crédito', 'FINALIZADA'
+FROM Cliente c
+JOIN Organizacao o ON o.nome = 'Perfumaria Central'
+WHERE c.email = 'joao@email.com';
+
+INSERT INTO Venda (fkCliente, fkOrganizacao, dataVenda, dataHoraVenda, valorTotal, subtotal,
+                   tipoVenda, desconto, tipoDesconto, tipo, valorFrete, status)
+SELECT c.idCliente, o.idOrganizacao, '2026-10-08', '2026-10-08T11:15:00', 329.90, 329.90,
+       'PRESENCIAL', 0, 'VALOR', 'Dinheiro', 0, 'PENDENTE'
+FROM Cliente c
+JOIN Organizacao o ON o.nome = 'Perfumaria Central'
+WHERE c.email = 'ana@email.com';
+
+INSERT INTO Venda (fkCliente, fkOrganizacao, dataVenda, dataHoraVenda, valorTotal, subtotal,
+                   tipoVenda, canalVendaOnline, desconto, tipoDesconto, tipo, valorFrete, status)
+SELECT c.idCliente, o.idOrganizacao, '2026-10-09', '2026-10-09T16:20:00', 109.90, 109.90,
+       'ONLINE', 'SITE', 0, 'VALOR', 'Pix', 12.50, 'FINALIZADA'
+FROM Cliente c
+JOIN Organizacao o ON o.nome = 'Perfumaria Central'
+WHERE c.email = 'maria@email.com';
+
+INSERT INTO ItensVenda (fkProduto, fkCliente, fkVenda, quantidade, precoTotal, custoTotalSnapshot,
+                        tipoItem, valorUnitario, nomeItem)
+SELECT p.idProduto, v.fkCliente, v.idVenda, 1, 379.90, 210, 'PRODUTO', 379.90, p.nome
+FROM Produto p
+JOIN Venda v ON v.dataHoraVenda = '2026-10-06T10:30:00'
+WHERE p.nome = 'Éclat de Cedro';
+
+INSERT INTO ItensVenda (fkProduto, fkCliente, fkVenda, quantidade, precoTotal, custoTotalSnapshot,
+                        tipoItem, valorUnitario, nomeItem)
+SELECT p.idProduto, v.fkCliente, v.idVenda, 1, 289.90, 170, 'PRODUTO', 289.90, p.nome
+FROM Produto p
+JOIN Venda v ON v.dataHoraVenda = '2026-10-07T14:45:00'
+WHERE p.nome = 'Jardim de Íris';
+
+INSERT INTO ItensVenda (fkProduto, fkCliente, fkVenda, quantidade, precoTotal, custoTotalSnapshot,
+                        tipoItem, valorUnitario, nomeItem)
+SELECT p.idProduto, v.fkCliente, v.idVenda, 1, 89.90, 35, 'PRODUTO', 89.90, p.nome
+FROM Produto p
+JOIN Venda v ON v.dataHoraVenda = '2026-10-07T14:45:00'
+WHERE p.nome = 'Chá Branco';
+
+INSERT INTO ItensVenda (fkProduto, fkCliente, fkVenda, quantidade, precoTotal, custoTotalSnapshot,
+                        tipoItem, valorUnitario, nomeItem)
+SELECT p.idProduto, v.fkCliente, v.idVenda, 1, 329.90, 180, 'PRODUTO', 329.90, p.nome
+FROM Produto p
+JOIN Venda v ON v.dataHoraVenda = '2026-10-08T11:15:00'
+WHERE p.nome = 'Maré Cítrica';
+
+INSERT INTO ItensVenda (fkProduto, fkCliente, fkVenda, quantidade, precoTotal, custoTotalSnapshot,
+                        tipoItem, valorUnitario, nomeItem)
+SELECT p.idProduto, v.fkCliente, v.idVenda, 1, 109.90, 50, 'PRODUTO', 109.90, p.nome
+FROM Produto p
+JOIN Venda v ON v.dataHoraVenda = '2026-10-09T16:20:00'
+WHERE p.nome = 'Algodão e Baunilha';
+
+-- Cenario de dashboard: semana anterior movimentada, seguida por menos vendas.
+-- No periodo 2026-09-26..2026-10-02 ha oito vendas nao canceladas.
+-- No periodo seguinte 2026-10-03..2026-10-09 ha cinco: comparacao de -37,5%.
+INSERT INTO Venda (fkCliente, fkOrganizacao, dataVenda, dataHoraVenda, valorTotal, subtotal,
+                   tipoVenda, desconto, tipoDesconto, tipo, status)
+SELECT c.idCliente, o.idOrganizacao, CAST(s.dataVenda AS DATE), CAST(s.dataHora AS TIMESTAMP),
+       s.subtotal, s.subtotal, 'PRESENCIAL', s.desconto, s.tipoDesconto, s.pagamento, s.status
+FROM (VALUES
+    ('joao@email.com', '2026-09-26', '2026-09-26 08:45:00', 329.90, 29.90, 'VALOR',      'Pix',                 'FINALIZADA'),
+    ('joao@email.com', '2026-09-27', '2026-09-27 11:00:00', 279.90, 10,    'PERCENTUAL', 'Cartão de crédito',   'FINALIZADA'),
+    ('ana@email.com',  '2026-09-27', '2026-09-27 15:15:00', 79.90,  0,     'VALOR',      'Dinheiro',            'FINALIZADA'),
+    ('ana@email.com',  '2026-09-28', '2026-09-28 13:00:00', 289.90, 0,     'VALOR',      'Pix',                 'PENDENTE'),
+    ('joao@email.com', '2026-09-29', '2026-09-29 09:30:00', 329.90, 0,     'VALOR',      'Transferência bancária', 'FINALIZADA'),
+    ('ana@email.com',  '2026-09-29', '2026-09-29 17:00:00', 559.80, 59.80, 'VALOR',      'Cartão de débito',    'FINALIZADA'),
+    ('joao@email.com', '2026-09-30', '2026-09-30 10:30:00', 79.90,  0,     'VALOR',      'Dinheiro',            'FINALIZADA'),
+    ('ana@email.com',  '2026-10-01', '2026-10-01 16:45:00', 329.90, 0,     'VALOR',      'Pix',                 'PENDENTE'),
+    ('joao@email.com', '2026-10-02', '2026-10-02 18:10:00', 79.90,  0,     'VALOR',      'Dinheiro',            'CANCELADA')
+) s(email, dataVenda, dataHora, subtotal, desconto, tipoDesconto, pagamento, status)
+JOIN Cliente c ON c.email = s.email
+JOIN Organizacao o ON o.nome = 'Perfumaria Central';
+
+INSERT INTO ItensVenda (fkProduto, fkCliente, fkVenda, quantidade, precoTotal, custoTotalSnapshot,
+                        tipoItem, valorUnitario, nomeItem)
+SELECT p.idProduto, v.fkCliente, v.idVenda, s.quantidade, s.valorUnitario * s.quantidade,
+       s.custoUnitario * s.quantidade, 'PRODUTO', s.valorUnitario, p.nome
+FROM (VALUES
+    ('2026-09-26 08:45:00', 'Ombra de Mirra',       1, 329.90, 520),
+    ('2026-09-27 11:00:00', 'Brisa de Alecrim',     1, 279.90, 90),
+    ('2026-09-27 15:15:00', 'Creme de Cacau Branco',1, 79.90,  18),
+    ('2026-09-28 13:00:00', 'Jardim de Íris',       1, 289.90, 170),
+    ('2026-09-29 09:30:00', 'Ombra de Mirra',       1, 329.90, 520),
+    ('2026-09-29 17:00:00', 'Brisa de Alecrim',     2, 279.90, 90),
+    ('2026-09-30 10:30:00', 'Creme de Cacau Branco',1, 79.90,  18),
+    ('2026-10-01 16:45:00', 'Ombra de Mirra',       1, 329.90, 520),
+    ('2026-10-02 18:10:00', 'Creme de Cacau Branco',1, 79.90,  18)
+) s(dataHora, produto, quantidade, valorUnitario, custoUnitario)
+JOIN Venda v ON v.dataHoraVenda = CAST(s.dataHora AS TIMESTAMP)
+JOIN Produto p ON p.nome = s.produto;
+
+-- Periodo de menor movimento anterior a semana movimentada: tres vendas nao
+-- canceladas de 19 a 25/09, seguidas por oito de 26/09 a 02/10 (+166,7%).
+INSERT INTO Venda (fkCliente, fkOrganizacao, dataVenda, dataHoraVenda, valorTotal, subtotal,
+                   tipoVenda, desconto, tipoDesconto, tipo, status)
+SELECT c.idCliente, o.idOrganizacao, CAST(s.dataVenda AS DATE), CAST(s.dataHora AS TIMESTAMP),
+       s.subtotal, s.subtotal, 'PRESENCIAL', 0, 'VALOR', s.pagamento, s.status
+FROM (VALUES
+    ('maria@email.com', '2026-09-19', '2026-09-19 10:15:00', 279.90, 'Pix',      'FINALIZADA'),
+    ('joao@email.com',  '2026-09-20', '2026-09-20 14:20:00', 79.90,  'Dinheiro', 'FINALIZADA'),
+    ('ana@email.com',   '2026-09-23', '2026-09-23 11:40:00', 289.90, 'Pix',      'PENDENTE'),
+    ('joao@email.com',  '2026-09-24', '2026-09-24 16:50:00', 329.90, 'Dinheiro', 'CANCELADA')
+) s(email, dataVenda, dataHora, subtotal, pagamento, status)
+JOIN Cliente c ON c.email = s.email
+JOIN Organizacao o ON o.nome = 'Perfumaria Central';
+
+INSERT INTO ItensVenda (fkProduto, fkCliente, fkVenda, quantidade, precoTotal, custoTotalSnapshot,
+                        tipoItem, valorUnitario, nomeItem)
+SELECT p.idProduto, v.fkCliente, v.idVenda, 1, s.valor, s.custo, 'PRODUTO', s.valor, p.nome
+FROM (VALUES
+    ('2026-09-19 10:15:00', 'Brisa de Alecrim',      279.90, 90),
+    ('2026-09-20 14:20:00', 'Creme de Cacau Branco', 79.90,  18),
+    ('2026-09-23 11:40:00', 'Jardim de Íris',        289.90, 170),
+    ('2026-09-24 16:50:00', 'Ombra de Mirra',        329.90, 520)
+) s(dataHora, produto, valor, custo)
+JOIN Venda v ON v.dataHoraVenda = CAST(s.dataHora AS TIMESTAMP)
+JOIN Produto p ON p.nome = s.produto;

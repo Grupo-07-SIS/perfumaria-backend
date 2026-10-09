@@ -2,8 +2,11 @@ package com.perfumaria.service;
 
 import com.perfumaria.dto.dashboard.DashboardKpisDTO;
 import com.perfumaria.exception.DadosInvalidosException;
+import com.perfumaria.model.Cliente;
 import com.perfumaria.model.Organizacao;
+import com.perfumaria.model.TipoDesconto;
 import com.perfumaria.model.Usuario;
+import com.perfumaria.model.Venda;
 import com.perfumaria.repository.ClienteRepository;
 import com.perfumaria.repository.ProdutoRepository;
 import com.perfumaria.repository.UsuarioRepository;
@@ -33,6 +36,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 
 @ExtendWith(MockitoExtension.class)
@@ -50,6 +54,9 @@ class DashboardServiceTest {
     @Mock
     private UsuarioRepository usuarioRepository;
 
+    @Mock
+    private OrganizacaoAutenticadaService organizacaoService;
+
     @InjectMocks
     private DashboardService dashboardService;
 
@@ -62,7 +69,7 @@ class DashboardServiceTest {
         usuario.setOrganizacao(organizacao);
         SecurityContextHolder.getContext().setAuthentication(
                 new TestingAuthenticationToken("admin@perfumaria.com", null));
-        lenient().when(usuarioRepository.findByEmail("admin@perfumaria.com")).thenReturn(Optional.of(usuario));
+        lenient().when(organizacaoService.obter()).thenReturn(organizacao);
     }
 
     @AfterEach
@@ -78,17 +85,19 @@ class DashboardServiceTest {
         VendaTotaisProjection totaisAnteriores = mock(VendaTotaisProjection.class);
 
         when(totais.getTotalVendas()).thenReturn(20L);
+        when(totais.getTotalVendasFinalizadas()).thenReturn(8L);
         when(totais.getFaturamentoTotal()).thenReturn(200.0);
         when(totaisAnteriores.getTotalVendas()).thenReturn(10L);
+        when(totaisAnteriores.getTotalVendasFinalizadas()).thenReturn(5L);
         when(totaisAnteriores.getFaturamentoTotal()).thenReturn(100.0);
-        when(vendaRepository.buscarTotaisDashboard(dataInicio, dataFim)).thenReturn(totais);
-        when(vendaRepository.buscarCustoVendasFinalizadas(dataInicio, dataFim)).thenReturn(100.0);
-        when(vendaRepository.buscarTotaisDashboard(LocalDate.of(2026, 1, 29), LocalDate.of(2026, 2, 28)))
+        when(vendaRepository.buscarTotaisDashboard(7L, dataInicio, dataFim)).thenReturn(totais);
+        when(vendaRepository.buscarCustoVendasFinalizadas(7L, dataInicio, dataFim)).thenReturn(100.0);
+        when(vendaRepository.buscarTotaisDashboard(7L, LocalDate.of(2026, 1, 29), LocalDate.of(2026, 2, 28)))
             .thenReturn(totaisAnteriores);
         when(vendaRepository.buscarCustoVendasFinalizadas(
-            LocalDate.of(2026, 1, 29), LocalDate.of(2026, 2, 28))).thenReturn(75.0);
-        when(clienteRepository.countByDataCadastroLessThanEqual(dataFim)).thenReturn(8L);
-        when(produtoRepository.countByOrganizacao_IdOrganizacaoAndEstoqueAtualLessThan(7L, 12))
+            7L, LocalDate.of(2026, 1, 29), LocalDate.of(2026, 2, 28))).thenReturn(75.0);
+        when(clienteRepository.countByOrganizacao_IdOrganizacaoAndStatus(7L, 1)).thenReturn(8L);
+        when(produtoRepository.countByOrganizacao_IdOrganizacaoAndStatusAndEstoqueAtualLessThanEqual(7L, 1, 12))
             .thenReturn(3L);
 
         DashboardKpisDTO resultado = dashboardService.buscarKpis(dataInicio, dataFim);
@@ -100,11 +109,14 @@ class DashboardServiceTest {
             () -> assertEquals(100.0, resultado.getFaturamentoPeriodo().getComparacaoAnterior()),
             () -> assertEquals(50.0, resultado.getMargemLucro().getValor()),
             () -> assertEquals(100.0, resultado.getMargemLucro().getComparacaoAnterior()),
+            () -> assertEquals(25.0, resultado.getTicketMedio().getValor()),
+            () -> assertEquals(25.0, resultado.getTicketMedio().getComparacaoAnterior()),
             () -> assertEquals(8L, resultado.getClientesCadastrados()),
             () -> assertEquals(3L, resultado.getProdutosCriticos())
         );
         verify(vendaRepository, never()).findAll();
         verify(produtoRepository, never()).findAll();
+        verify(produtoRepository).countByOrganizacao_IdOrganizacaoAndStatusAndEstoqueAtualLessThanEqual(7L, 1, 12);
         verify(clienteRepository, never()).findAll();
     }
 
@@ -112,11 +124,12 @@ class DashboardServiceTest {
         void deveUsarTodosOsDadosSemComparacaoQuandoPeriodoNaoInformado() {
         VendaTotaisProjection totais = mock(VendaTotaisProjection.class);
         when(totais.getTotalVendas()).thenReturn(4L);
+        when(totais.getTotalVendasFinalizadas()).thenReturn(3L);
         when(totais.getFaturamentoTotal()).thenReturn(100.0);
-        when(vendaRepository.buscarTotaisDashboard(null, null)).thenReturn(totais);
-        when(vendaRepository.buscarCustoVendasFinalizadas(null, null)).thenReturn(60.0);
-        when(clienteRepository.count()).thenReturn(5L);
-        when(produtoRepository.countByOrganizacao_IdOrganizacaoAndEstoqueAtualLessThan(7L, 12))
+        when(vendaRepository.buscarTotaisDashboard(7L, null, null)).thenReturn(totais);
+        when(vendaRepository.buscarCustoVendasFinalizadas(7L, null, null)).thenReturn(60.0);
+        when(clienteRepository.countByOrganizacao_IdOrganizacaoAndStatus(7L, 1)).thenReturn(5L);
+        when(produtoRepository.countByOrganizacao_IdOrganizacaoAndStatusAndEstoqueAtualLessThanEqual(7L, 1, 12))
             .thenReturn(2L);
 
         DashboardKpisDTO resultado = dashboardService.buscarKpis(null, null);
@@ -126,6 +139,8 @@ class DashboardServiceTest {
             () -> assertEquals(0.0, resultado.getFaturamentoPeriodo().getComparacaoAnterior()),
             () -> assertEquals(40.0, resultado.getMargemLucro().getValor()),
             () -> assertEquals(0.0, resultado.getMargemLucro().getComparacaoAnterior()),
+            () -> assertEquals(33.33, resultado.getTicketMedio().getValor()),
+            () -> assertEquals(0.0, resultado.getTicketMedio().getComparacaoAnterior()),
             () -> assertEquals(5L, resultado.getClientesCadastrados())
         );
         }
@@ -154,13 +169,31 @@ class DashboardServiceTest {
 
         @Test
         void deveLimitarVendasRecentesASeis() {
-        when(vendaRepository.findAllByOrderByDataVendaDescIdVendaDesc(
-            argThat(page -> page.getPageSize() == 6))).thenReturn(List.of());
+        when(vendaRepository.findAllByOrganizacao_IdOrganizacaoOrderByDataVendaDescIdVendaDesc(
+            eq(7L), argThat(page -> page.getPageSize() == 6))).thenReturn(List.of());
 
         dashboardService.buscarVendasRecentes();
 
-        verify(vendaRepository).findAllByOrderByDataVendaDescIdVendaDesc(
-            argThat(page -> page.getPageNumber() == 0 && page.getPageSize() == 6));
+        verify(vendaRepository).findAllByOrganizacao_IdOrganizacaoOrderByDataVendaDescIdVendaDesc(
+            eq(7L), argThat(page -> page.getPageNumber() == 0 && page.getPageSize() == 6));
+        }
+
+        @Test
+        void deveRetornarValorFinalDaVendaRecenteComDescontoEFrete() {
+        Cliente cliente = new Cliente();
+        cliente.setNome("Maria");
+        Venda venda = new Venda();
+        venda.setCliente(cliente);
+        venda.setValorTotal(100.0);
+        venda.setDesconto(10.0);
+        venda.setTipoDesconto(TipoDesconto.VALOR);
+        venda.setValorFrete(5.0);
+        when(vendaRepository.findAllByOrganizacao_IdOrganizacaoOrderByDataVendaDescIdVendaDesc(
+            eq(7L), any())).thenReturn(List.of(venda));
+
+        var resultado = dashboardService.buscarVendasRecentes();
+
+        assertEquals(95.0, resultado.vendas().get(0).valor().doubleValue());
         }
 
         @Test
@@ -168,13 +201,13 @@ class DashboardServiceTest {
         LocalDate dataInicio = LocalDate.of(2026, 3, 1);
         LocalDate dataFim = LocalDate.of(2026, 3, 31);
         when(vendaRepository.buscarTopProdutos(
-            eq(dataInicio), eq(dataFim), argThat(page -> page.getPageSize() == 5)))
+            eq(7L), eq(dataInicio), eq(dataFim), argThat(page -> page.getPageSize() == 5)))
             .thenReturn(List.of());
 
         dashboardService.buscarTopProdutos(dataInicio, dataFim);
 
         verify(vendaRepository).buscarTopProdutos(
-            eq(dataInicio), eq(dataFim),
+            eq(7L), eq(dataInicio), eq(dataFim),
             argThat(page -> page.getPageNumber() == 0 && page.getPageSize() == 5));
         }
 }

@@ -18,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -71,6 +72,19 @@ class BodySplashPrecoControllerIntegrationTest {
                 .apply(springSecurity())
                 .build();
         tokenValido = login();
+    }
+
+    @Test
+    @WithMockUser(username = "admin@perfumaria.com", roles = "FUNCIONARIO")
+    void funcionarioPodeConsultarMasNaoPodeCriarEditarOuExcluirPrecos() throws Exception {
+        String body = objectMapper.writeValueAsString(buildRequest(1L));
+
+        mockMvc.perform(get("/body-splash")).andExpect(status().isOk());
+        mockMvc.perform(post("/body-splash").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/body-splash/1").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/body-splash/1")).andExpect(status().isForbidden());
     }
 
     private String login() throws Exception {

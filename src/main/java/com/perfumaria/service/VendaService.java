@@ -10,6 +10,8 @@ import com.perfumaria.exception.RecursoNaoEncontradoException;
 import com.perfumaria.mapper.VendaMapper;
 import com.perfumaria.model.BodySplashPreco;
 import com.perfumaria.model.Cliente;
+import com.perfumaria.model.Organizacao;
+import com.perfumaria.model.Medida;
 import com.perfumaria.model.CanalVendaOnline;
 import com.perfumaria.model.DecantsPreco;
 import com.perfumaria.model.ItensVenda;
@@ -35,6 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -63,6 +66,9 @@ public class VendaService {
     @Autowired
     private BodySplashPrecoRepository bodySplashPrecoRepository;
 
+    @Autowired
+    private OrganizacaoAutenticadaService organizacaoService;
+
     @Transactional(readOnly = true)
     public Page<VendaResponseDTO> listar(int page, int size, TipoVenda tipoVenda,
                                          Boolean vendaFinalizada, Boolean vendaCancelada,
@@ -70,6 +76,11 @@ public class VendaService {
         validarFiltros(page, size, vendaFinalizada, vendaCancelada);
 
         Specification<Venda> filtros = Specification.where(null);
+        Organizacao organizacao = organizacaoAtual();
+        if (organizacao != null) {
+            filtros = filtros.and((root, query, cb) -> cb.equal(root.get("organizacao").get("idOrganizacao"),
+                    organizacao.getIdOrganizacao()));
+        }
         if (tipoVenda != null) {
             filtros = filtros.and((root, query, cb) -> cb.equal(root.get("tipoVenda"), tipoVenda));
         }
@@ -99,6 +110,7 @@ public class VendaService {
     public VendaResponseDTO buscarPorId(Long id) {
         Venda venda = vendaRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Venda nao encontrada"));
+        validarProprietario(venda);
         List<ItensVenda> itens = itensVendaRepository.findByVenda(venda);
         return VendaMapper.toResponseComItens(venda, itens);
     }
@@ -111,13 +123,20 @@ public class VendaService {
 
         double frete = normalizarFrete(request.getTipoVenda(), request.getFrete());
 
+        Organizacao organizacao = organizacaoAtual();
         Cliente cliente = clienteRepository.findById(request.getClienteId())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Cliente nao encontrado"));
+        if (organizacao != null && (cliente.getOrganizacao() == null
+                || !organizacao.getIdOrganizacao().equals(cliente.getOrganizacao().getIdOrganizacao()))) {
+            throw new RecursoNaoEncontradoException("Cliente nao encontrado");
+        }
 
         Venda venda = new Venda();
         venda.setCliente(cliente);
-        venda.setDataVenda(LocalDate.now());
-        venda.setDataEnvio(LocalDateTime.now());
+        venda.setOrganizacao(organizacao);
+        LocalDateTime agoraLocal = LocalDateTime.now(ZoneId.of("America/Sao_Paulo"));
+        venda.setDataVenda(agoraLocal.toLocalDate());
+        venda.setDataHoraVenda(agoraLocal);
         venda.setFormaPagamento(request.getForma());
         venda.setTipoVenda(request.getTipoVenda());
         venda.setCanalVendaOnline(normalizarCanal(request.getTipoVenda(), request.getCanalVendaOnline()));
@@ -128,7 +147,7 @@ public class VendaService {
 
         Map<Long, Integer> quantidadesPorProduto = agregarQuantidadesPorProduto(request.getItens());
         List<ItemVendaResolvido> itensResolvidos = request.getItens().stream()
-                .map(this::resolverItemVenda)
+                .map(item -> resolverItemVenda(item, organizacao))
                 .toList();
 
         for (Map.Entry<Long, Integer> entrada : quantidadesPorProduto.entrySet()) {
@@ -139,12 +158,13 @@ public class VendaService {
             }
         }
 
-        double valorTotal = itensResolvidos.stream()
+        double subtotal = itensResolvidos.stream()
                 .mapToDouble(ItemVendaResolvido::getPrecoTotal)
                 .sum();
 
-        venda.setValorTotal(valorTotal);
-        venda.setSubtotal(valorTotal);
+        normalizarDesconto(request.getDesconto(), request.getTipoDesconto(), subtotal);
+        venda.setValorTotal(subtotal);
+        venda.setSubtotal(subtotal);
         Venda vendaSalva = vendaRepository.save(venda);
 
         for (ItemVendaResolvido itemResolvido : itensResolvidos) {
@@ -154,6 +174,7 @@ public class VendaService {
             item.setProduto(itemResolvido.getProdutoBase());
             item.setQuantidade(itemResolvido.getQuantidade());
             item.setPrecoTotal(itemResolvido.getPrecoTotal());
+            item.setCustoTotalSnapshot(itemResolvido.getCustoTotalSnapshot());
             item.setTipoItem(itemResolvido.getTipoItem());
             item.setVolumeMl(itemResolvido.getVolumeMl());
             item.setValorUnitario(itemResolvido.getPrecoUnitario());
@@ -166,6 +187,7 @@ public class VendaService {
     public VendaResponseDTO atualizar(Long id, VendaPatchRequestDTO request) {
         Venda venda = vendaRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Venda nao encontrada"));
+        validarProprietario(venda);
 
         if (request.getStatus() != null) {
             venda.setStatus(request.getStatus());
@@ -190,15 +212,18 @@ public class VendaService {
 
     @Transactional
     public void remover(Long id) {
-        if (!vendaRepository.existsById(id)) {
-            throw new RecursoNaoEncontradoException("Venda nao encontrada");
-        }
-        vendaRepository.deleteById(id);
+        Venda venda = vendaRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Venda nao encontrada"));
+        validarProprietario(venda);
+        vendaRepository.delete(venda);
     }
 
     @Transactional(readOnly = true)
     public List<VendaResponseDTO> buscarPorCliente(String nomeCliente) {
-        List<Venda> vendas = vendaRepository.findByClienteNomeContainingIgnoreCase(nomeCliente);
+        Organizacao org = organizacaoAtual();
+        List<Venda> vendas = org == null ? vendaRepository.findByClienteNomeContainingIgnoreCase(nomeCliente)
+                : vendaRepository.findByClienteNomeContainingIgnoreCaseAndOrganizacao_IdOrganizacao(
+                    nomeCliente, org.getIdOrganizacao());
         Map<Long, List<ItensVenda>> itensPorVenda = buscarItensDasVendas(vendas);
         return vendas.stream()
             .map(venda -> VendaMapper.toResponseComItens(venda,
@@ -215,8 +240,10 @@ public class VendaService {
     @Transactional(readOnly = true)
     public List<ProdutoResponseDTO> buscarItensParaVenda(String nome) {
         String termo = nome == null ? "" : nome.trim();
+        Organizacao organizacao = organizacaoAtual();
         List<ProdutoResponseDTO> produtos = produtoRepository.findByNomeContainingIgnoreCase(termo).stream()
                 .filter(produto -> Integer.valueOf(1).equals(produto.getStatus()))
+                .filter(produto -> pertenceAOrganizacao(produto, organizacao))
                 .map(VendaMapper::toProdutoResponse)
                 .toList();
 
@@ -224,6 +251,7 @@ public class VendaService {
                 .filter(decant -> decant.getPerfume() != null)
                 .filter(decant -> Integer.valueOf(1).equals(decant.getStatus())
                         && Integer.valueOf(1).equals(decant.getPerfume().getStatus()))
+                .filter(decant -> pertenceAOrganizacao(decant.getPerfume(), organizacao))
                 .filter(decant -> termo.isBlank() || decant.getPerfume().getNome().toLowerCase().contains(termo.toLowerCase()))
                 .flatMap(this::extrairOpcoesDecant)
                 .toList();
@@ -232,6 +260,7 @@ public class VendaService {
                 .filter(produto -> produto.getProduto() != null)
                 .filter(produto -> Integer.valueOf(1).equals(produto.getStatus())
                         && Integer.valueOf(1).equals(produto.getProduto().getStatus()))
+                .filter(produto -> pertenceAOrganizacao(produto.getProduto(), organizacao))
                 .filter(produto -> termo.isBlank() || produto.getProduto().getNome().toLowerCase().contains(termo.toLowerCase()))
                 .flatMap(this::extrairOpcoesBodySplash)
                 .toList();
@@ -299,7 +328,7 @@ public class VendaService {
         return produtoId * 1000L + volumeMl;
     }
 
-    private ItemVendaResolvido resolverItemVenda(ItemVendaRequestDTO itemReq) {
+    private ItemVendaResolvido resolverItemVenda(ItemVendaRequestDTO itemReq, Organizacao organizacao) {
         if (itemReq == null || itemReq.getProdutoId() == null) {
             throw new DadosInvalidosException("Produto informado e obrigatorio");
         }
@@ -309,9 +338,11 @@ public class VendaService {
 
         Produto produtoBase = produtoRepository.findById(itemReq.getProdutoId()).orElse(null);
         if (produtoBase != null) {
+            validarOrganizacaoProduto(produtoBase, organizacao);
             validarProdutoAtivo(produtoBase);
             validarEstoqueProduto(produtoBase, itemReq.getQuantidade());
-            return new ItemVendaResolvido(produtoBase, TipoItemVenda.PRODUTO, null, produtoBase.getPrecoVenda(), produtoBase.getNome(), itemReq.getQuantidade());
+            return new ItemVendaResolvido(produtoBase, TipoItemVenda.PRODUTO, null, produtoBase.getPrecoVenda(),
+                    calcularCustoTotal(produtoBase, null, itemReq.getQuantidade()), produtoBase.getNome(), itemReq.getQuantidade());
         }
 
         long produtoBaseId = itemReq.getProdutoId() / 1000L;
@@ -324,6 +355,7 @@ public class VendaService {
         Produto produtoReferencia = produtoRepository.findById(produtoBaseId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Produto-base nao encontrado"));
 
+        validarOrganizacaoProduto(produtoReferencia, organizacao);
         validarProdutoAtivo(produtoReferencia);
 
         if (produtoReferencia.getCategoria() == null || produtoReferencia.getCategoria().getNome() == null) {
@@ -345,7 +377,9 @@ public class VendaService {
                 throw new DadosInvalidosException("Volume de decant nao suportado: " + volumeMl + "ml");
             }
 
-            return new ItemVendaResolvido(produtoReferencia, TipoItemVenda.DECANT, volumeMl, precoUnitario.doubleValue(), "Decant " + produtoReferencia.getNome() + " " + volumeMl + "ml", itemReq.getQuantidade());
+            return new ItemVendaResolvido(produtoReferencia, TipoItemVenda.DECANT, volumeMl, precoUnitario.doubleValue(),
+                    calcularCustoTotal(produtoReferencia, volumeMl, itemReq.getQuantidade()),
+                    "Decant " + produtoReferencia.getNome() + " " + volumeMl + "ml", itemReq.getQuantidade());
         }
 
         if ("Body Splash".equalsIgnoreCase(categoria)) {
@@ -362,7 +396,9 @@ public class VendaService {
                 throw new DadosInvalidosException("Volume de body splash nao suportado: " + volumeMl + "ml");
             }
 
-            return new ItemVendaResolvido(produtoReferencia, TipoItemVenda.BODY_SPLASH_FRACIONADO, volumeMl, precoUnitario.doubleValue(), "Body Splash " + produtoReferencia.getNome() + " " + volumeMl + "ml", itemReq.getQuantidade());
+            return new ItemVendaResolvido(produtoReferencia, TipoItemVenda.BODY_SPLASH_FRACIONADO, volumeMl,
+                    precoUnitario.doubleValue(), calcularCustoTotal(produtoReferencia, volumeMl, itemReq.getQuantidade()),
+                    "Body Splash " + produtoReferencia.getNome() + " " + volumeMl + "ml", itemReq.getQuantidade());
         }
 
         throw new DadosInvalidosException("ID de produto virtual invalido para a categoria atual");
@@ -448,14 +484,17 @@ public class VendaService {
         private final TipoItemVenda tipoItem;
         private final Integer volumeMl;
         private final Double precoUnitario;
+        private final Double custoTotalSnapshot;
         private final String nomeItem;
         private final Integer quantidade;
 
-        private ItemVendaResolvido(Produto produtoBase, TipoItemVenda tipoItem, Integer volumeMl, Double precoUnitario, String nomeItem, Integer quantidade) {
+        private ItemVendaResolvido(Produto produtoBase, TipoItemVenda tipoItem, Integer volumeMl, Double precoUnitario,
+                                   Double custoTotalSnapshot, String nomeItem, Integer quantidade) {
             this.produtoBase = produtoBase;
             this.tipoItem = tipoItem;
             this.volumeMl = volumeMl;
             this.precoUnitario = precoUnitario;
+            this.custoTotalSnapshot = custoTotalSnapshot;
             this.nomeItem = nomeItem;
             this.quantidade = quantidade;
         }
@@ -487,6 +526,8 @@ public class VendaService {
         public Double getPrecoTotal() {
             return precoUnitario * quantidade;
         }
+
+        public Double getCustoTotalSnapshot() { return custoTotalSnapshot; }
     }
 
     private void validarFiltros(int page, int size, Boolean vendaFinalizada, Boolean vendaCancelada) {
@@ -507,6 +548,65 @@ public class VendaService {
             throw new DadosInvalidosException("Venda presencial nao aceita frete");
         }
         return frete;
+    }
+
+    private double normalizarDesconto(Double descontoRequisitado, com.perfumaria.model.TipoDesconto tipo, double subtotal) {
+        double valor = descontoRequisitado == null ? 0.0 : descontoRequisitado;
+        if (!Double.isFinite(valor) || valor < 0) {
+            throw new DadosInvalidosException("Desconto deve ser um valor finito maior ou igual a zero");
+        }
+        if (valor == 0) return 0;
+        if (tipo == null) throw new DadosInvalidosException("Tipo de desconto e obrigatorio quando houver desconto");
+        if (tipo == com.perfumaria.model.TipoDesconto.PERCENTUAL) {
+            if (valor > 100) throw new DadosInvalidosException("Desconto percentual deve estar entre 0 e 100");
+            return subtotal * valor / 100.0;
+        }
+        if (valor > subtotal) throw new DadosInvalidosException("Desconto nao pode exceder o subtotal");
+        return valor;
+    }
+
+    private double calcularCustoTotal(Produto produto, Integer volumeMl, int quantidade) {
+        Double custo = produto.getPrecoPago();
+        if (custo == null || !Double.isFinite(custo) || custo < 0) {
+            throw new DadosInvalidosException("Produto sem custo de compra valido para registrar o historico");
+        }
+        if (volumeMl == null) return custo * quantidade;
+        Double volumeProduto = produto.getVolume();
+        if (volumeProduto == null || !Double.isFinite(volumeProduto) || volumeProduto <= 0) {
+            throw new DadosInvalidosException("Produto fracionado sem volume base valido");
+        }
+        double volumeBaseMl = switch (produto.getMedida() == null ? Medida.UNIDADE : produto.getMedida()) {
+            case ML -> volumeProduto;
+            case L -> volumeProduto * 1000.0;
+            default -> throw new DadosInvalidosException("Unidade do produto nao permite venda fracionada em ml");
+        };
+        if (volumeMl > volumeBaseMl) {
+            throw new DadosInvalidosException("Volume fracionado excede o volume do produto");
+        }
+        return custo * (volumeMl / volumeBaseMl) * quantidade;
+    }
+
+    private Organizacao organizacaoAtual() {
+        return organizacaoService == null ? null : organizacaoService.obter();
+    }
+
+    private boolean pertenceAOrganizacao(Produto produto, Organizacao org) {
+        return org == null || produto.getOrganizacao() != null
+                && org.getIdOrganizacao().equals(produto.getOrganizacao().getIdOrganizacao());
+    }
+
+    private void validarOrganizacaoProduto(Produto produto, Organizacao org) {
+        if (!pertenceAOrganizacao(produto, org)) {
+            throw new RecursoNaoEncontradoException("Produto nao encontrado");
+        }
+    }
+
+    private void validarProprietario(Venda venda) {
+        Organizacao org = organizacaoAtual();
+        if (org != null && (venda.getOrganizacao() == null
+                || !org.getIdOrganizacao().equals(venda.getOrganizacao().getIdOrganizacao()))) {
+            throw new RecursoNaoEncontradoException("Venda nao encontrada");
+        }
     }
 
     private CanalVendaOnline normalizarCanal(TipoVenda tipoVenda, CanalVendaOnline canalVendaOnline) {

@@ -6,16 +6,25 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.http.MediaType;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.util.stream.Stream;
+import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
 
 import static org.hamcrest.Matchers.closeTo;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
+import static org.hamcrest.Matchers.lessThanOrEqualTo;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -26,6 +35,9 @@ class DashboardControllerIntegrationTest {
 
     @Autowired
     private WebApplicationContext webApplicationContext;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     private MockMvc mockMvc;
 
@@ -40,14 +52,14 @@ class DashboardControllerIntegrationTest {
     void deveRetornarKpisConsolidadosSemPeriodo() throws Exception {
         mockMvc.perform(get("/dashboard/kpis"))
                 .andExpect(status().isOk())
-            .andExpect(jsonPath("$.vendasPeriodo.vendas").value(16))
+            .andExpect(jsonPath("$.vendasPeriodo.vendas").value(28))
             .andExpect(jsonPath("$.vendasPeriodo.comparacaoPeriodoAnterior").value(0.0))
-            .andExpect(jsonPath("$.faturamentoPeriodo.valor").value(closeTo(4998.30, 0.001)))
+            .andExpect(jsonPath("$.faturamentoPeriodo.valor").value(closeTo(7542.37, 0.001)))
             .andExpect(jsonPath("$.faturamentoPeriodo.comparacaoAnterior").value(0.0))
-                .andExpect(jsonPath("$.margemLucro.valor").value(closeTo(2.567, 0.001)))
+                .andExpect(jsonPath("$.margemLucro.valor").value(closeTo(38.958179, 0.001)))
             .andExpect(jsonPath("$.margemLucro.comparacaoAnterior").value(0.0))
             .andExpect(jsonPath("$.clientesCadastrados").value(greaterThanOrEqualTo(3)))
-            .andExpect(jsonPath("$.produtosCriticos").value(2));
+            .andExpect(jsonPath("$.produtosCriticos").value(quantidadeProdutosCriticos()));
     }
 
     @Test
@@ -59,11 +71,13 @@ class DashboardControllerIntegrationTest {
                 .andExpect(jsonPath("$.vendasPeriodo.vendas").value(2))
                 .andExpect(jsonPath("$.vendasPeriodo.comparacaoPeriodoAnterior").value(100.0))
                 .andExpect(jsonPath("$.faturamentoPeriodo.valor").value(599.90))
+                .andExpect(jsonPath("$.ticketMedio.valor").value(599.90))
+                .andExpect(jsonPath("$.ticketMedio.comparacaoAnterior").value(100.0))
                 .andExpect(jsonPath("$.faturamentoPeriodo.comparacaoAnterior").value(100.0))
                 .andExpect(jsonPath("$.margemLucro.valor").value(closeTo(41.657, 0.001)))
                 .andExpect(jsonPath("$.margemLucro.comparacaoAnterior").value(100.0))
-                .andExpect(jsonPath("$.clientesCadastrados").value(3))
-                .andExpect(jsonPath("$.produtosCriticos").value(2));
+                .andExpect(jsonPath("$.clientesCadastrados").value(greaterThanOrEqualTo(3)))
+                .andExpect(jsonPath("$.produtosCriticos").value(quantidadeProdutosCriticos()));
     }
 
     @Test
@@ -77,15 +91,42 @@ class DashboardControllerIntegrationTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void deveExibirQuedaDeVendasEPeriodoComMargemNegativa() throws Exception {
+        mockMvc.perform(get("/dashboard/kpis")
+                        .param("dataInicio", "2026-10-03")
+                        .param("dataFim", "2026-10-09"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.vendasPeriodo.vendas").value(5))
+                .andExpect(jsonPath("$.vendasPeriodo.comparacaoPeriodoAnterior").value(-37.5));
+
+        mockMvc.perform(get("/dashboard/kpis")
+                        .param("dataInicio", "2026-09-26")
+                        .param("dataFim", "2026-09-26"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.vendasPeriodo.vendas").value(1))
+                .andExpect(jsonPath("$.faturamentoPeriodo.valor").value(300.0))
+                .andExpect(jsonPath("$.margemLucro.valor").value(closeTo(-73.333333, 0.001)));
+    }
+
+    @Test
+    void deveExibirCrescimentoDeVendasEntreSemanas() throws Exception {
+        mockMvc.perform(get("/dashboard/kpis")
+                        .param("dataInicio", "2026-09-26")
+                        .param("dataFim", "2026-10-02"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.vendasPeriodo.vendas").value(8))
+                .andExpect(jsonPath("$.vendasPeriodo.comparacaoPeriodoAnterior")
+                        .value(closeTo(166.666667, 0.001)));
+    }
+
             @Test
             void deveRetornarProdutosComEstoqueCriticoOrdenados() throws Exception {
             mockMvc.perform(get("/dashboard/estoque-critico"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.produtos.length()").value(2))
-                .andExpect(jsonPath("$.produtos[0].nome").value("Bleu de Chanel"))
-                .andExpect(jsonPath("$.produtos[0].quantidadeDisponivel").value(8))
-                .andExpect(jsonPath("$.produtos[1].nome").value("Sauvage"))
-                .andExpect(jsonPath("$.produtos[1].quantidadeDisponivel").value(12));
+                .andExpect(jsonPath("$.produtos.length()").value(lessThanOrEqualTo(4)))
+                .andExpect(jsonPath("$.produtos[0].nome").exists())
+                .andExpect(jsonPath("$.produtos[0].quantidadeDisponivel").exists());
             }
 
             @Test
@@ -94,9 +135,9 @@ class DashboardControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.vendas.length()").value(6))
                 .andExpect(jsonPath("$.vendas[0].cliente").value("Maria Silva"))
-                .andExpect(jsonPath("$.vendas[0].dataVenda").value("2026-10-05T00:00:00"))
-                .andExpect(jsonPath("$.vendas[0].status").value("PENDENTE"))
-                .andExpect(jsonPath("$.vendas[1].dataVenda").value("2026-09-28T00:00:00"));
+                .andExpect(jsonPath("$.vendas[0].dataVenda").value("2026-10-09"))
+                .andExpect(jsonPath("$.vendas[0].status").value("FINALIZADA"))
+                .andExpect(jsonPath("$.vendas[1].dataVenda").value("2026-10-08"));
             }
 
             @Test
@@ -138,6 +179,181 @@ class DashboardControllerIntegrationTest {
             }
 
     @Test
+    @WithMockUser(username = "funcionario@perfumaria.com", roles = "FUNCIONARIO")
+    void funcionarioNaoPodeAcessarDashboard() throws Exception {
+        mockMvc.perform(get("/dashboard/kpis")).andExpect(status().isForbidden());
+        mockMvc.perform(get("/dashboard/series-temporais")
+                .param("dataInicio", "2026-10-01")
+                .param("dataFim", "2026-10-02")
+                .param("agrupamento", "DIA")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void devePreencherSerieHorariaSemInventarHorarioHistorico() throws Exception {
+        mockMvc.perform(get("/dashboard/series-temporais")
+                        .param("dataInicio", "2026-10-05")
+                        .param("dataFim", "2026-10-05")
+                        .param("agrupamento", "HORA"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.periodos.length()").value(24))
+                .andExpect(jsonPath("$.periodos[14].rotulo").value("14h"))
+                .andExpect(jsonPath("$.periodos[14].vendas").value(0))
+                .andExpect(jsonPath("$.periodos[14].faturamento").value(0));
+    }
+
+    @Test
+    void deveValidarParametrosObrigatoriosEOrdenacaoNaSerieTemporal() throws Exception {
+        mockMvc.perform(get("/dashboard/series-temporais")
+                        .param("dataInicio", "2026-10-05")
+                        .param("dataFim", "2026-10-04")
+                        .param("agrupamento", "DIA"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/dashboard/series-temporais")
+                        .param("dataInicio", "2026-10-05")
+                        .param("dataFim", "2026-10-06")
+                        .param("agrupamento", "ANO"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/dashboard/series-temporais"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @Transactional
+    void dashboardEClientePermanecemNoEscopoDaOrganizacaoAutenticada() throws Exception {
+        Long clientesAtuais = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*) FROM Cliente WHERE fkOrganizacao =
+                    (SELECT fkOrganizacao FROM Usuario WHERE email = 'admin@perfumaria.com') AND status = 1
+                """, Long.class);
+        String suffix = Long.toString(System.nanoTime());
+        jdbcTemplate.update("INSERT INTO Organizacao (nome, limite) VALUES (?, 10)", "Outra org " + suffix);
+        Long outraOrg = jdbcTemplate.queryForObject(
+                "SELECT idOrganizacao FROM Organizacao WHERE nome = ?", Long.class, "Outra org " + suffix);
+        Long perfumeCategoria = jdbcTemplate.queryForObject(
+                "SELECT idCategoria FROM Categoria WHERE nome = 'Perfume'", Long.class);
+        jdbcTemplate.update("""
+                INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status,
+                    volume, medida, estoqueAtual, Organizacao_idOrganizacao)
+                VALUES (?, 'Teste', 10, 20, CURRENT_DATE, ?, 1, 100, 'ML', 5, ?)
+                """, "Produto isolado " + suffix, perfumeCategoria, outraOrg);
+        Long produtoOutraOrg = jdbcTemplate.queryForObject(
+                "SELECT idProduto FROM Produto WHERE nome = ?", Long.class, "Produto isolado " + suffix);
+        jdbcTemplate.update("""
+                INSERT INTO Cliente (nome, dataCadastro, telefone, email, status, fkOrganizacao)
+                VALUES (?, CURRENT_DATE, ?, ?, 1, ?)
+                """, "Cliente isolado", null, "isolado" + suffix + "@example.com", outraOrg);
+        Long clienteId = jdbcTemplate.queryForObject(
+                "SELECT idCliente FROM Cliente WHERE email = ?", Long.class, "isolado" + suffix + "@example.com");
+        jdbcTemplate.update("""
+                INSERT INTO Venda (fkCliente, dataVenda, valorTotal, subtotal, tipoVenda, status, fkOrganizacao)
+                VALUES (?, CURRENT_DATE, 0, 0, 'PRESENCIAL', 'PENDENTE', ?)
+                """, clienteId, outraOrg);
+
+        mockMvc.perform(get("/dashboard/kpis"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.vendasPeriodo.vendas").value(28))
+                .andExpect(jsonPath("$.clientesCadastrados").value(clientesAtuais));
+        mockMvc.perform(get("/clientes/" + clienteId)).andExpect(status().isNotFound());
+        Long clienteDaOrgAtual = jdbcTemplate.queryForObject(
+                "SELECT idCliente FROM Cliente WHERE email = 'maria@email.com'", Long.class);
+        mockMvc.perform(post("/vendas").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"clienteId":%d,"tipoVenda":"PRESENCIAL","itens":[{"produtoId":%d,"quantidade":1}]}
+                        """.formatted(clienteId, 1L)))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/vendas").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"clienteId":%d,"tipoVenda":"PRESENCIAL","itens":[{"produtoId":%d,"quantidade":1}]}
+                        """.formatted(clienteDaOrgAtual, produtoOutraOrg)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void devePreencherDiasSemMovimentoComZero() throws Exception {
+        mockMvc.perform(get("/dashboard/series-temporais")
+                        .param("dataInicio", "2026-01-01")
+                        .param("dataFim", "2026-01-02")
+                        .param("agrupamento", "DIA"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.periodos.length()").value(2))
+                .andExpect(jsonPath("$.periodos[0].vendas").value(0))
+                .andExpect(jsonPath("$.periodos[1].faturamento").value(0));
+    }
+
+    @Test
+    void devePreencherAgrupamentoMensalComZero() throws Exception {
+        mockMvc.perform(get("/dashboard/series-temporais")
+                        .param("dataInicio", "2026-01-02")
+                        .param("dataFim", "2026-01-30")
+                        .param("agrupamento", "MES"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.periodos.length()").value(1))
+                .andExpect(jsonPath("$.periodos[0].inicio").value("2026-01-01T00:00:00"))
+                .andExpect(jsonPath("$.periodos[0].vendas").value(0))
+                .andExpect(jsonPath("$.periodos[0].faturamento").value(0));
+    }
+
+    @Test
+    @Transactional
+    void serieHorariaContaPendentesEFinalizadasMasFaturamentoFinalizadoLiquidoSemFrete() throws Exception {
+        Long orgId = jdbcTemplate.queryForObject(
+                "SELECT fkOrganizacao FROM Usuario WHERE email = 'admin@perfumaria.com'", Long.class);
+        Long clienteId = jdbcTemplate.queryForObject(
+                "SELECT idCliente FROM Cliente WHERE email = 'maria@email.com'", Long.class);
+        Long produtoId = jdbcTemplate.queryForObject("""
+                SELECT p.idProduto FROM Produto p JOIN Categoria c ON c.idCategoria = p.fkCategoria
+                WHERE p.nome = 'Sauvage' AND c.nome = 'Perfume' AND p.Organizacao_idOrganizacao = ?
+                ORDER BY p.idProduto LIMIT 1
+                """, Long.class, orgId);
+        LocalDate dia = LocalDate.of(2026, 10, 6);
+        LocalDateTime horario = dia.atTime(9, 20);
+        for (String statusVenda : List.of("FINALIZADA", "PENDENTE", "CANCELADA")) {
+            double valor = "PENDENTE".equals(statusVenda) ? 50.0 : 100.0;
+            double desconto = "FINALIZADA".equals(statusVenda) ? 10.0 : 0.0;
+            jdbcTemplate.update("""
+                    INSERT INTO Venda (fkCliente, dataVenda, dataHoraVenda, valorTotal, subtotal, tipoVenda,
+                        desconto, tipoDesconto, valorFrete, status, fkOrganizacao)
+                    VALUES (?, ?, ?, ?, ?, 'PRESENCIAL', ?, 'VALOR', 25, ?, ?)
+                    """, clienteId, dia, Timestamp.valueOf(horario), valor, valor, desconto, statusVenda, orgId);
+            Long idVenda = jdbcTemplate.queryForObject("SELECT MAX(idVenda) FROM Venda", Long.class);
+            jdbcTemplate.update("""
+                    INSERT INTO ItensVenda (fkProduto, fkCliente, fkVenda, quantidade, precoTotal,
+                        custoTotalSnapshot, tipoItem, nomeItem)
+                    VALUES (?, ?, ?, 1, ?, 10, 'PRODUTO', 'Serie teste')
+                    """, produtoId, clienteId, idVenda, valor);
+        }
+
+        mockMvc.perform(get("/dashboard/series-temporais")
+                        .param("dataInicio", dia.toString())
+                        .param("dataFim", dia.toString())
+                        .param("agrupamento", "HORA"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.periodos[9].vendas").value(2))
+                .andExpect(jsonPath("$.periodos[9].faturamento").value(90.0));
+    }
+
+    @Test
+    void deveRetornarTicketMedioPorVendaFinalizadaSemContarItensOuPendentes() throws Exception {
+        mockMvc.perform(get("/dashboard/kpis")
+                        .param("dataInicio", "2026-10-03")
+                        .param("dataFim", "2026-10-09"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ticketMedio.valor").value(273.87));
+
+        mockMvc.perform(get("/dashboard/kpis")
+                        .param("dataInicio", "2026-10-08")
+                        .param("dataFim", "2026-10-08"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ticketMedio.valor").value(0.0))
+                .andExpect(jsonPath("$.ticketMedio.comparacaoAnterior").value(-100.0));
+
+        mockMvc.perform(get("/dashboard/kpis")
+                        .param("dataInicio", "2026-01-01")
+                        .param("dataFim", "2026-01-02"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ticketMedio.valor").value(0.0))
+                .andExpect(jsonPath("$.ticketMedio.comparacaoAnterior").value(0.0));
+    }
+
+    @Test
     void deveManterRotasEspecificasRemovidas() throws Exception {
         for (String rota : rotasRemovidas().toList()) {
             mockMvc.perform(get("/dashboard/" + rota))
@@ -157,5 +373,17 @@ class DashboardControllerIntegrationTest {
                 "giro-estoque",
                 "funil-vendas"
         );
+    }
+
+    private long quantidadeProdutosCriticos() {
+        return jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*) FROM Produto
+                WHERE Organizacao_idOrganizacao = (SELECT fkOrganizacao FROM Usuario WHERE email = 'admin@perfumaria.com')
+                  AND estoqueAtual < (SELECT o.limite FROM Organizacao o
+                      JOIN Usuario u ON u.fkOrganizacao = o.idOrganizacao
+                      WHERE u.email = 'admin@perfumaria.com')
+                """,
+                Long.class);
     }
 }

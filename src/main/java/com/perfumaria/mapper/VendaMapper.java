@@ -20,7 +20,7 @@ public class VendaMapper {
         dto.setId(venda.getIdVenda());
         dto.setClienteNome(venda.getCliente() != null ? venda.getCliente().getNome() : null);
         dto.setDataVenda(venda.getDataVenda() != null ? venda.getDataVenda().toString() : null);
-        dto.setDataHora(venda.getDataEnvio() != null ? venda.getDataEnvio().toString() : null);
+        dto.setDataHora(venda.getDataHoraVenda() != null ? venda.getDataHoraVenda().toString() : null);
         dto.setStatus(venda.getStatus());
         dto.setTipoVenda(venda.getTipoVenda());
         dto.setCanalVendaOnline(venda.getCanalVendaOnline());
@@ -51,7 +51,7 @@ public class VendaMapper {
         return dto;
     }
 
-    private static Double calcularValorFinal(Venda venda) {
+    public static Double calcularValorFinal(Venda venda) {
         Double total = venda.getValorTotal() != null ? venda.getValorTotal() : 0.0;
         Double desconto = venda.getDesconto() != null ? venda.getDesconto() : 0.0;
         Double frete = venda.getValorFrete() != null ? venda.getValorFrete() : 0.0;

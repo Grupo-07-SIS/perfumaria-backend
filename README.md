@@ -108,6 +108,19 @@ Se o Swagger/OpenAPI estiver configurado:
 http://localhost:8080/swagger-ui.html
 ```
 
+### Segurança da conta
+
+As operações abaixo exigem JWT e confirmam a senha atual antes de alterar as credenciais:
+
+- `PATCH /auth/alterar-senha` recebe `senhaAtual` e `novaSenha` (6 a 100 caracteres).
+- `PATCH /auth/alterar-email` recebe `senhaAtual` e `novoEmail` (máximo de 45 caracteres).
+
+Ambas retornam `AuthTokenResponseDTO` e renovam o cookie `authToken`. E-mail duplicado
+retorna `409`; senha atual incorreta retorna `401`. Como os JWTs são stateless, tokens
+emitidos antes da troca de senha continuam válidos até expirarem; a validade padrão é
+configurada por `JWT_VALIDITY` (3600 segundos por padrão). A troca de e-mail invalida
+tokens antigos porque o subject deixa de corresponder ao usuário cadastrado.
+
 ### Paginação e filtros
 
 As listagens `GET /produtos`, `GET /clientes`, `GET /vendas`, `GET /decants` e `GET /body-splash` usam `page` (padrão `0`) e `size` (padrão `20`) e retornam o envelope paginado do Spring (`content`, `totalElements`, `totalPages` e demais metadados).
@@ -117,6 +130,54 @@ As listagens `GET /produtos`, `GET /clientes`, `GET /vendas`, `GET /decants` e `
 - Vendas: `tipoVenda`, `vendaFinalizada`, `vendaCancelada`, `canalVendaOnline` e `nomeCliente`.
 - Decants e Body Splash: `perfumeId` e `produtoId`, respectivamente.
 - Dashboard: `GET /dashboard/kpis` aceita `dataInicio` e `dataFim` opcionais no formato `yyyy-MM-dd`.
+
+### Dashboard administrativo
+
+Todas as rotas `/dashboard` exigem JWT e perfil `ADMIN`. O backend deriva a organização
+do usuário autenticado; não existe parâmetro de organização confiável enviado pelo cliente.
+Escopo inclui vendas, clientes, listas e agregações da organização atual; estoque crítico
+já usa o mesmo escopo. A API responde `401` sem autenticação, `403` para funcionário e
+`400` para período/parâmetros inválidos.
+
+- `GET /dashboard/kpis?dataInicio&dataFim`: KPIs e comparação com período anterior.
+
+O campo `ticketMedio` de `/dashboard/kpis` retorna `{ valor, comparacaoAnterior }`.
+O valor em BRL é o faturamento líquido sem frete dividido pela quantidade de vendas
+finalizadas da organização no período inclusivo, arredondado a duas casas decimais.
+Pendentes e canceladas não entram no divisor, e vendas com vários itens contam uma vez.
+Sem vendas finalizadas, o valor é zero. A comparação percentual usa o período anterior
+de mesma duração e fica em zero se ambas as datas não forem informadas. Base anterior
+zero resulta em 100% quando o valor atual é positivo, ou zero quando ambos são zero.
+O campo `clientesCadastrados` foi preservado por compatibilidade.
+
+- `GET /dashboard/vendas-recentes`: até seis vendas da organização. `dataVenda` é `YYYY-MM-DD`
+  (a entidade contém apenas dia, portanto não é inventado horário).
+- `GET /dashboard/estoque-critico`: até quatro produtos críticos.
+- `GET /dashboard/top-produtos?dataInicio&dataFim`: até cinco produtos por quantidade.
+- `GET /dashboard/distribuicao-categorias?dataInicio&dataFim`: receita líquida por categoria.
+- `GET /dashboard/series-temporais?dataInicio&dataFim&agrupamento=HORA|DIA|MES`: buckets
+  preenchidos com zero, usando intervalo de datas inclusivo.
+
+Vendas no KPI/séries incluem pendentes e finalizadas, mas excluem canceladas. Apenas vendas
+finalizadas compõem faturamento. Receita, categoria e margem usam o mesmo valor líquido por
+item: `precoTotal do item - parcela proporcional do desconto da venda`; `PERCENTUAL` é
+percentual do subtotal e `VALOR` é moeda. Desconto é limitado ao subtotal; frete não é receita
+nem reduz margem. A margem percentual é `(receita líquida dos itens - custo histórico) /
+receita líquida dos itens * 100`. Valores são BRL em decimal. Cliente cadastrado é cliente ativo na organização,
+independente das datas selecionadas. Datas diárias/mensais usam `dataVenda`; agrupamento
+`HORA` usa `dataHoraVenda`, horário local de parede `America/Sao_Paulo`, sem conversão de
+fuso, e exclui vendas históricas sem hora comprovada. Não se usa `dataEnvio` como hora da venda.
+
+Cada item grava o custo total do momento da venda. Produtos inteiros usam `precoPago ×
+quantidade`; fracionados usam `precoPago × volumeMl / volume do produto × quantidade`.
+Custos/volumes ausentes ou inválidos impedem a venda em vez de serem tratados como zero.
+Para itens históricos, `docs/migracao-dashboard-organizacao-custos.sql` fornece migração
+manual. O custo retroativo é uma aproximação pelo custo atual do catálogo; custos snapshot
+passam a permanecer estáveis após a migração. Clientes e vendas legados sem organização
+precisam de mapeamento explícito por ID para organização no banco de mapeamento da migração.
+O script aborta se faltar mapeamento, custo ou volume e jamais atribui registros
+automaticamente à Perfumaria Central. Revise as atribuições, validações e contagens antes de
+finalizar a migração. Não execute a migração automaticamente junto com a aplicação.
 
 ### Breaking changes
 

@@ -24,6 +24,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.data.domain.Page;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -36,7 +37,8 @@ public class VendasController {
     @Autowired
     private VendaService vendaService;
 
-    @GetMapping
+        @PreAuthorize("hasRole('ADMIN')")
+        @GetMapping
     @Operation(summary = "Listar todas as vendas", description = "Retorna todas as vendas registradas no sistema com status, valores e dados do cliente. Sem itens e desconto.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Lista de vendas retornada com sucesso", content = @Content(array = @ArraySchema(schema = @Schema(implementation = VendaResponseDTO.class)))),
@@ -54,7 +56,8 @@ public class VendasController {
                                 vendaCancelada, canalVendaOnline, nomeCliente));
     }
 
-    @GetMapping("/{id}")
+        @PreAuthorize("hasRole('ADMIN')")
+        @GetMapping("/{id}")
     @Operation(summary = "Buscar venda por ID", description = "Busca os detalhes completos de uma venda especifica, incluindo status, subtotal, frete e itens.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Venda encontrada", content = @Content(schema = @Schema(implementation = VendaResponseDTO.class))),
@@ -66,7 +69,8 @@ public class VendasController {
         return ResponseEntity.ok(vendaService.buscarPorId(id));
     }
 
-    @GetMapping("/cliente")
+        @PreAuthorize("hasRole('ADMIN')")
+        @GetMapping("/cliente")
     @Operation(summary = "Listar vendas por nome do cliente", description = "Retorna todas as vendas associadas a um cliente buscando pelo nome.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Vendas do cliente", content = @Content(array = @ArraySchema(schema = @Schema(implementation = VendaResponseDTO.class)))),
@@ -119,7 +123,8 @@ public class VendasController {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
-    @PostMapping
+        @PreAuthorize("hasAnyRole('ADMIN', 'FUNCIONARIO')")
+        @PostMapping
     @Operation(summary = "Registrar nova venda", description = "Registra uma nova venda com os itens, forma de pagamento e tipo. O preco total de cada item e calculado automaticamente (valor unitario x quantidade).")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Venda registrada com sucesso"),
@@ -131,7 +136,8 @@ public class VendasController {
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
-    @PatchMapping("/{id}")
+        @PreAuthorize("hasRole('ADMIN')")
+        @PatchMapping("/{id}")
     @Operation(summary = "Atualizar venda", description = "Atualiza o status e/ou tipo de pagamento de uma venda existente.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Venda atualizada com sucesso", content = @Content(schema = @Schema(implementation = VendaResponseDTO.class))),
@@ -145,7 +151,8 @@ public class VendasController {
         return ResponseEntity.ok(vendaService.atualizar(id, request));
     }
 
-    @DeleteMapping("/{id}")
+        @PreAuthorize("hasRole('ADMIN')")
+        @DeleteMapping("/{id}")
     @Operation(summary = "Remover venda", description = "Remove uma venda do sistema pelo seu ID.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Venda removida com sucesso"),

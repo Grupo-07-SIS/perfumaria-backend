@@ -14,6 +14,7 @@ import com.perfumaria.model.Categoria;
 import com.perfumaria.model.Cliente;
 import com.perfumaria.model.DecantsPreco;
 import com.perfumaria.model.ItensVenda;
+import com.perfumaria.model.Medida;
 import com.perfumaria.model.Produto;
 import com.perfumaria.model.StatusVenda;
 import com.perfumaria.model.TipoDesconto;
@@ -91,6 +92,9 @@ class VendaServiceTest {
         p.setIdProduto(id);
         p.setNome(nome);
         p.setPrecoVenda(precoVenda);
+        p.setPrecoPago(100.0);
+        p.setVolume(100.0);
+        p.setMedida(Medida.ML);
         p.setStatus(1);
         return p;
     }
@@ -324,6 +328,45 @@ class VendaServiceTest {
         }
 
         @Test
+        void deveRejeitarDescontoMaiorQueSubtotal() {
+            VendaRequestDTO request = buildVendaRequest(1L, List.of(buildItemRequest(1L, 1)));
+            request.setDesconto(46.0);
+            request.setTipoDesconto(TipoDesconto.VALOR);
+            when(clienteRepository.findById(1L)).thenReturn(Optional.of(buildCliente(1L, "Maria")));
+            when(produtoRepository.findById(1L)).thenReturn(Optional.of(buildProduto(1L, "Perfume", 45.0)));
+
+            assertThrows(DadosInvalidosException.class, () -> vendaService.criar(request));
+
+            verify(vendaRepository, never()).save(any(Venda.class));
+        }
+
+        @Test
+        void deveRejeitarDescontoPercentualAcimaDeCem() {
+            VendaRequestDTO request = buildVendaRequest(1L, List.of(buildItemRequest(1L, 1)));
+            request.setDesconto(100.01);
+            request.setTipoDesconto(TipoDesconto.PERCENTUAL);
+            when(clienteRepository.findById(1L)).thenReturn(Optional.of(buildCliente(1L, "Maria")));
+            when(produtoRepository.findById(1L)).thenReturn(Optional.of(buildProduto(1L, "Perfume", 45.0)));
+
+            assertThrows(DadosInvalidosException.class, () -> vendaService.criar(request));
+
+            verify(vendaRepository, never()).save(any(Venda.class));
+        }
+
+        @Test
+        void deveRejeitarProdutoSemCustoDeCompra() {
+            VendaRequestDTO request = buildVendaRequest(1L, List.of(buildItemRequest(1L, 1)));
+            Produto produto = buildProduto(1L, "Perfume", 45.0);
+            produto.setPrecoPago(null);
+            when(clienteRepository.findById(1L)).thenReturn(Optional.of(buildCliente(1L, "Maria")));
+            when(produtoRepository.findById(1L)).thenReturn(Optional.of(produto));
+
+            assertThrows(DadosInvalidosException.class, () -> vendaService.criar(request));
+
+            verify(vendaRepository, never()).save(any(Venda.class));
+        }
+
+        @Test
         @DisplayName("deve criar venda com itens calculando precoTotal = precoVenda * quantidade")
         void deveCriarVendaComItens() {
             Cliente cliente = buildCliente(1L, "Maria Silva");
@@ -538,21 +581,23 @@ class VendaServiceTest {
         @Test
         @DisplayName("deve remover venda existente")
         void deveRemoverVenda() {
-            when(vendaRepository.existsById(1L)).thenReturn(true);
+            Venda venda = new Venda();
+            venda.setIdVenda(1L);
+            when(vendaRepository.findById(1L)).thenReturn(Optional.of(venda));
 
             vendaService.remover(1L);
 
-            verify(vendaRepository).deleteById(1L);
+            verify(vendaRepository).delete(venda);
         }
 
         @Test
         @DisplayName("deve lançar exceção quando venda não encontrada")
         void deveLancarExcecaoQuandoNaoEncontrada() {
-            when(vendaRepository.existsById(99L)).thenReturn(false);
+            when(vendaRepository.findById(99L)).thenReturn(Optional.empty());
 
             assertThrows(RecursoNaoEncontradoException.class,
                     () -> vendaService.remover(99L));
-            verify(vendaRepository, never()).deleteById(anyLong());
+            verify(vendaRepository, never()).delete(any(Venda.class));
         }
     }
 

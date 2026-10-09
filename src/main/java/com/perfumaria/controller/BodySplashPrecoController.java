@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -52,7 +53,8 @@ public class BodySplashPrecoController {
         return ResponseEntity.ok(bodySplashPrecoService.buscarPorId(id));
     }
 
-    @PostMapping
+        @PreAuthorize("hasRole('ADMIN')")
+        @PostMapping
     @Operation(summary = "Criar preço de body splash para um produto", description = "Cadastra uma nova tabela de precos de body splash (10ml, 15ml, 20ml, 25ml, 30ml) para um produto.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Preco de body splash criado com sucesso", content = @Content(schema = @Schema(implementation = BodySplashPrecoResponseDTO.class))),
@@ -65,7 +67,8 @@ public class BodySplashPrecoController {
         return ResponseEntity.status(HttpStatus.CREATED).body(criado);
     }
 
-    @PutMapping("/{id}")
+        @PreAuthorize("hasRole('ADMIN')")
+        @PutMapping("/{id}")
     @Operation(summary = "Atualizar preço de body splash", description = "Atualiza os precos de body splash de um registro existente.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Preco de body splash atualizado com sucesso", content = @Content(schema = @Schema(implementation = BodySplashPrecoResponseDTO.class))),
@@ -80,7 +83,8 @@ public class BodySplashPrecoController {
         return ResponseEntity.ok(bodySplashPrecoService.atualizar(id, request));
     }
 
-    @DeleteMapping("/{id}")
+        @PreAuthorize("hasRole('ADMIN')")
+        @DeleteMapping("/{id}")
     @Operation(summary = "Inativar preco de body splash", description = "Inativa definitivamente o registro, preservando precos e vinculo com o produto. Nao permite reativacao nem reutilizacao em outro produto.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Preco de body splash removido com sucesso"),

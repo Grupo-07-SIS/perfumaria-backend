@@ -25,7 +25,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 @SpringBootTest
 @ActiveProfiles("test")
-@WithMockUser(roles = "ADMIN")
+@WithMockUser(username = "admin@perfumaria.com", roles = "ADMIN")
 @DisplayName("VendasController - Testes de Integração")
 class VendasControllerIntegrationTest {
 
@@ -44,6 +44,23 @@ class VendasControllerIntegrationTest {
                 .build();
     }
 
+        @Test
+        @Transactional
+        @WithMockUser(username = "admin@perfumaria.com", roles = "FUNCIONARIO")
+        void funcionarioPodeRegistrarVenda() throws Exception {
+                mockMvc.perform(get("/vendas")).andExpect(status().isForbidden());
+                mockMvc.perform(get("/vendas/1")).andExpect(status().isForbidden());
+                mockMvc.perform(get("/vendas/itens-busca").param("nome", "Sauvage"))
+                        .andExpect(status().isOk());
+                mockMvc.perform(post("/vendas")
+                                                .contentType(MediaType.APPLICATION_JSON)
+                                                .content("""
+                                                        {"clienteId":1,"forma":"Pix","tipoVenda":"PRESENCIAL",
+                                                         "itens":[{"produtoId":1,"quantidade":1}]}
+                                                        """))
+                                .andExpect(status().isCreated());
+        }
+
     @ParameterizedTest
     @ValueSource(doubles = {0.0, 12.50})
     @Transactional
@@ -58,8 +75,11 @@ class VendasControllerIntegrationTest {
                 .andExpect(status().isCreated());
 
         Long vendaId = jdbcTemplate.queryForObject("select max(idVenda) from Venda", Long.class);
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "select count(*) from Venda where idVenda = ? and dataHoraVenda is not null", Integer.class, vendaId));
         mockMvc.perform(get("/vendas/{id}", vendaId))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dataHora").isNotEmpty())
                 .andExpect(jsonPath("$.frete").value(frete))
                 .andExpect(jsonPath("$.subtotal").value(599.90))
                 .andExpect(jsonPath("$.valorFinal").value(closeTo(589.90 + frete, 0.001)))
@@ -95,7 +115,7 @@ class VendasControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.number").value(0))
                 .andExpect(jsonPath("$.size").value(20))
-                .andExpect(jsonPath("$.totalElements").value(16))
+                .andExpect(jsonPath("$.totalElements").value(33))
                 .andExpect(jsonPath("$.content[0].tipoVenda").exists())
                 .andExpect(jsonPath("$.content[0].status").exists())
                 .andExpect(jsonPath("$.content[0].tipoDesconto").exists());
@@ -108,7 +128,7 @@ class VendasControllerIntegrationTest {
                         .param("tipoVenda", "ONLINE")
                         .param("canalVendaOnline", "WHATSAPP"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(5))
+                .andExpect(jsonPath("$.totalElements").value(6))
                 .andExpect(jsonPath("$.content[0].tipoVenda").value("ONLINE"))
                 .andExpect(jsonPath("$.content[0].canalVendaOnline").value("WHATSAPP"));
     }
@@ -118,7 +138,7 @@ class VendasControllerIntegrationTest {
     void deveFiltrarFinalizadas() throws Exception {
         mockMvc.perform(get("/vendas").param("vendaFinalizada", "true"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(9))
+                .andExpect(jsonPath("$.totalElements").value(20))
                 .andExpect(jsonPath("$.content[0].status").value("FINALIZADA"))
                 .andExpect(jsonPath("$.content[1].status").value("FINALIZADA"));
     }
@@ -128,7 +148,7 @@ class VendasControllerIntegrationTest {
     void deveFiltrarCanceladas() throws Exception {
         mockMvc.perform(get("/vendas").param("vendaCancelada", "true"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.totalElements").value(5))
                 .andExpect(jsonPath("$.content[0].status").value("CANCELADA"));
     }
 
@@ -137,7 +157,7 @@ class VendasControllerIntegrationTest {
     void deveFiltrarPorNomeCliente() throws Exception {
         mockMvc.perform(get("/vendas").param("nomeCliente", "maria"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(7))
+                .andExpect(jsonPath("$.totalElements").value(10))
                 .andExpect(jsonPath("$.content[0].clienteNome").value("Maria Silva"));
     }
 
@@ -170,9 +190,9 @@ class VendasControllerIntegrationTest {
                 """, Integer.class));
         assertEquals(5, jdbcTemplate.queryForObject(
                 "select count(distinct tipo) from Venda", Integer.class));
-        assertEquals(12, jdbcTemplate.queryForObject(
+        assertEquals(29, jdbcTemplate.queryForObject(
                 "select count(*) from Venda where dataVenda >= '2026-05-01'", Integer.class));
-        assertEquals(16, jdbcTemplate.queryForObject("""
+        assertEquals(34, jdbcTemplate.queryForObject("""
                 select count(*) from ItensVenda i
                 join Venda v on v.idVenda = i.fkVenda
                 where v.dataVenda >= '2026-05-01'
@@ -195,15 +215,14 @@ class VendasControllerIntegrationTest {
 
         mockMvc.perform(get("/vendas").param("nomeCliente", "maria"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].dataVenda").value("2026-10-05"))
-                .andExpect(jsonPath("$.content[0].forma").value("Cartão de crédito"))
-                .andExpect(jsonPath("$.content[0].itens.length()").value(2))
-                .andExpect(jsonPath("$.content[0].itens[?(@.tipoItem == 'DECANT')].volumeMl")
-                        .value(org.hamcrest.Matchers.contains(5)));
+                .andExpect(jsonPath("$.content[0].dataVenda").value("2026-10-09"))
+                .andExpect(jsonPath("$.content[0].forma").value("Pix"))
+                .andExpect(jsonPath("$.content[0].itens.length()").value(1))
+                .andExpect(jsonPath("$.content[0].itens[0].produtoNome").value("Algodão e Baunilha"));
         mockMvc.perform(get("/vendas").param("nomeCliente", "ana"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].itens[0].tipoItem").value("BODY_SPLASH_FRACIONADO"))
-                .andExpect(jsonPath("$.content[0].itens[0].volumeMl").value(30))
-                .andExpect(jsonPath("$.content[0].itens[0].valorUnitario").value(139.90));
+                .andExpect(jsonPath("$.content[0].dataVenda").value("2026-10-08"))
+                .andExpect(jsonPath("$.content[0].itens[0].tipoItem").value("PRODUTO"))
+                .andExpect(jsonPath("$.content[0].itens[0].valorUnitario").value(329.90));
     }
 }

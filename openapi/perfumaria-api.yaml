@@ -76,6 +76,77 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /auth/alterar-senha:
+    patch:
+      tags: [Autenticacao]
+      summary: Alterar senha da conta autenticada
+      description: Exige a senha atual, grava a nova senha com BCrypt e retorna um novo JWT.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [senhaAtual, novaSenha]
+              properties:
+                senhaAtual:
+                  type: string
+                  format: password
+                novaSenha:
+                  type: string
+                  format: password
+                  minLength: 6
+                  maxLength: 100
+      responses:
+        '200':
+          description: Senha alterada e sessão renovada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/alterar-email:
+    patch:
+      tags: [Autenticacao]
+      summary: Alterar e-mail da conta autenticada
+      description: Exige a senha atual, valida disponibilidade do e-mail e retorna novo JWT usando o e-mail atualizado como subject.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [senhaAtual, novoEmail]
+              properties:
+                senhaAtual:
+                  type: string
+                  format: password
+                novoEmail:
+                  type: string
+                  format: email
+                  maxLength: 45
+      responses:
+        '200':
+          description: E-mail alterado e sessão renovada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: E-mail já cadastrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDTO'
+
   /clientes:
     get:
       tags: [Clientes]
@@ -1129,7 +1200,12 @@ paths:
     get:
       tags: [Dashboard]
       summary: KPIs consolidados do dashboard
-      description: Retorna métricas de vendas, produtos, clientes e estoque no período informado.
+      description: >-
+        Escopo é sempre a organização do usuário autenticado (não há parâmetro de organização).
+        Intervalo inclusivo. KPI de vendas inclui pendentes e finalizadas, exclui canceladas;
+        somente finalizadas geram faturamento/margem. Receita é o valor dos itens após rateio
+        proporcional do desconto, sem frete; margem subtrai custo snapshot. Clientes são ativos
+        da organização, independentemente do período. Valores monetários estão em BRL.
       parameters:
         - name: dataInicio
           in: query
@@ -1156,12 +1232,14 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /dashboard/estoque-critico:
     get:
       tags: [Dashboard]
       summary: Produtos com estoque crítico
-      description: Retorna no máximo quatro produtos, priorizando os esgotados e depois os de menor estoque.
+      description: Retorna no máximo quatro produtos da organização autenticada, priorizando esgotados e depois menor estoque. Somente administradores.
       responses:
         '200':
           description: Produtos críticos retornados com sucesso
@@ -1171,12 +1249,14 @@ paths:
                 $ref: '#/components/schemas/EstoqueCriticoResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /dashboard/vendas-recentes:
     get:
       tags: [Dashboard]
       summary: Vendas recentes
-      description: Retorna no máximo as seis vendas mais recentes, sem filtro de período.
+      description: Retorna no máximo as seis vendas da organização autenticada. dataVenda é uma data YYYY-MM-DD, sem horário inventado. Somente administradores.
       responses:
         '200':
           description: Vendas recentes retornadas com sucesso
@@ -1186,12 +1266,14 @@ paths:
                 $ref: '#/components/schemas/VendasRecentesResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /dashboard/distribuicao-categorias:
     get:
       tags: [Dashboard]
       summary: Distribuição do faturamento por categoria
-      description: Soma os itens de vendas finalizadas por categoria no período inclusivo informado.
+      description: Receita BRL dos itens de vendas finalizadas após rateio proporcional de desconto; frete excluído. Organização autenticada, datas inclusivas e acesso admin.
       parameters:
         - name: dataInicio
           in: query
@@ -1216,12 +1298,14 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /dashboard/top-produtos:
     get:
       tags: [Dashboard]
       summary: Top cinco produtos mais vendidos
-      description: Retorna os cinco produtos com maior quantidade em vendas finalizadas no período inclusivo informado.
+      description: Retorna os cinco produtos com maior quantidade em vendas finalizadas, da organização autenticada e no período inclusivo informado. Somente administradores.
       parameters:
         - name: dataInicio
           in: query
@@ -1246,6 +1330,51 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /dashboard/series-temporais:
+    get:
+      tags: [Dashboard]
+      summary: Séries temporais do dashboard
+      description: >-
+        Agregação inclusiva por HORA, DIA ou MES. Horários são hora local de parede
+        America/Sao_Paulo (sem conversão/offset); somente vendas com dataHoraVenda entram
+        em HORA. DIA/MES usam dataVenda e incluem registros históricos sem hora.
+        Canceladas são excluídas; pendentes contam em vendas, somente finalizadas geram
+        faturamento. Receita é líquida de desconto rateado por item e exclui frete.
+        Valores monetários em BRL.
+        Escopo da organização autenticada, acesso somente ADMIN. Buckets vazios retornam zero.
+      parameters:
+        - name: dataInicio
+          in: query
+          required: true
+          schema: { type: string, format: date }
+          description: Data inicial inclusiva (yyyy-MM-dd).
+        - name: dataFim
+          in: query
+          required: true
+          schema: { type: string, format: date }
+          description: Data final inclusiva (yyyy-MM-dd).
+        - name: agrupamento
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [HORA, DIA, MES]
+      responses:
+        '200':
+          description: Série preenchida com buckets sem movimento iguais a zero.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SerieTemporalResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
 components:
   securitySchemes:
@@ -2047,8 +2176,13 @@ components:
         desconto:
           type: number
           format: double
+          description: Valor em BRL para tipoDesconto VALOR; percentual de 0 a 100 para PERCENTUAL. Não pode exceder o subtotal.
         tipoDesconto:
           $ref: '#/components/schemas/TipoDesconto'
+        frete:
+          type: number
+          format: double
+          minimum: 0
         tipoVenda:
           $ref: '#/components/schemas/TipoVenda'
         canalVendaOnline:
@@ -2172,6 +2306,7 @@ components:
         - vendasPeriodo
         - faturamentoPeriodo
         - margemLucro
+        - ticketMedio
         - clientesCadastrados
         - produtosCriticos
       properties:
@@ -2188,6 +2323,16 @@ components:
           $ref: '#/components/schemas/IndicadorComparativoDTO'
         margemLucro:
           $ref: '#/components/schemas/IndicadorComparativoDTO'
+        ticketMedio:
+          allOf:
+            - $ref: '#/components/schemas/IndicadorComparativoDTO'
+          description: >-
+            Faturamento liquido sem frete dividido pelo numero de vendas finalizadas da
+            organizacao no periodo inclusivo, arredondado a duas casas decimais em BRL.
+            Pendentes e canceladas nao entram no divisor; cada venda conta uma vez.
+            Sem finalizadas, valor e zero. comparacaoAnterior e a variacao percentual
+            contra o intervalo anterior de mesma duracao; sem ambas as datas, e zero.
+            Base anterior zero gera 100 se o valor atual for positivo, ou zero se ambos forem zero.
         clientesCadastrados:
           type: integer
           format: int64
@@ -2249,7 +2394,7 @@ components:
           type: number
         dataVenda:
           type: string
-          format: date-time
+          format: date
         formaPagamento:
           type: string
           nullable: true
@@ -2304,6 +2449,34 @@ components:
         quantidadeVendas:
           type: integer
           format: int64
+
+    SerieTemporalResponseDTO:
+      type: object
+      required: [periodos]
+      properties:
+        periodos:
+          type: array
+          items:
+            $ref: '#/components/schemas/SerieTemporalPontoDTO'
+
+    SerieTemporalPontoDTO:
+      type: object
+      required: [inicio, rotulo, vendas, faturamento]
+      properties:
+        inicio:
+          type: string
+          example: "2026-10-08T09:00:00"
+          description: Horário local sem offset para HORA, início do dia/mês para DIA/MES.
+        rotulo:
+          type: string
+          example: 08h
+        vendas:
+          type: integer
+          format: int64
+        faturamento:
+          type: number
+          format: double
+          description: Receita dos itens após desconto proporcional; sem frete.
 
     ErrorResponseDTO:
       type: object

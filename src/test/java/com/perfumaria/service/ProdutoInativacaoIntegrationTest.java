@@ -11,6 +11,7 @@ import com.perfumaria.model.BodySplashPreco;
 import com.perfumaria.model.DecantsPreco;
 import com.perfumaria.model.TipoDesconto;
 import com.perfumaria.model.TipoVenda;
+import com.perfumaria.model.Medida;
 import com.perfumaria.repository.BodySplashPrecoRepository;
 import com.perfumaria.repository.CategoriaRepository;
 import com.perfumaria.repository.DecantsPrecoRepository;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -45,6 +47,7 @@ class ProdutoInativacaoIntegrationTest {
     @Autowired private BodySplashPrecoService bodySplashService;
     @Autowired private VendaService vendaService;
     @Autowired private ProdutoRepository produtoRepository;
+        @Autowired private OrganizacaoAutenticadaService organizacaoAutenticadaService;
     @Autowired private DecantsPrecoRepository decantsRepository;
     @Autowired private BodySplashPrecoRepository bodySplashRepository;
     @Autowired private CategoriaRepository categoriaRepository;
@@ -52,6 +55,46 @@ class ProdutoInativacaoIntegrationTest {
     @Autowired private ItensVendaRepository itensRepository;
     @Autowired private JdbcTemplate jdbcTemplate;
     @Autowired private EntityManager entityManager;
+
+    @Test
+    void dashboardIncluiEstoqueNoLimiteEIgnoraProdutosInativos() {
+        Long organizacaoId = organizacaoAutenticadaService.obter().getIdOrganizacao();
+        long criticosAntes = produtoRepository
+                .countByOrganizacao_IdOrganizacaoAndStatusAndEstoqueAtualLessThanEqual(organizacaoId, 1, 10);
+
+        ProdutoRequestDTO noLimite = produtoRequest("Perfume");
+        noLimite.setNome("Dashboard estoque no limite");
+        noLimite.setEstoqueAtual(10);
+        Long noLimiteId = produtoService.criar(noLimite).getId();
+
+        ProdutoRequestDTO abaixoDoLimite = produtoRequest("Perfume");
+        abaixoDoLimite.setNome("Dashboard estoque abaixo");
+        abaixoDoLimite.setEstoqueAtual(9);
+        Long abaixoId = produtoService.criar(abaixoDoLimite).getId();
+
+        ProdutoRequestDTO acimaDoLimite = produtoRequest("Perfume");
+        acimaDoLimite.setNome("Dashboard estoque acima");
+        acimaDoLimite.setEstoqueAtual(11);
+        Long acimaId = produtoService.criar(acimaDoLimite).getId();
+
+        ProdutoRequestDTO inativo = produtoRequest("Perfume");
+        inativo.setNome("Dashboard produto inativo");
+        inativo.setEstoqueAtual(8);
+        Long inativoId = produtoService.criar(inativo).getId();
+        produtoRepository.findById(inativoId).orElseThrow().setStatus(0);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        assertEquals(criticosAntes + 2, produtoRepository
+                .countByOrganizacao_IdOrganizacaoAndStatusAndEstoqueAtualLessThanEqual(organizacaoId, 1, 10));
+        var idsCriticos = produtoRepository.buscarMaisCriticos(organizacaoId, 10, PageRequest.of(0, 100))
+                .stream().map(produto -> produto.getIdProduto()).toList();
+        assertTrue(idsCriticos.contains(noLimiteId));
+        assertTrue(idsCriticos.contains(abaixoId));
+        assertFalse(idsCriticos.contains(acimaId));
+        assertFalse(idsCriticos.contains(inativoId));
+    }
 
     @ParameterizedTest
     @ValueSource(strings = {"Perfume", "Body Splash", "Creme"})
@@ -65,6 +108,16 @@ class ProdutoInativacaoIntegrationTest {
         vendaService.criar(venda);
         entityManager.flush();
         Long vendaId = jdbcTemplate.queryForObject("select max(idVenda) from Venda", Long.class);
+        Double custoHistoricoEsperado = "Perfume".equals(categoria) ? 2.5
+                : "Body Splash".equals(categoria) ? 5.0 : 50.0;
+        Double custoHistorico = jdbcTemplate.queryForObject(
+                "select custoTotalSnapshot from ItensVenda where fkVenda = ?", Double.class, vendaId);
+        assertEquals(custoHistoricoEsperado, custoHistorico, 0.0001);
+        produtoRepository.findById(produtoId).orElseThrow().setPrecoPago(900.0);
+        entityManager.flush();
+        entityManager.clear();
+        assertEquals(custoHistoricoEsperado, jdbcTemplate.queryForObject(
+                "select custoTotalSnapshot from ItensVenda where fkVenda = ?", Double.class, vendaId), 0.0001);
         var historicoAntes = vendaService.buscarPorId(vendaId);
 
         produtoService.remover(produtoId);
@@ -225,6 +278,8 @@ class ProdutoInativacaoIntegrationTest {
         request.setMarca("Marca");
         request.setPrecoCompra(50.0);
         request.setPrecoVenda(100.0);
+        request.setVolume(100.0);
+        request.setMedida(Medida.ML);
         request.setEstoqueAtual(10);
         request.setFkCategoria(categoriaRepository.findByNomeIgnoreCase(categoria)
                 .orElseThrow().getIdCategoria());

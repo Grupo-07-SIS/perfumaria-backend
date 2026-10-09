@@ -8,6 +8,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToOne;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.JoinColumn;
 
 import java.time.LocalDate;
 
@@ -26,6 +28,10 @@ public class Cliente {
     private String email;
 
     private Integer status;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "fkOrganizacao", nullable = false)
+    private Organizacao organizacao;
 
     @OneToOne(mappedBy = "cliente", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private Endereco endereco;
@@ -77,6 +83,10 @@ public class Cliente {
     public void setStatus(Integer status) {
         this.status = status;
     }
+
+    public Organizacao getOrganizacao() { return organizacao; }
+
+    public void setOrganizacao(Organizacao organizacao) { this.organizacao = organizacao; }
 
     public Endereco getEndereco() {
         return endereco;

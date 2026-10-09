@@ -19,4 +19,5 @@ public interface ClienteRepository extends JpaRepository<Cliente, Long>, JpaSpec
     boolean existsByEmailAndIdClienteNot(String email, Long idCliente);
 
     long countByDataCadastroLessThanEqual(LocalDate dataFim);
+    long countByOrganizacao_IdOrganizacaoAndStatus(Long organizacaoId, Integer status);
 }

@@ -21,14 +21,14 @@ public class VendaRequestDTO {
     @Schema(description = "Forma de pagamento", example = "PIX")
     private String forma;
 
-    @Schema(description = "Desconto aplicado", example = "10.00")
+    @Schema(description = "Desconto aplicado ao subtotal; VALOR em BRL ou PERCENTUAL de 0 a 100. Não pode exceder o subtotal.", example = "10.00")
     private Double desconto;
 
     @DecimalMin("0.0")
     @Schema(description = "Frete da venda online. Omitido equivale a zero; venda presencial nao aceita frete positivo", example = "15.00")
     private Double frete;
 
-    @Schema(description = "Tipo do desconto", example = "PERCENTUAL")
+    @Schema(description = "VALOR representa moeda BRL; PERCENTUAL representa percentual do subtotal.", example = "PERCENTUAL")
     private TipoDesconto tipoDesconto;
 
     @NotNull

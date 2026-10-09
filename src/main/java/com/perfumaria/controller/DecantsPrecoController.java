@@ -16,6 +16,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -60,11 +61,13 @@ public class DecantsPrecoController {
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
             @ApiResponse(responseCode = "409", description = "Produto ja possui preco de decant", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
+        @PreAuthorize("hasRole('ADMIN')")
         public ResponseEntity<DecantsPrecoResponseDTO> criar(@Valid @RequestBody DecantsPrecoRequestDTO request) {
                 return ResponseEntity.status(HttpStatus.CREATED).body(decantsPrecoService.criar(request));
     }
 
-    @PutMapping("/{id}")
+        @PreAuthorize("hasRole('ADMIN')")
+        @PutMapping("/{id}")
     @Operation(summary = "Atualizar preço de decant", description = "Atualiza os precos de decant de um registro existente.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Preco de decant atualizado com sucesso", content = @Content(schema = @Schema(implementation = DecantsPrecoResponseDTO.class))),
@@ -76,10 +79,12 @@ public class DecantsPrecoController {
     public ResponseEntity<DecantsPrecoResponseDTO> atualizar(
             @PathVariable @Parameter(description = "ID do registro de preco", example = "1") Long id,
                         @Valid @RequestBody DecantsPrecoRequestDTO request) {
+                
                 return ResponseEntity.ok(decantsPrecoService.atualizar(id, request));
     }
 
-    @DeleteMapping("/{id}")
+        @PreAuthorize("hasRole('ADMIN')")
+        @DeleteMapping("/{id}")
     @Operation(summary = "Inativar preco de decant", description = "Inativa definitivamente o registro, preservando precos e vinculo com o perfume. Nao permite reativacao nem reutilizacao em outro produto.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Preco de decant removido com sucesso"),

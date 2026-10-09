@@ -8,17 +8,21 @@ public class DashboardKpisDTO {
     private VendasPeriodoDTO vendasPeriodo;
     private IndicadorComparativoDTO faturamentoPeriodo;
     private IndicadorComparativoDTO margemLucro;
+    @Schema(description = "Receita liquida sem frete por venda finalizada, em BRL, e variacao percentual em relacao ao periodo anterior")
+    private IndicadorComparativoDTO ticketMedio;
     private Long clientesCadastrados;
     private Long produtosCriticos;
 
     public DashboardKpisDTO(VendasPeriodoDTO vendasPeriodo,
                             IndicadorComparativoDTO faturamentoPeriodo,
                             IndicadorComparativoDTO margemLucro,
+                            IndicadorComparativoDTO ticketMedio,
                             Long clientesCadastrados,
                             Long produtosCriticos) {
         this.vendasPeriodo = vendasPeriodo;
         this.faturamentoPeriodo = faturamentoPeriodo;
         this.margemLucro = margemLucro;
+        this.ticketMedio = ticketMedio;
         this.clientesCadastrados = clientesCadastrados;
         this.produtosCriticos = produtosCriticos;
     }
@@ -26,6 +30,7 @@ public class DashboardKpisDTO {
     public VendasPeriodoDTO getVendasPeriodo() { return vendasPeriodo; }
     public IndicadorComparativoDTO getFaturamentoPeriodo() { return faturamentoPeriodo; }
     public IndicadorComparativoDTO getMargemLucro() { return margemLucro; }
+    public IndicadorComparativoDTO getTicketMedio() { return ticketMedio; }
     public Long getClientesCadastrados() { return clientesCadastrados; }
     public Long getProdutosCriticos() { return produtosCriticos; }
 

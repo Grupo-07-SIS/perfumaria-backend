@@ -12,6 +12,7 @@ public class Venda {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idVenda;
     private LocalDate dataVenda;
+    private LocalDateTime dataHoraVenda;
     private Double valorTotal;
     private Double subtotal;
 
@@ -35,6 +36,10 @@ public class Venda {
     @Enumerated(EnumType.STRING)
     private StatusVenda status;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "fkOrganizacao", nullable = false)
+    private Organizacao organizacao;
+
     @ManyToOne
     @JoinColumn(name = "fkCliente")
     private Cliente cliente;
@@ -54,6 +59,10 @@ public class Venda {
     public void setDataVenda(LocalDate dataVenda) {
         this.dataVenda = dataVenda;
     }
+
+    public LocalDateTime getDataHoraVenda() { return dataHoraVenda; }
+
+    public void setDataHoraVenda(LocalDateTime dataHoraVenda) { this.dataHoraVenda = dataHoraVenda; }
 
     public Double getValorTotal() {
         return valorTotal;
@@ -134,6 +143,10 @@ public class Venda {
     public void setStatus(StatusVenda status) {
         this.status = status;
     }
+
+    public Organizacao getOrganizacao() { return organizacao; }
+
+    public void setOrganizacao(Organizacao organizacao) { this.organizacao = organizacao; }
 
     public Cliente getCliente() {
         return cliente;

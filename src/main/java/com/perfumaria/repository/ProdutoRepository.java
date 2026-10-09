@@ -25,16 +25,16 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long>, JpaSpec
     @Query("update Produto p set p.categoria = :destino where p.categoria.idCategoria = :origemId")
     int reassociarCategoria(@Param("origemId") Long origemId, @Param("destino") Categoria destino);
 
-    long countByOrganizacao_IdOrganizacaoAndEstoqueAtualLessThanEqual(Long idOrganizacao, Integer limite);
-
-    long countByOrganizacao_IdOrganizacaoAndEstoqueAtualLessThan(Long idOrganizacao, Integer limite);
+        long countByOrganizacao_IdOrganizacaoAndStatusAndEstoqueAtualLessThanEqual(
+            Long idOrganizacao, Integer status, Integer limite);
 
         @Query("""
                         select p
                         from Produto p
                         where p.organizacao.idOrganizacao = :organizacaoId
+                            and p.status = 1
                             and p.estoqueAtual >= 0
-                            and p.estoqueAtual < :limite
+                            and p.estoqueAtual <= :limite
                         order by case when p.estoqueAtual = 0 then 0 else 1 end,
                                          p.estoqueAtual asc,
                                          p.idProduto asc
