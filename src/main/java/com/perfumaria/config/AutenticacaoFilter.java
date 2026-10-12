@@ -67,7 +67,8 @@ public class AutenticacaoFilter extends OncePerRequestFilter {
             "/actuator/*",
             "/usuarios/login/**",
             "/usuarios/logout/**",
-            "/auth/**",
+            "/auth/login",
+            "/auth/logout",
             "/h2-console/**",
             "/h2-console/*/**",
             "/error/**"

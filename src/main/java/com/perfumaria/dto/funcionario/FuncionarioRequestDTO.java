@@ -14,13 +14,13 @@ public class FuncionarioRequestDTO {
     }
 
     @NotBlank(message = "nome é obrigatório")
-    @Size(max = 100, message = "nome deve ter no máximo 100 caracteres")
+    @Size(max = 45, message = "nome deve ter no máximo 45 caracteres")
     @Schema(description = "Nome completo do funcionário", example = "Carlos Souza")
     private String nome;
 
     @NotBlank(message = "email é obrigatório")
     @Email(message = "email com formato inválido")
-    @Size(max = 100, message = "email deve ter no máximo 100 caracteres")
+    @Size(max = 45, message = "email deve ter no máximo 45 caracteres")
     @Schema(description = "Email do funcionário", example = "carlos@perfumaria.com")
     private String email;
 

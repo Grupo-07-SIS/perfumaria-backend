@@ -13,6 +13,11 @@ import javax.crypto.SecretKey;
 import java.util.Date;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import jakarta.annotation.PostConstruct;
+import org.springframework.core.env.Environment;
+import org.springframework.util.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import java.util.Arrays;
 
 /**
  * Componente responsável por gerar, validar e extrair informações de tokens JWT.
@@ -54,6 +59,9 @@ public class GerenciadorTokenJwt {
      */
     @Value("${jwt.secret}")
     private String secret;
+
+    @Autowired
+    private Environment environment;
 
     /**
      * Tempo de validade do token em <b>segundos</b>.
@@ -133,7 +141,9 @@ public class GerenciadorTokenJwt {
      */
     public boolean validateToken(String token, UserDetails userDetails) {
         String username = getUsernameFromToken(token);
-        return username.equals(userDetails.getUsername()) && !isTokenExpired(token);
+        return userDetails.isEnabled()
+                && username.equals(userDetails.getUsername())
+                && !isTokenExpired(token);
     }
 
     /**
@@ -193,5 +203,32 @@ public class GerenciadorTokenJwt {
      */
     private SecretKey parseSecret() {
         return Keys.hmacShaKeyFor(Decoders.BASE64.decode(this.secret));
+    }
+
+    @PostConstruct
+    void validarSegredoConfigurado() {
+        String[] perfisAtivos = environment.getActiveProfiles();
+        boolean ambienteLocal = perfisAtivos.length > 0
+                && Arrays.stream(perfisAtivos).allMatch(perfil ->
+                        "dev".equals(perfil) || "test".equals(perfil));
+        boolean consoleH2Habilitado = environment.getProperty(
+                "spring.h2.console.enabled", Boolean.class, false);
+        if (!ambienteLocal && consoleH2Habilitado) {
+            throw new IllegalStateException(
+                    "O console H2 deve permanecer desabilitado fora dos perfis dev/test");
+        }
+        if (!StringUtils.hasText(secret)) {
+            throw new IllegalStateException("JWT_SECRET deve ser configurado antes de iniciar a aplicação");
+        }
+        if (!ambienteLocal && !StringUtils.hasText(environment.getProperty("JWT_SECRET"))) {
+            throw new IllegalStateException(
+                    "JWT_SECRET deve ser fornecido explicitamente fora dos perfis dev/test");
+        }
+        try {
+            parseSecret();
+        } catch (RuntimeException exception) {
+            throw new IllegalStateException(
+                    "JWT_SECRET deve ser Base64 e conter pelo menos 32 bytes para assinatura HS256", exception);
+        }
     }
 }

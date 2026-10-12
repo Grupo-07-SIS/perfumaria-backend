@@ -174,10 +174,12 @@ class ProdutosControllerIntegrationTest {
                 @Test
                 void deveFiltrarEstoqueAntesDePaginar() throws Exception {
                         mockMvc.perform(get("/produtos").header(HttpHeaders.AUTHORIZATION, bearer())
-                                                        .param("nome", "Sauvage").param("estoqueMax", "6").param("size", "10"))
+                                                        .param("nome", "Sauvage").param("categoriaId", String.valueOf(CATEGORIA_PERFUME))
+                                                        .param("estoqueMax", "6").param("size", "10"))
                                         .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
                         mockMvc.perform(get("/produtos").header(HttpHeaders.AUTHORIZATION, bearer())
-                                                        .param("nome", "Sauvage").param("estoqueMin", "7").param("size", "10"))
+                                                        .param("nome", "Sauvage").param("categoriaId", String.valueOf(CATEGORIA_PERFUME))
+                                                        .param("estoqueMin", "7").param("size", "10"))
                                         .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1));
                         mockMvc.perform(get("/produtos").header(HttpHeaders.AUTHORIZATION, bearer())
                                                         .param("estoqueMin", "7").param("estoqueMax", "6"))
@@ -254,7 +256,7 @@ class ProdutosControllerIntegrationTest {
     }
 
     @Nested
-    @DisplayName("GET /produtos/{id}")
+    @DisplayName("GET /produtos/id/{id}")
     class BuscarPorId {
 
         @Test
@@ -262,7 +264,7 @@ class ProdutosControllerIntegrationTest {
         void deveRetornarProdutoExistente() throws Exception {
             long id = criarProdutoRetornandoId("Busca", CATEGORIA_PERFUME);
 
-            mockMvc.perform(get("/produtos/{id}", id)
+            mockMvc.perform(get("/produtos/id/{id}", id)
                             .header(HttpHeaders.AUTHORIZATION, bearer()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.id").value(id))
@@ -275,7 +277,7 @@ class ProdutosControllerIntegrationTest {
         @Test
         @DisplayName("CT-PRODUTOS-019: 404 quando produto não existe")
         void deveRetornar404QuandoNaoExiste() throws Exception {
-            mockMvc.perform(get("/produtos/{id}", 999_999L)
+            mockMvc.perform(get("/produtos/id/{id}", 999_999L)
                             .header(HttpHeaders.AUTHORIZATION, bearer()))
                     .andExpect(status().isNotFound());
         }
@@ -283,14 +285,14 @@ class ProdutosControllerIntegrationTest {
         @Test
         @DisplayName("CT-PRODUTOS-020: 401 sem autenticação")
         void deveRetornar401SemAutenticacao() throws Exception {
-            mockMvc.perform(get("/produtos/{id}", 1L))
+            mockMvc.perform(get("/produtos/id/{id}", 1L))
                     .andExpect(status().isUnauthorized());
         }
 
         @Test
         @DisplayName("CT-PRODUTOS-021: 401 com token inválido")
         void deveRetornar401ComTokenInvalido() throws Exception {
-            mockMvc.perform(get("/produtos/{id}", 1L)
+            mockMvc.perform(get("/produtos/id/{id}", 1L)
                             .header(HttpHeaders.AUTHORIZATION, "Bearer fake"))
                     .andExpect(status().isUnauthorized());
         }
@@ -298,7 +300,7 @@ class ProdutosControllerIntegrationTest {
         @Test
         @DisplayName("CT-PRODUTOS-022: 400 quando ID não é numérico")
         void deveRetornar400QuandoIdInvalido() throws Exception {
-            mockMvc.perform(get("/produtos/{id}", "id-invalido")
+            mockMvc.perform(get("/produtos/id/{id}", "id-invalido")
                             .header(HttpHeaders.AUTHORIZATION, bearer()))
                     .andExpect(status().isBadRequest());
         }
@@ -721,7 +723,7 @@ class ProdutosControllerIntegrationTest {
         void produtoCriadoConstaNaListagem() throws Exception {
             long id = criarProdutoRetornandoId("Fluxo1", CATEGORIA_PERFUME);
 
-            MvcResult listResult = mockMvc.perform(get("/produtos")
+            MvcResult listResult = mockMvc.perform(get("/produtos").param("size", "100")
                             .header(HttpHeaders.AUTHORIZATION, bearer()))
                     .andExpect(status().isOk()).andReturn();
             assertTrue(listResult.getResponse().getContentAsString().contains("\"id\":" + id),
@@ -729,11 +731,11 @@ class ProdutosControllerIntegrationTest {
         }
 
         @Test
-        @DisplayName("CT-PRODUTOS-058: produto criado retornado por GET /{id}")
+        @DisplayName("CT-PRODUTOS-058: produto criado retornado por GET /id/{id}")
         void produtoCriadoRetornadoPorId() throws Exception {
             long id = criarProdutoRetornandoId("Fluxo2", CATEGORIA_PERFUME);
 
-            mockMvc.perform(get("/produtos/{id}", id)
+            mockMvc.perform(get("/produtos/id/{id}", id)
                             .header(HttpHeaders.AUTHORIZATION, bearer()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.id").value(id));
@@ -767,7 +769,7 @@ class ProdutosControllerIntegrationTest {
         }
 
         @Test
-        @DisplayName("CT-PRODUTOS-061: dados atualizados refletem em GET /{id}")
+        @DisplayName("CT-PRODUTOS-061: dados atualizados refletem em GET /id/{id}")
         void atualizacaoRefleteNaConsulta() throws Exception {
             long id = criarProdutoRetornandoId("AntesUpd", CATEGORIA_PERFUME);
             ProdutoRequestDTO update = buildRequestUnico("DepoisUpd", CATEGORIA_PERFUME);
@@ -778,7 +780,7 @@ class ProdutosControllerIntegrationTest {
                             .content(objectMapper.writeValueAsString(update)))
                     .andExpect(status().isOk());
 
-            mockMvc.perform(get("/produtos/{id}", id)
+            mockMvc.perform(get("/produtos/id/{id}", id)
                             .header(HttpHeaders.AUTHORIZATION, bearer()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.nome").value(update.getNome()));

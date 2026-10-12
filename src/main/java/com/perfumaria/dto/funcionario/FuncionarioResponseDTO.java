@@ -22,6 +22,9 @@ public class FuncionarioResponseDTO {
     @Schema(description = "Nome da função do usuário", example = "Vendedor")
     private String tipoUsuarioNome;
 
+    @Schema(description = "Indica o administrador dono da organizacao, protegido contra exclusao")
+    private boolean donoOrganizacao;
+
     public UUID getId() {
         return id;
     }
@@ -61,4 +64,8 @@ public class FuncionarioResponseDTO {
     public void setTipoUsuarioNome(String tipoUsuarioNome) {
         this.tipoUsuarioNome = tipoUsuarioNome;
     }
+
+    public boolean isDonoOrganizacao() { return donoOrganizacao; }
+
+    public void setDonoOrganizacao(boolean donoOrganizacao) { this.donoOrganizacao = donoOrganizacao; }
 }

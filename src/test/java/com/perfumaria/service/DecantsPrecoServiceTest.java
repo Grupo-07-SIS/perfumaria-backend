@@ -7,6 +7,7 @@ import com.perfumaria.exception.RecursoNaoEncontradoException;
 import com.perfumaria.model.DecantsPreco;
 import com.perfumaria.model.Categoria;
 import com.perfumaria.model.Produto;
+import com.perfumaria.model.Organizacao;
 import com.perfumaria.repository.DecantsPrecoRepository;
 import com.perfumaria.repository.ProdutoRepository;
 import org.junit.jupiter.api.Test;
@@ -31,6 +32,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
 class DecantsPrecoServiceTest {
@@ -40,6 +42,9 @@ class DecantsPrecoServiceTest {
 
     @Mock
     private ProdutoRepository produtoRepository;
+
+    @Mock
+    private OrganizacaoAutenticadaService organizacaoAutenticadaService;
 
     @InjectMocks
     private DecantsPrecoService service;
@@ -92,6 +97,51 @@ class DecantsPrecoServiceTest {
                 () -> service.criar(request(7L)));
 
         assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        verify(decantsPrecoRepository, never()).save(any());
+    }
+
+    @Test
+    void naoDeveCriarDecantParaOutraOrganizacao() {
+        Organizacao daSessao = new Organizacao();
+        daSessao.setIdOrganizacao(1L);
+        Organizacao deOutro = new Organizacao();
+        deOutro.setIdOrganizacao(2L);
+        Produto perfume = produto(7L, "Sauvage");
+        perfume.setOrganizacao(deOutro);
+        when(organizacaoAutenticadaService.obterSeAutenticado()).thenReturn(Optional.of(daSessao));
+        when(produtoRepository.findById(7L)).thenReturn(Optional.of(perfume));
+
+        assertThrows(RecursoNaoEncontradoException.class, () -> service.criar(request(7L)));
+
+        verify(decantsPrecoRepository, never()).save(any());
+    }
+
+    @Test
+    void naoDevePersistirPrecoNegativo() {
+        DecantsPrecoRequestDTO request = request(7L);
+        request.setPreco2ml(new BigDecimal("-0.01"));
+
+        assertThrows(DadosInvalidosException.class, () -> service.criar(request));
+
+        verifyNoInteractions(decantsPrecoRepository, produtoRepository);
+    }
+
+    @Test
+    void naoDeveLerAtualizarOuRemoverDecantDeOutraOrganizacao() {
+        Organizacao daSessao = new Organizacao();
+        daSessao.setIdOrganizacao(1L);
+        Organizacao deOutro = new Organizacao();
+        deOutro.setIdOrganizacao(2L);
+        Produto perfume = produto(7L, "Sauvage");
+        perfume.setOrganizacao(deOutro);
+        DecantsPreco entity = entity(10L, perfume);
+        when(organizacaoAutenticadaService.obterSeAutenticado()).thenReturn(Optional.of(daSessao));
+        when(decantsPrecoRepository.findById(10L)).thenReturn(Optional.of(entity));
+
+        assertThrows(RecursoNaoEncontradoException.class, () -> service.buscarPorId(10L));
+        assertThrows(RecursoNaoEncontradoException.class, () -> service.atualizar(10L, request(7L)));
+        assertThrows(RecursoNaoEncontradoException.class, () -> service.remover(10L));
+
         verify(decantsPrecoRepository, never()).save(any());
     }
 

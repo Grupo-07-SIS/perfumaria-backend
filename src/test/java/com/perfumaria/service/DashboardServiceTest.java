@@ -90,12 +90,12 @@ class DashboardServiceTest {
         when(totaisAnteriores.getTotalVendas()).thenReturn(10L);
         when(totaisAnteriores.getTotalVendasFinalizadas()).thenReturn(5L);
         when(totaisAnteriores.getFaturamentoTotal()).thenReturn(100.0);
-        when(vendaRepository.buscarTotaisDashboard(7L, dataInicio, dataFim)).thenReturn(totais);
-        when(vendaRepository.buscarCustoVendasFinalizadas(7L, dataInicio, dataFim)).thenReturn(100.0);
-        when(vendaRepository.buscarTotaisDashboard(7L, LocalDate.of(2026, 1, 29), LocalDate.of(2026, 2, 28)))
+        when(vendaRepository.buscarTotaisDashboard(7L, dataInicio.atStartOfDay(), dataFim.plusDays(1).atStartOfDay())).thenReturn(totais);
+        when(vendaRepository.buscarCustoVendasFinalizadas(7L, dataInicio.atStartOfDay(), dataFim.plusDays(1).atStartOfDay())).thenReturn(100.0);
+        when(vendaRepository.buscarTotaisDashboard(7L, LocalDate.of(2026, 1, 29).atStartOfDay(), dataInicio.atStartOfDay()))
             .thenReturn(totaisAnteriores);
         when(vendaRepository.buscarCustoVendasFinalizadas(
-            7L, LocalDate.of(2026, 1, 29), LocalDate.of(2026, 2, 28))).thenReturn(75.0);
+            7L, LocalDate.of(2026, 1, 29).atStartOfDay(), dataInicio.atStartOfDay())).thenReturn(75.0);
         when(clienteRepository.countByOrganizacao_IdOrganizacaoAndStatus(7L, 1)).thenReturn(8L);
         when(produtoRepository.countByOrganizacao_IdOrganizacaoAndStatusAndEstoqueAtualLessThanEqual(7L, 1, 12))
             .thenReturn(3L);
@@ -169,12 +169,12 @@ class DashboardServiceTest {
 
         @Test
         void deveLimitarVendasRecentesASeis() {
-        when(vendaRepository.findAllByOrganizacao_IdOrganizacaoOrderByDataVendaDescIdVendaDesc(
+        when(vendaRepository.findAllByOrganizacao_IdOrganizacaoOrderByDataHoraVendaDescIdVendaDesc(
             eq(7L), argThat(page -> page.getPageSize() == 6))).thenReturn(List.of());
 
         dashboardService.buscarVendasRecentes();
 
-        verify(vendaRepository).findAllByOrganizacao_IdOrganizacaoOrderByDataVendaDescIdVendaDesc(
+        verify(vendaRepository).findAllByOrganizacao_IdOrganizacaoOrderByDataHoraVendaDescIdVendaDesc(
             eq(7L), argThat(page -> page.getPageNumber() == 0 && page.getPageSize() == 6));
         }
 
@@ -184,11 +184,12 @@ class DashboardServiceTest {
         cliente.setNome("Maria");
         Venda venda = new Venda();
         venda.setCliente(cliente);
+        venda.setDataHoraVenda(LocalDate.of(2026, 3, 1).atTime(14, 30));
         venda.setValorTotal(100.0);
         venda.setDesconto(10.0);
         venda.setTipoDesconto(TipoDesconto.VALOR);
         venda.setValorFrete(5.0);
-        when(vendaRepository.findAllByOrganizacao_IdOrganizacaoOrderByDataVendaDescIdVendaDesc(
+        when(vendaRepository.findAllByOrganizacao_IdOrganizacaoOrderByDataHoraVendaDescIdVendaDesc(
             eq(7L), any())).thenReturn(List.of(venda));
 
         var resultado = dashboardService.buscarVendasRecentes();
@@ -201,13 +202,13 @@ class DashboardServiceTest {
         LocalDate dataInicio = LocalDate.of(2026, 3, 1);
         LocalDate dataFim = LocalDate.of(2026, 3, 31);
         when(vendaRepository.buscarTopProdutos(
-            eq(7L), eq(dataInicio), eq(dataFim), argThat(page -> page.getPageSize() == 5)))
+            eq(7L), eq(dataInicio.atStartOfDay()), eq(dataFim.plusDays(1).atStartOfDay()), argThat(page -> page.getPageSize() == 5)))
             .thenReturn(List.of());
 
         dashboardService.buscarTopProdutos(dataInicio, dataFim);
 
         verify(vendaRepository).buscarTopProdutos(
-            eq(7L), eq(dataInicio), eq(dataFim),
+            eq(7L), eq(dataInicio.atStartOfDay()), eq(dataFim.plusDays(1).atStartOfDay()),
             argThat(page -> page.getPageNumber() == 0 && page.getPageSize() == 5));
         }
 }

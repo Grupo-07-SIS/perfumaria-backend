@@ -2,7 +2,6 @@ package com.perfumaria.model;
 
 import jakarta.persistence.*;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -11,7 +10,7 @@ public class Venda {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idVenda;
-    private LocalDate dataVenda;
+    @Column(nullable = false)
     private LocalDateTime dataHoraVenda;
     private Double valorTotal;
     private Double subtotal;
@@ -33,8 +32,14 @@ public class Venda {
     private LocalDateTime dataEnvio;
     private Double valorFrete;
 
+    @Column(length = 100)
+    private String codigoRastreio;
+
     @Enumerated(EnumType.STRING)
     private StatusVenda status;
+
+    @Column(nullable = false)
+    private boolean estoqueReservado;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "fkOrganizacao", nullable = false)
@@ -50,14 +55,6 @@ public class Venda {
 
     public void setIdVenda(Long idVenda) {
         this.idVenda = idVenda;
-    }
-
-    public LocalDate getDataVenda() {
-        return dataVenda;
-    }
-
-    public void setDataVenda(LocalDate dataVenda) {
-        this.dataVenda = dataVenda;
     }
 
     public LocalDateTime getDataHoraVenda() { return dataHoraVenda; }
@@ -136,6 +133,14 @@ public class Venda {
         this.valorFrete = valorFrete;
     }
 
+    public String getCodigoRastreio() {
+        return codigoRastreio;
+    }
+
+    public void setCodigoRastreio(String codigoRastreio) {
+        this.codigoRastreio = codigoRastreio;
+    }
+
     public StatusVenda getStatus() {
         return status;
     }
@@ -143,6 +148,10 @@ public class Venda {
     public void setStatus(StatusVenda status) {
         this.status = status;
     }
+
+    public boolean isEstoqueReservado() { return estoqueReservado; }
+
+    public void setEstoqueReservado(boolean estoqueReservado) { this.estoqueReservado = estoqueReservado; }
 
     public Organizacao getOrganizacao() { return organizacao; }
 

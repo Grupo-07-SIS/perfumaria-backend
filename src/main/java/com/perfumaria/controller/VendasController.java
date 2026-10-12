@@ -3,6 +3,7 @@ package com.perfumaria.controller;
 import com.perfumaria.dto.error.ErrorResponseDTO;
 import com.perfumaria.dto.produto.ProdutoResponseDTO;
 import com.perfumaria.dto.venda.VendaPatchRequestDTO;
+import com.perfumaria.dto.venda.FinalizarPedidoRequestDTO;
 import com.perfumaria.dto.venda.VendaRecenteDTO;
 import com.perfumaria.dto.venda.VendaRequestDTO;
 import com.perfumaria.dto.venda.VendaResponseDTO;
@@ -54,6 +55,29 @@ public class VendasController {
                         @RequestParam(required = false) String nomeCliente) {
                 return ResponseEntity.ok(vendaService.listar(page, size, tipoVenda, vendaFinalizada,
                                 vendaCancelada, canalVendaOnline, nomeCliente));
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'FUNCIONARIO')")
+    @GetMapping("/pedidos-online")
+    @Operation(summary = "Listar pedidos online", description = "Lista somente vendas ONLINE da organizacao autenticada para ADMIN e FUNCIONARIO.")
+    public ResponseEntity<Page<VendaResponseDTO>> listarPedidosOnline(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(vendaService.listar(page, size, TipoVenda.ONLINE, null, null, null, null));
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'FUNCIONARIO')")
+    @GetMapping("/pedidos-online/{id}")
+    public ResponseEntity<VendaResponseDTO> buscarPedidoOnline(@PathVariable Long id) {
+        return ResponseEntity.ok(vendaService.buscarPedidoOnline(id));
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'FUNCIONARIO')")
+    @PatchMapping("/pedidos-online/{id}/finalizar")
+    @Operation(summary = "Finalizar pedido online", description = "Finaliza somente pedidos ONLINE nao cancelados da organizacao autenticada. Permite ADMIN e FUNCIONARIO; exige rastreio para WhatsApp. Nao permite alterar pagamento, desconto ou canal.")
+    public ResponseEntity<VendaResponseDTO> finalizarPedidoOnline(@PathVariable Long id,
+            @Valid @RequestBody FinalizarPedidoRequestDTO request) {
+        return ResponseEntity.ok(vendaService.finalizarPedidoOnline(id, request.getCodigoRastreio()));
     }
 
         @PreAuthorize("hasRole('ADMIN')")
@@ -125,7 +149,7 @@ public class VendasController {
 
         @PreAuthorize("hasAnyRole('ADMIN', 'FUNCIONARIO')")
         @PostMapping
-    @Operation(summary = "Registrar nova venda", description = "Registra uma nova venda com os itens, forma de pagamento e tipo. O preco total de cada item e calculado automaticamente (valor unitario x quantidade).")
+    @Operation(summary = "Registrar nova venda", description = "Registra uma nova venda com os itens, forma de pagamento e tipo. Vendas presenciais sao criadas FINALIZADAS; vendas online sao criadas PENDENTES. O preco total de cada item e calculado automaticamente (valor unitario x quantidade).")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Venda registrada com sucesso"),
             @ApiResponse(responseCode = "400", description = "Dados invalidos", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
@@ -138,7 +162,7 @@ public class VendasController {
 
         @PreAuthorize("hasRole('ADMIN')")
         @PatchMapping("/{id}")
-    @Operation(summary = "Atualizar venda", description = "Atualiza o status e/ou tipo de pagamento de uma venda existente.")
+        @Operation(summary = "Atualizar venda", description = "Status PENDENTE e exclusivo de vendas ONLINE. Codigo de rastreio so pode existir se o estado resultante for FINALIZADA, ONLINE e WHATSAPP. Pode ser enviado junto com a finalizacao. Remova o codigo antes de mudar para um estado incompativel.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Venda atualizada com sucesso", content = @Content(schema = @Schema(implementation = VendaResponseDTO.class))),
             @ApiResponse(responseCode = "400", description = "Dados invalidos", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
@@ -149,6 +173,21 @@ public class VendasController {
             @PathVariable @Parameter(description = "ID da venda", example = "1") Long id,
             @Valid @RequestBody VendaPatchRequestDTO request) {
         return ResponseEntity.ok(vendaService.atualizar(id, request));
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @DeleteMapping("/{id}/codigo-rastreio")
+    @Operation(summary = "Remover codigo de rastreio", description = "Remove apenas o codigo de rastreio de uma venda da organizacao autenticada. Exclusivo para ADMIN. Retorna 204 mesmo se o codigo ja estiver ausente.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Codigo de rastreio removido ou ja ausente"),
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Perfil sem permissao", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Venda nao encontrada na organizacao", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    public ResponseEntity<Void> removerCodigoRastreio(
+            @PathVariable @Parameter(description = "ID da venda", example = "1") Long id) {
+        vendaService.removerCodigoRastreio(id);
+        return ResponseEntity.noContent().build();
     }
 
         @PreAuthorize("hasRole('ADMIN')")

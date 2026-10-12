@@ -28,6 +28,7 @@ import com.perfumaria.repository.ItensVendaRepository;
 import com.perfumaria.repository.ProdutoRepository;
 import com.perfumaria.repository.VendaRepository;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -79,6 +80,13 @@ class VendaServiceTest {
     @InjectMocks
     private VendaService vendaService;
 
+    @BeforeEach
+    void configurarReservaDeEstoque() {
+        lenient().when(produtoRepository.reservarEstoque(anyLong(), anyInt())).thenReturn(1);
+        lenient().when(vendaRepository.findByIdForUpdate(anyLong()))
+                .thenAnswer(invocation -> vendaRepository.findById(invocation.getArgument(0)));
+    }
+
     // ---------- Helpers ----------
     private Cliente buildCliente(Long id, String nome) {
         Cliente c = new Cliente();
@@ -111,10 +119,10 @@ class VendaServiceTest {
         Venda v = new Venda();
         v.setIdVenda(id);
         v.setCliente(cliente);
-        v.setDataVenda(data);
+        v.setDataHoraVenda(data.atStartOfDay());
         v.setValorTotal(valorTotal);
         v.setTipoVenda(TipoVenda.PRESENCIAL);
-        v.setStatus(StatusVenda.PENDENTE);
+        v.setStatus(StatusVenda.FINALIZADA);
         return v;
     }
 
@@ -270,7 +278,6 @@ class VendaServiceTest {
 
             when(clienteRepository.findById(1L)).thenReturn(Optional.of(cliente));
             when(produtoRepository.findById(1L)).thenReturn(Optional.of(produto));
-            when(produtoRepository.existsById(1L)).thenReturn(true);
 
             assertThrows(DadosInvalidosException.class, () -> vendaService.criar(request));
             verify(vendaRepository, never()).save(any(Venda.class));
@@ -367,6 +374,18 @@ class VendaServiceTest {
         }
 
         @Test
+        @DisplayName("não deve registrar venda com preço unitário negativo")
+        void deveRejeitarPrecoUnitarioNegativo() {
+            VendaRequestDTO request = buildVendaRequest(1L, List.of(buildItemRequest(1L, 1)));
+            when(clienteRepository.findById(1L)).thenReturn(Optional.of(buildCliente(1L, "Maria")));
+            when(produtoRepository.findById(1L))
+                    .thenReturn(Optional.of(buildProduto(1L, "Produto inválido", -0.01)));
+
+            assertThrows(DadosInvalidosException.class, () -> vendaService.criar(request));
+            verify(vendaRepository, never()).save(any(Venda.class));
+        }
+
+        @Test
         @DisplayName("deve criar venda com itens calculando precoTotal = precoVenda * quantidade")
         void deveCriarVendaComItens() {
             Cliente cliente = buildCliente(1L, "Maria Silva");
@@ -388,7 +407,7 @@ class VendaServiceTest {
                     venda.getTipoVenda() == TipoVenda.PRESENCIAL
                             && venda.getCanalVendaOnline() == null
                             && venda.getTipoDesconto() == TipoDesconto.VALOR
-                            && venda.getStatus() == StatusVenda.PENDENTE));
+                            && venda.getStatus() == StatusVenda.FINALIZADA));
             verify(itensVendaRepository).save(any(ItensVenda.class));
         }
 
@@ -523,6 +542,36 @@ class VendaServiceTest {
     class Atualizar {
 
         @Test
+        @DisplayName("PATCH recalcula subtotal, desconto e valor total a partir dos itens")
+        void patchRecalculaInvariantesFinanceiras() {
+            Cliente cliente = buildCliente(1L, "Maria");
+            Venda venda = buildVenda(1L, cliente, LocalDate.of(2026, 3, 1), 999.0);
+            venda.setTipoVenda(TipoVenda.ONLINE);
+            venda.setCanalVendaOnline(CanalVendaOnline.SITE);
+            venda.setValorFrete(5.0);
+            venda.setDesconto(0.0);
+            venda.setTipoDesconto(TipoDesconto.VALOR);
+            VendaPatchRequestDTO patch = new VendaPatchRequestDTO();
+            patch.setDesconto(15.0);
+
+            when(vendaRepository.findById(1L)).thenReturn(Optional.of(venda));
+            when(itensVendaRepository.findByVenda(venda)).thenReturn(List.of(
+                    buildItem(1L, buildProduto(1L, "A", 70.0), venda, 1, 70.0),
+                    buildItem(2L, buildProduto(2L, "B", 30.0), venda, 1, 30.0)));
+            when(vendaRepository.save(any(Venda.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+            VendaResponseDTO resultado = vendaService.atualizar(1L, patch);
+
+            assertAll(
+                    () -> assertEquals(100.0, venda.getSubtotal()),
+                    () -> assertEquals(15.0, venda.getDesconto()),
+                    () -> assertEquals(100.0, venda.getValorTotal()),
+                    () -> assertEquals(90.0, resultado.getValorFinal()),
+                    () -> assertEquals(5.0, venda.getValorFrete())
+            );
+        }
+
+        @Test
         @DisplayName("deve atualizar status da venda")
         void deveAtualizarStatus() {
             Cliente cliente = buildCliente(1L, "Maria Silva");
@@ -538,6 +587,63 @@ class VendaServiceTest {
 
             assertEquals(StatusVenda.FINALIZADA, resultado.getStatus());
             verify(vendaRepository).save(any(Venda.class));
+        }
+
+        @Test
+        @DisplayName("deve salvar rastreio e finalizar venda pendente via WhatsApp")
+        void deveSalvarRastreioEFinalizarVendaWhatsApp() {
+            Cliente cliente = buildCliente(1L, "Maria Silva");
+            Venda venda = buildVenda(1L, cliente, LocalDate.of(2026, 3, 1), 599.90);
+            venda.setTipoVenda(TipoVenda.ONLINE);
+            venda.setCanalVendaOnline(CanalVendaOnline.WHATSAPP);
+            VendaPatchRequestDTO patch = new VendaPatchRequestDTO();
+            patch.setCodigoRastreio(" BR123456789XX ");
+            patch.setStatus(StatusVenda.FINALIZADA);
+
+            when(vendaRepository.findById(1L)).thenReturn(Optional.of(venda));
+            when(vendaRepository.save(any(Venda.class))).thenReturn(venda);
+            when(itensVendaRepository.findByVenda(venda)).thenReturn(Collections.emptyList());
+
+            VendaResponseDTO resultado = vendaService.atualizar(1L, patch);
+
+            assertAll(
+                    () -> assertEquals("BR123456789XX", venda.getCodigoRastreio()),
+                    () -> assertEquals("BR123456789XX", resultado.getCodigoRastreio()),
+                    () -> assertEquals(StatusVenda.FINALIZADA, resultado.getStatus())
+            );
+        }
+
+        @Test
+        @DisplayName("nao deve aceitar rastreio fora do canal WhatsApp")
+        void naoDeveAceitarRastreioForaDoWhatsApp() {
+            Cliente cliente = buildCliente(1L, "Maria Silva");
+            Venda venda = buildVenda(1L, cliente, LocalDate.of(2026, 3, 1), 599.90);
+            venda.setTipoVenda(TipoVenda.ONLINE);
+            venda.setCanalVendaOnline(CanalVendaOnline.SITE);
+            VendaPatchRequestDTO patch = new VendaPatchRequestDTO();
+            patch.setCodigoRastreio("BR123456789XX");
+
+            when(vendaRepository.findById(1L)).thenReturn(Optional.of(venda));
+
+            assertThrows(DadosInvalidosException.class, () -> vendaService.atualizar(1L, patch));
+            verify(vendaRepository, never()).save(any(Venda.class));
+        }
+
+        @Test
+        @DisplayName("nao deve aceitar rastreio enquanto a venda permanecer pendente")
+        void naoDeveAceitarRastreioEnquantoPendente() {
+            Cliente cliente = buildCliente(1L, "Maria Silva");
+            Venda venda = buildVenda(1L, cliente, LocalDate.of(2026, 3, 1), 599.90);
+            venda.setTipoVenda(TipoVenda.ONLINE);
+            venda.setCanalVendaOnline(CanalVendaOnline.WHATSAPP);
+            venda.setStatus(StatusVenda.PENDENTE);
+            VendaPatchRequestDTO patch = new VendaPatchRequestDTO();
+            patch.setCodigoRastreio("BR123456789XX");
+
+            when(vendaRepository.findById(1L)).thenReturn(Optional.of(venda));
+
+            assertThrows(DadosInvalidosException.class, () -> vendaService.atualizar(1L, patch));
+            verify(vendaRepository, never()).save(any(Venda.class));
         }
 
         @Test

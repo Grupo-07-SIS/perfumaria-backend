@@ -78,6 +78,29 @@ class AuthControllerIntegrationTest {
     class LoginEndpoint {
 
         @Test
+        @DisplayName("conta inativa não realiza login nem continua autenticada por JWT")
+        void contaInativaNaoAutentica() throws Exception {
+            Usuario usuario = usuarioRepository.findByEmail(EMAIL_VALIDO).orElseThrow();
+            Integer statusOriginal = usuario.getStatus();
+            String token = tokenDeLogin(EMAIL_VALIDO, SENHA_VALIDA);
+            try {
+                usuario.setStatus(0);
+                usuarioRepository.saveAndFlush(usuario);
+
+                mockMvc.perform(post("/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(toJson(EMAIL_VALIDO, SENHA_VALIDA)))
+                        .andExpect(status().isUnauthorized());
+                mockMvc.perform(get("/produtos")
+                                .header("Authorization", "Bearer " + token))
+                        .andExpect(status().isUnauthorized());
+            } finally {
+                usuario.setStatus(statusOriginal);
+                usuarioRepository.saveAndFlush(usuario);
+            }
+        }
+
+        @Test
         @DisplayName("CT-LOGIN-001: login com credenciais válidas retorna 200 + JWT + cookie")
         void loginComCredenciaisValidasRetornaToken() throws Exception {
             Long idOrganizacao = usuarioRepository.findByEmail(EMAIL_VALIDO).orElseThrow()
@@ -104,6 +127,19 @@ class AuthControllerIntegrationTest {
             assertNotNull(token);
             assertTrue(token.length() > 20, "Token JWT deve ter tamanho razoável");
             assertTrue(token.contains("."), "Token JWT deve conter '.'");
+        }
+
+        @Test
+        @DisplayName("login com funcionario teste@teste.com e senha 123123 autentica com sucesso")
+        void loginComFuncionarioTesteRetornaToken() throws Exception {
+            mockMvc.perform(post("/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(toJson("teste@teste.com", "123123")))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.accessToken").exists())
+                    .andExpect(jsonPath("$.tokenType").value("Bearer"))
+                    .andExpect(jsonPath("$.usuario.email").value("teste@teste.com"))
+                    .andExpect(jsonPath("$.usuario.tipoUsuario").value("Funcionario"));
         }
 
         @Test

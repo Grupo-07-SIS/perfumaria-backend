@@ -76,7 +76,7 @@ class CodigoRecuperacao {
 
 class Venda {
   idVenda : Long
-  dataVenda : LocalDate
+  dataHoraVenda : LocalDateTime
   valorTotal : Double
   subtotal : Double
   desconto : Double

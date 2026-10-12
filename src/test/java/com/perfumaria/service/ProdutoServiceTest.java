@@ -184,6 +184,21 @@ class ProdutoServiceTest {
             when(produtoRepository.findById(999L)).thenReturn(Optional.empty());
             assertThrows(RecursoNaoEncontradoException.class, () -> produtoService.buscarPorId(999L));
         }
+
+        @Test
+        @DisplayName("deve ocultar produto pertencente a outra organização")
+        void deveOcultarProdutoDeOutraOrganizacao() {
+            Organizacao outraOrganizacao = new Organizacao();
+            outraOrganizacao.setIdOrganizacao(2L);
+            Produto produtoDeOutraOrganizacao = buildProduto(2L);
+            produtoDeOutraOrganizacao.setOrganizacao(outraOrganizacao);
+            setAuthentication("admin@test.com");
+            when(usuarioRepository.findByEmail("admin@test.com"))
+                    .thenReturn(Optional.of(buildUsuario(buildOrganizacao())));
+            when(produtoRepository.findById(2L)).thenReturn(Optional.of(produtoDeOutraOrganizacao));
+
+            assertThrows(RecursoNaoEncontradoException.class, () -> produtoService.buscarPorId(2L));
+        }
     }
 
     // ============================================================
@@ -285,6 +300,23 @@ class ProdutoServiceTest {
             assertThrows(RecursoNaoEncontradoException.class,
                     () -> produtoService.atualizar(999L, buildRequest()));
         }
+
+        @Test
+        @DisplayName("não deve permitir atualizar produto de outra organização")
+        void naoDeveAtualizarProdutoDeOutraOrganizacao() {
+            Organizacao outraOrganizacao = new Organizacao();
+            outraOrganizacao.setIdOrganizacao(2L);
+            Produto produto = buildProduto(5L);
+            produto.setOrganizacao(outraOrganizacao);
+            setAuthentication("admin@test.com");
+            when(usuarioRepository.findByEmail("admin@test.com"))
+                    .thenReturn(Optional.of(buildUsuario(buildOrganizacao())));
+            when(produtoRepository.findById(5L)).thenReturn(Optional.of(produto));
+
+            assertThrows(RecursoNaoEncontradoException.class,
+                    () -> produtoService.atualizar(5L, buildRequest()));
+            verify(produtoRepository, never()).save(any(Produto.class));
+        }
     }
 
     // ============================================================
@@ -310,6 +342,22 @@ class ProdutoServiceTest {
         void deveLancarQuandoNaoEncontrado() {
             when(produtoRepository.findById(999L)).thenReturn(Optional.empty());
             assertThrows(RecursoNaoEncontradoException.class, () -> produtoService.remover(999L));
+        }
+
+        @Test
+        @DisplayName("não deve remover produto de outra organização")
+        void naoDeveRemoverProdutoDeOutraOrganizacao() {
+            Organizacao outraOrganizacao = new Organizacao();
+            outraOrganizacao.setIdOrganizacao(2L);
+            Produto produto = buildProduto(5L);
+            produto.setOrganizacao(outraOrganizacao);
+            setAuthentication("admin@test.com");
+            when(usuarioRepository.findByEmail("admin@test.com"))
+                    .thenReturn(Optional.of(buildUsuario(buildOrganizacao())));
+            when(produtoRepository.findById(5L)).thenReturn(Optional.of(produto));
+
+            assertThrows(RecursoNaoEncontradoException.class, () -> produtoService.remover(5L));
+            verify(produtoRepository, never()).save(any(Produto.class));
         }
     }
 

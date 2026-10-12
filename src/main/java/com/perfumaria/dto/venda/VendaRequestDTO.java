@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 
 import java.util.List;
 
@@ -22,6 +23,7 @@ public class VendaRequestDTO {
     private String forma;
 
     @Schema(description = "Desconto aplicado ao subtotal; VALOR em BRL ou PERCENTUAL de 0 a 100. Não pode exceder o subtotal.", example = "10.00")
+    @PositiveOrZero(message = "O desconto não pode ser negativo")
     private Double desconto;
 
     @DecimalMin("0.0")

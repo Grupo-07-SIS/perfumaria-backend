@@ -27,8 +27,14 @@ public class UsuarioResumoDTO implements UserDetails {
     @Schema(description = "Tipo/função do usuário", example = "ADMIN")
     private String tipoUsuario;
 
+    @JsonIgnore
+    private boolean enabled;
+
     @Schema(description = "ID da organização do usuário autenticado", example = "1", nullable = true)
     private Long idOrganizacao;
+
+    @Schema(description = "Indica se o usuario e dono da organizacao")
+    private boolean donoOrganizacao;
 
     @JsonIgnore
     @Schema(hidden = true)
@@ -74,12 +80,20 @@ public class UsuarioResumoDTO implements UserDetails {
         this.idOrganizacao = idOrganizacao;
     }
 
+    public boolean isDonoOrganizacao() { return donoOrganizacao; }
+
+    public void setDonoOrganizacao(boolean donoOrganizacao) { this.donoOrganizacao = donoOrganizacao; }
+
     public String getSenha() {
         return senha;
     }
 
     public void setSenha(String senha) {
         this.senha = senha;
+    }
+
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
     }
 
     @JsonIgnore
@@ -121,6 +135,6 @@ public class UsuarioResumoDTO implements UserDetails {
     @JsonIgnore
     @Override
     public boolean isEnabled() {
-        return true;
+        return enabled;
     }
 }

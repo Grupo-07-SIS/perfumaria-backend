@@ -23,8 +23,7 @@ categoria e a busca de itens para venda excluem inativos. O historico de vendas
 continua usando os dados gravados no momento da venda.
 
 O H2 inicializado por `schema.sql` ja inclui as novas colunas e chaves estrangeiras
-sem exclusao em cascata. Para bancos MySQL existentes, aplique
-`docs/migracao-inativacao-produtos.sql` antes de publicar a nova API.
+sem exclusao em cascata.
 
 ---
 
@@ -75,6 +74,19 @@ spring.datasource.password=${DB_PASSWORD:sua_senha}
 > spring.jpa.database-platform=org.hibernate.dialect.H2Dialect
 > spring.h2.console.enabled=true
 > ```
+
+As configurações dos perfis `dev` e `test` estão no próprio
+`src/main/resources/application.properties`. O perfil local preserva o banco H2
+e habilita o console somente em desenvolvimento. Inicie com:
+
+```bash
+mvn -Dspring-boot.run.profiles=dev spring-boot:run
+```
+
+O segredo JWT de desenvolvimento é apenas uma chave local descartável. Fora dos
+perfis `dev` e `test`, configure `JWT_SECRET` com uma chave Base64 aleatória de
+pelo menos 32 bytes; sem ela a aplicação falha ao iniciar. O console H2 fica
+desabilitado nesses ambientes.
 
 ### 3. Compile e execute
 
@@ -151,7 +163,7 @@ zero resulta em 100% quando o valor atual é positivo, ou zero quando ambos são
 O campo `clientesCadastrados` foi preservado por compatibilidade.
 
 - `GET /dashboard/vendas-recentes`: até seis vendas da organização. `dataVenda` é `YYYY-MM-DD`
-  (a entidade contém apenas dia, portanto não é inventado horário).
+  calculado a partir de `dataHoraVenda`, mantendo o formato usado pelo front.
 - `GET /dashboard/estoque-critico`: até quatro produtos críticos.
 - `GET /dashboard/top-produtos?dataInicio&dataFim`: até cinco produtos por quantidade.
 - `GET /dashboard/distribuicao-categorias?dataInicio&dataFim`: receita líquida por categoria.
@@ -164,20 +176,32 @@ item: `precoTotal do item - parcela proporcional do desconto da venda`; `PERCENT
 percentual do subtotal e `VALOR` é moeda. Desconto é limitado ao subtotal; frete não é receita
 nem reduz margem. A margem percentual é `(receita líquida dos itens - custo histórico) /
 receita líquida dos itens * 100`. Valores são BRL em decimal. Cliente cadastrado é cliente ativo na organização,
-independente das datas selecionadas. Datas diárias/mensais usam `dataVenda`; agrupamento
-`HORA` usa `dataHoraVenda`, horário local de parede `America/Sao_Paulo`, sem conversão de
-fuso, e exclui vendas históricas sem hora comprovada. Não se usa `dataEnvio` como hora da venda.
+independente das datas selecionadas. Todos os agrupamentos usam `dataHoraVenda`,
+horário local de parede `America/Sao_Paulo`, sem conversão de fuso.
+Não se usa `dataEnvio` como hora da venda.
+
+`dataHoraVenda` é obrigatório e é a única data persistida da venda. Filtros por período
+incluem o dia final inteiro, até o início do dia seguinte (exclusivo). Listagens e vendas
+recentes são ordenadas por data e hora, com desempate por ID. Para compatibilidade,
+`dataVenda` continua nas respostas como a data extraída de `dataHoraVenda`; `/vendas`
+também retorna o horário completo em `dataHora`.
 
 Cada item grava o custo total do momento da venda. Produtos inteiros usam `precoPago ×
 quantidade`; fracionados usam `precoPago × volumeMl / volume do produto × quantidade`.
 Custos/volumes ausentes ou inválidos impedem a venda em vez de serem tratados como zero.
-Para itens históricos, `docs/migracao-dashboard-organizacao-custos.sql` fornece migração
-manual. O custo retroativo é uma aproximação pelo custo atual do catálogo; custos snapshot
-passam a permanecer estáveis após a migração. Clientes e vendas legados sem organização
-precisam de mapeamento explícito por ID para organização no banco de mapeamento da migração.
-O script aborta se faltar mapeamento, custo ou volume e jamais atribui registros
-automaticamente à Perfumaria Central. Revise as atribuições, validações e contagens antes de
-finalizar a migração. Não execute a migração automaticamente junto com a aplicação.
+
+Vendas online pelo WhatsApp aceitam `codigoRastreio` opcional no `PATCH /vendas/{id}`,
+somente se o estado resultante for `FINALIZADA`, `ONLINE` e `WHATSAPP`. O front pode
+salvar o código e finalizar a venda na mesma requisição enviando `codigoRastreio` e
+`status: "FINALIZADA"`; também pode adicionar ou alterar o código de uma venda já
+finalizada. PATCH que adiciona ou mantém rastreio em estado incompatível retorna 400,
+inclusive para venda pendente com código legado.
+
+`DELETE /vendas/{id}/codigo-rastreio` remove apenas o código e retorna 204 mesmo se
+ele já estiver ausente. Exige perfil ADMIN e venda da organização autenticada;
+venda inexistente ou de outra organização retorna 404. Remova o código antes de
+mudar para um estado incompatível. Omitir `codigoRastreio` ou enviar `null` no PATCH
+não remove o código.
 
 ### Breaking changes
 
@@ -200,8 +224,6 @@ A configuracao atual usa H2 em memoria: reiniciar a API aplica as alteracoes Jav
 ### Compatibilidade das listagens
 
 Listagens antes documentadas como arrays agora são paginadas. Produto ganhou `genero`, `medida` e `estoqueAtual`, com `volume` opcional; Cliente passou a exigir e retornar `email`; Fornecedor passou a exigir e retornar `cnpj`; e Venda usa os enums `tipoVenda`, `canalVendaOnline`, `tipoDesconto` e `status`. Decant usa `perfumeId`/`perfumeNome`, enquanto a resposta de Body Splash retorna `produtoNome` sem `produtoId`. Rotas específicas de filtros e endpoints antigos de Dashboard/relatórios foram retirados; rotas legadas ainda mapeadas permanecem documentadas.
-
-Para atualizar manualmente um banco MySQL existente, revise e execute [docs/migracao-refactor-api.sql](docs/migracao-refactor-api.sql). O projeto não usa Flyway.
 
 ---
 

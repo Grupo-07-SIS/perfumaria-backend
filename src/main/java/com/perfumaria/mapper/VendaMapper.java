@@ -19,8 +19,7 @@ public class VendaMapper {
         VendaResponseDTO dto = new VendaResponseDTO();
         dto.setId(venda.getIdVenda());
         dto.setClienteNome(venda.getCliente() != null ? venda.getCliente().getNome() : null);
-        dto.setDataVenda(venda.getDataVenda() != null ? venda.getDataVenda().toString() : null);
-        dto.setDataHora(venda.getDataHoraVenda() != null ? venda.getDataHoraVenda().toString() : null);
+        dto.setDataHoraVenda(venda.getDataHoraVenda() != null ? venda.getDataHoraVenda().toString() : null);
         dto.setStatus(venda.getStatus());
         dto.setTipoVenda(venda.getTipoVenda());
         dto.setCanalVendaOnline(venda.getCanalVendaOnline());
@@ -30,6 +29,7 @@ public class VendaMapper {
         dto.setFrete(venda.getValorFrete());
         dto.setValorTotal(venda.getValorTotal());
         dto.setForma(venda.getFormaPagamento());
+        dto.setCodigoRastreio(venda.getCodigoRastreio());
         dto.setValorFinal(calcularValorFinal(venda));
         return dto;
     }
@@ -43,6 +43,8 @@ public class VendaMapper {
     public static ItemVendaResponseDTO toItemResponse(ItensVenda item) {
         ItemVendaResponseDTO dto = new ItemVendaResponseDTO();
         dto.setProdutoNome(item.getNomeItem() != null ? item.getNomeItem() : (item.getProduto() != null ? item.getProduto().getNome() : null));
+        dto.setCategoriaNome(item.getProduto() != null && item.getProduto().getCategoria() != null
+            ? item.getProduto().getCategoria().getNome() : null);
         dto.setQuantidade(item.getQuantidade());
         dto.setValorUnitario(item.getValorUnitario() != null ? item.getValorUnitario() : (item.getProduto() != null ? item.getProduto().getPrecoVenda() : null));
         dto.setValorTotal(item.getPrecoTotal());

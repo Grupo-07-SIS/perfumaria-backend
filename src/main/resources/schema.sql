@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS Organizacao (
     idOrganizacao   INT         NOT NULL AUTO_INCREMENT,
     nome            VARCHAR(45) NOT NULL,
     limite          INT         NULL,
+    fkDono          UUID        NULL,
     PRIMARY KEY (idOrganizacao),
     CONSTRAINT uq_organizacao_nome UNIQUE (nome)
 );
@@ -55,6 +56,9 @@ CREATE TABLE IF NOT EXISTS Usuario (
         FOREIGN KEY (fkOrganizacao)
         REFERENCES Organizacao (idOrganizacao)
 );
+
+ALTER TABLE Organizacao ADD CONSTRAINT IF NOT EXISTS fk_organizacao_dono
+    FOREIGN KEY (fkDono) REFERENCES Usuario (idUsuario) ON DELETE RESTRICT;
 
 CREATE TABLE IF NOT EXISTS CodigoRecuperacao (
     idCodigoAtivacao INT      NOT NULL AUTO_INCREMENT,
@@ -141,8 +145,7 @@ CREATE TABLE IF NOT EXISTS BodySplashPreco (
 CREATE TABLE IF NOT EXISTS Venda (
     idVenda          INT         NOT NULL AUTO_INCREMENT,
     fkCliente        INT         NOT NULL,
-    dataVenda        DATE        NOT NULL,
-    dataHoraVenda    TIMESTAMP   NULL,
+    dataHoraVenda    TIMESTAMP   NOT NULL,
     valorTotal       DOUBLE      NOT NULL DEFAULT 0,
     subtotal         DOUBLE      NULL     DEFAULT 0,
     tipoVenda        VARCHAR(15) NOT NULL,
@@ -152,7 +155,9 @@ CREATE TABLE IF NOT EXISTS Venda (
     tipo              VARCHAR(45) NULL,
     dataEnvio        TIMESTAMP   NULL,
     valorFrete       DOUBLE      NULL     DEFAULT 0,
+    codigoRastreio   VARCHAR(100) NULL,
     status            VARCHAR(15) NOT NULL DEFAULT 'PENDENTE',
+    estoqueReservado  BOOLEAN     NOT NULL DEFAULT FALSE,
     fkOrganizacao     INT         NULL,
     PRIMARY KEY (idVenda),
     CONSTRAINT chk_venda_tipo CHECK (tipoVenda IN ('PRESENCIAL', 'ONLINE')),

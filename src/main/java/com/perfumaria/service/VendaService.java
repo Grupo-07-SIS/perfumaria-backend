@@ -35,13 +35,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -100,7 +100,7 @@ public class VendaService {
         }
 
         Page<Venda> vendas = vendaRepository.findAll(filtros,
-            PageRequest.of(page, size, Sort.by("dataVenda").descending().and(Sort.by("idVenda").descending())));
+            PageRequest.of(page, size, Sort.by("dataHoraVenda").descending().and(Sort.by("idVenda").descending())));
         Map<Long, List<ItensVenda>> itensPorVenda = buscarItensDasVendas(vendas.getContent());
         return vendas.map(venda -> VendaMapper.toResponseComItens(venda,
             itensPorVenda.getOrDefault(venda.getIdVenda(), List.of())));
@@ -113,6 +113,36 @@ public class VendaService {
         validarProprietario(venda);
         List<ItensVenda> itens = itensVendaRepository.findByVenda(venda);
         return VendaMapper.toResponseComItens(venda, itens);
+    }
+
+    @Transactional(readOnly = true)
+    public VendaResponseDTO buscarPedidoOnline(Long id) {
+        Venda venda = vendaRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Pedido online nao encontrado"));
+        validarProprietario(venda);
+        if (venda.getTipoVenda() != TipoVenda.ONLINE) throw new RecursoNaoEncontradoException("Pedido online nao encontrado");
+        return VendaMapper.toResponseComItens(venda, itensVendaRepository.findByVenda(venda));
+    }
+
+    @Transactional
+    public VendaResponseDTO finalizarPedidoOnline(Long id, String codigoRastreio) {
+        Venda venda = vendaRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Pedido online nao encontrado"));
+        validarProprietario(venda);
+        if (venda.getTipoVenda() != TipoVenda.ONLINE) throw new RecursoNaoEncontradoException("Pedido online nao encontrado");
+        if (venda.getStatus() == StatusVenda.CANCELADA) throw new DadosInvalidosException("Pedido cancelado nao pode ser finalizado nesta operacao");
+        if (venda.getStatus() == StatusVenda.FINALIZADA) {
+            return VendaMapper.toResponseComItens(venda, itensVendaRepository.findByVenda(venda));
+        }
+        if (venda.getCanalVendaOnline() == CanalVendaOnline.WHATSAPP
+                && (codigoRastreio == null || codigoRastreio.isBlank())
+                && (venda.getCodigoRastreio() == null || venda.getCodigoRastreio().isBlank())) {
+            throw new DadosInvalidosException("Informe o codigo de rastreio para finalizar o pedido WhatsApp");
+        }
+        VendaPatchRequestDTO request = new VendaPatchRequestDTO();
+        request.setStatus(StatusVenda.FINALIZADA);
+        request.setCodigoRastreio(codigoRastreio);
+        return atualizar(id, request);
     }
 
     @Transactional
@@ -135,7 +165,6 @@ public class VendaService {
         venda.setCliente(cliente);
         venda.setOrganizacao(organizacao);
         LocalDateTime agoraLocal = LocalDateTime.now(ZoneId.of("America/Sao_Paulo"));
-        venda.setDataVenda(agoraLocal.toLocalDate());
         venda.setDataHoraVenda(agoraLocal);
         venda.setFormaPagamento(request.getForma());
         venda.setTipoVenda(request.getTipoVenda());
@@ -143,28 +172,36 @@ public class VendaService {
         venda.setDesconto(request.getDesconto());
         venda.setValorFrete(frete);
         venda.setTipoDesconto(request.getTipoDesconto());
-        venda.setStatus(StatusVenda.PENDENTE);
+        venda.setStatus(request.getTipoVenda() == TipoVenda.PRESENCIAL
+            ? StatusVenda.FINALIZADA : StatusVenda.PENDENTE);
 
-        Map<Long, Integer> quantidadesPorProduto = agregarQuantidadesPorProduto(request.getItens());
         List<ItemVendaResolvido> itensResolvidos = request.getItens().stream()
                 .map(item -> resolverItemVenda(item, organizacao))
                 .toList();
-
-        for (Map.Entry<Long, Integer> entrada : quantidadesPorProduto.entrySet()) {
-            Produto produtoBase = produtoRepository.findById(entrada.getKey())
-                    .orElse(null);
-            if (produtoBase != null) {
-                validarEstoqueProduto(produtoBase, entrada.getValue());
+        Map<Long, Integer> quantidadesPorProduto = new TreeMap<>();
+        for (ItemVendaResolvido item : itensResolvidos) {
+            if (item.getTipoItem() == TipoItemVenda.PRODUTO) {
+                somarQuantidadeEstoque(quantidadesPorProduto, item.getProdutoBase().getIdProduto(), item.getQuantidade());
+            }
+        }
+        for (ItemVendaResolvido item : itensResolvidos) {
+            if (item.getTipoItem() == TipoItemVenda.PRODUTO) {
+                validarEstoqueProduto(item.getProdutoBase(), quantidadesPorProduto.get(item.getProdutoBase().getIdProduto()));
             }
         }
 
         double subtotal = itensResolvidos.stream()
                 .mapToDouble(ItemVendaResolvido::getPrecoTotal)
                 .sum();
+        validarSubtotal(subtotal);
 
-        normalizarDesconto(request.getDesconto(), request.getTipoDesconto(), subtotal);
-        venda.setValorTotal(subtotal);
+        double desconto = normalizarDesconto(request.getDesconto(), request.getTipoDesconto(), subtotal);
+        venda.setDesconto(request.getDesconto() == null ? 0.0 : request.getDesconto());
         venda.setSubtotal(subtotal);
+        validarValorFinal(subtotal, desconto, frete);
+        venda.setValorTotal(subtotal);
+        reservarEstoque(quantidadesPorProduto);
+        venda.setEstoqueReservado(!quantidadesPorProduto.isEmpty());
         Venda vendaSalva = vendaRepository.save(venda);
 
         for (ItemVendaResolvido itemResolvido : itensResolvidos) {
@@ -185,36 +222,90 @@ public class VendaService {
 
     @Transactional
     public VendaResponseDTO atualizar(Long id, VendaPatchRequestDTO request) {
-        Venda venda = vendaRepository.findById(id)
+        Venda venda = vendaRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Venda nao encontrada"));
         validarProprietario(venda);
 
-        if (request.getStatus() != null) {
-            venda.setStatus(request.getStatus());
+        StatusVenda statusAnterior = venda.getStatus();
+        StatusVenda statusResultante = request.getStatus() == null ? venda.getStatus() : request.getStatus();
+        TipoVenda tipoResultante = request.getTipoVenda() == null ? venda.getTipoVenda() : request.getTipoVenda();
+        if (tipoResultante == TipoVenda.PRESENCIAL && statusResultante == StatusVenda.PENDENTE) {
+            throw new DadosInvalidosException("Vendas presenciais nao podem ficar pendentes");
         }
+        CanalVendaOnline canalResultante = venda.getCanalVendaOnline();
+        if (request.getTipoVenda() != null || request.getCanalVendaOnline() != null) {
+            canalResultante = normalizarCanal(tipoResultante, request.getCanalVendaOnline() == null
+                    ? canalResultante : request.getCanalVendaOnline());
+        }
+        String codigoResultante = venda.getCodigoRastreio();
+        if (request.getCodigoRastreio() != null) {
+            codigoResultante = request.getCodigoRastreio().trim();
+            if (codigoResultante.isEmpty()) {
+                throw new DadosInvalidosException("Codigo de rastreio nao pode ser vazio");
+            }
+        }
+        if (codigoResultante != null && (statusResultante != StatusVenda.FINALIZADA
+                || tipoResultante != TipoVenda.ONLINE || canalResultante != CanalVendaOnline.WHATSAPP)) {
+            throw new DadosInvalidosException(
+                    "Codigo de rastreio so pode existir em venda finalizada, online via WhatsApp");
+        }
+
         if (request.getTipoPagamento() != null) {
             venda.setFormaPagamento(request.getTipoPagamento());
         }
-        if (request.getTipoVenda() != null) {
-            venda.setTipoVenda(request.getTipoVenda());
-        }
+        venda.setTipoVenda(tipoResultante);
         if (request.getTipoDesconto() != null) {
             venda.setTipoDesconto(request.getTipoDesconto());
         }
-        if (request.getTipoVenda() != null || request.getCanalVendaOnline() != null) {
-            venda.setCanalVendaOnline(normalizarCanal(venda.getTipoVenda(), request.getCanalVendaOnline()));
+        venda.setCanalVendaOnline(canalResultante);
+        venda.setCodigoRastreio(codigoResultante);
+        venda.setStatus(statusResultante);
+
+        List<ItensVenda> itensDaVenda = itensVendaRepository.findByVenda(venda);
+        double subtotal = calcularSubtotal(itensDaVenda);
+        Double descontoInformado = request.getDesconto();
+        double descontoRaw = descontoInformado == null
+                ? (venda.getDesconto() == null ? 0.0 : venda.getDesconto())
+                : descontoInformado;
+        double descontoAplicado = normalizarDesconto(
+                descontoRaw, venda.getTipoDesconto(), subtotal);
+        double frete = normalizarFrete(venda.getTipoVenda(), venda.getValorFrete());
+        venda.setSubtotal(subtotal);
+        venda.setDesconto(descontoRaw);
+        venda.setValorFrete(frete);
+        validarValorFinal(subtotal, descontoAplicado, frete);
+        venda.setValorTotal(subtotal);
+
+        if (statusResultante == StatusVenda.CANCELADA && venda.isEstoqueReservado()) {
+            devolverEstoque(quantidadesEstoque(itensDaVenda));
+            venda.setEstoqueReservado(false);
+        } else if (statusAnterior == StatusVenda.CANCELADA && statusResultante != StatusVenda.CANCELADA) {
+            Map<Long, Integer> quantidades = quantidadesEstoque(itensDaVenda);
+            reservarEstoque(quantidades);
+            venda.setEstoqueReservado(!quantidades.isEmpty());
         }
 
         Venda salva = vendaRepository.save(venda);
-        List<ItensVenda> itens = itensVendaRepository.findByVenda(salva);
-        return VendaMapper.toResponseComItens(salva, itens);
+        return VendaMapper.toResponseComItens(salva, itensDaVenda);
+    }
+
+    @Transactional
+    public void removerCodigoRastreio(Long id) {
+        Venda venda = vendaRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Venda nao encontrada"));
+        validarProprietario(venda);
+        venda.setCodigoRastreio(null);
+        vendaRepository.save(venda);
     }
 
     @Transactional
     public void remover(Long id) {
-        Venda venda = vendaRepository.findById(id)
+        Venda venda = vendaRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Venda nao encontrada"));
         validarProprietario(venda);
+        if (venda.isEstoqueReservado()) {
+            devolverEstoque(quantidadesEstoque(itensVendaRepository.findByVenda(venda)));
+        }
         vendaRepository.delete(venda);
     }
 
@@ -341,6 +432,7 @@ public class VendaService {
             validarOrganizacaoProduto(produtoBase, organizacao);
             validarProdutoAtivo(produtoBase);
             validarEstoqueProduto(produtoBase, itemReq.getQuantidade());
+            validarPrecoUnitario(produtoBase.getPrecoVenda());
             return new ItemVendaResolvido(produtoBase, TipoItemVenda.PRODUTO, null, produtoBase.getPrecoVenda(),
                     calcularCustoTotal(produtoBase, null, itemReq.getQuantidade()), produtoBase.getNome(), itemReq.getQuantidade());
         }
@@ -376,6 +468,7 @@ public class VendaService {
             if (precoUnitario == null) {
                 throw new DadosInvalidosException("Volume de decant nao suportado: " + volumeMl + "ml");
             }
+            validarPrecoUnitario(precoUnitario.doubleValue());
 
             return new ItemVendaResolvido(produtoReferencia, TipoItemVenda.DECANT, volumeMl, precoUnitario.doubleValue(),
                     calcularCustoTotal(produtoReferencia, volumeMl, itemReq.getQuantidade()),
@@ -395,6 +488,7 @@ public class VendaService {
             if (precoUnitario == null) {
                 throw new DadosInvalidosException("Volume de body splash nao suportado: " + volumeMl + "ml");
             }
+            validarPrecoUnitario(precoUnitario.doubleValue());
 
             return new ItemVendaResolvido(produtoReferencia, TipoItemVenda.BODY_SPLASH_FRACIONADO, volumeMl,
                     precoUnitario.doubleValue(), calcularCustoTotal(produtoReferencia, volumeMl, itemReq.getQuantidade()),
@@ -465,6 +559,40 @@ public class VendaService {
             return 0L;
         }
         return produtoBaseId;
+    }
+
+    private void somarQuantidadeEstoque(Map<Long, Integer> quantidades, Long produtoId, Integer quantidade) {
+        try {
+            quantidades.merge(produtoId, quantidade, Math::addExact);
+        } catch (ArithmeticException exception) {
+            throw new DadosInvalidosException("Quantidade total de produto excede o limite permitido");
+        }
+    }
+
+    private Map<Long, Integer> quantidadesEstoque(List<ItensVenda> itens) {
+        Map<Long, Integer> quantidades = new TreeMap<>();
+        for (ItensVenda item : itens) {
+            if (item.getTipoItem() == TipoItemVenda.PRODUTO) {
+                somarQuantidadeEstoque(quantidades, item.getProduto().getIdProduto(), item.getQuantidade());
+            }
+        }
+        return quantidades;
+    }
+
+    private void reservarEstoque(Map<Long, Integer> quantidades) {
+        for (Map.Entry<Long, Integer> entrada : quantidades.entrySet()) {
+            if (produtoRepository.reservarEstoque(entrada.getKey(), entrada.getValue()) != 1) {
+                throw new DadosInvalidosException("Estoque insuficiente para o produto " + entrada.getKey());
+            }
+        }
+    }
+
+    private void devolverEstoque(Map<Long, Integer> quantidades) {
+        for (Map.Entry<Long, Integer> entrada : quantidades.entrySet()) {
+            if (produtoRepository.devolverEstoque(entrada.getKey(), entrada.getValue()) != 1) {
+                throw new RecursoNaoEncontradoException("Produto da reserva nao encontrado");
+            }
+        }
     }
 
     private void validarEstoqueProduto(Produto produto, Integer quantidade) {
@@ -563,6 +691,39 @@ public class VendaService {
         }
         if (valor > subtotal) throw new DadosInvalidosException("Desconto nao pode exceder o subtotal");
         return valor;
+    }
+
+    private void validarValorFinal(double subtotal, double desconto, double frete) {
+        validarSubtotal(subtotal);
+        double total = subtotal - desconto + frete;
+        if (!Double.isFinite(total) || total < 0) {
+            throw new DadosInvalidosException("Valor total da venda invalido");
+        }
+    }
+
+    private double calcularSubtotal(List<ItensVenda> itens) {
+        double subtotal = 0.0;
+        for (ItensVenda item : itens) {
+            if (item.getPrecoTotal() == null || !Double.isFinite(item.getPrecoTotal())
+                    || item.getPrecoTotal() < 0) {
+                throw new DadosInvalidosException("Item da venda possui valor total invalido");
+            }
+            subtotal += item.getPrecoTotal();
+        }
+        validarSubtotal(subtotal);
+        return subtotal;
+    }
+
+    private void validarSubtotal(double subtotal) {
+        if (!Double.isFinite(subtotal) || subtotal < 0) {
+            throw new DadosInvalidosException("Subtotal da venda invalido");
+        }
+    }
+
+    private void validarPrecoUnitario(Double preco) {
+        if (preco == null || !Double.isFinite(preco) || preco < 0) {
+            throw new DadosInvalidosException("Preco unitario deve ser finito e maior ou igual a zero");
+        }
     }
 
     private double calcularCustoTotal(Produto produto, Integer volumeMl, int quantidade) {

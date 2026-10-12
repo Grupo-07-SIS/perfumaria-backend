@@ -9,6 +9,9 @@ public class ItemVendaResponseDTO {
     @Schema(description = "Nome do produto", example = "Sauvage Dior")
     private String produtoNome;
 
+    @Schema(description = "Categoria do produto", example = "Perfume")
+    private String categoriaNome;
+
     @Schema(description = "Quantidade vendida", example = "2")
     private Integer quantidade;
 
@@ -31,6 +34,10 @@ public class ItemVendaResponseDTO {
     public void setProdutoNome(String produtoNome) {
         this.produtoNome = produtoNome;
     }
+
+    public String getCategoriaNome() { return categoriaNome; }
+
+    public void setCategoriaNome(String categoriaNome) { this.categoriaNome = categoriaNome; }
 
     public Integer getQuantidade() {
         return quantidade;

@@ -87,6 +87,18 @@ class BodySplashPrecoControllerIntegrationTest {
         mockMvc.perform(delete("/body-splash/1")).andExpect(status().isForbidden());
     }
 
+    @Test
+    void rejeitaPrecoNegativoNaFronteiraHttp() throws Exception {
+        BodySplashPrecoRequestDTO request = buildRequest(criarProdutoUnico());
+        request.setPreco10ml(new BigDecimal("-0.01"));
+
+        mockMvc.perform(post("/body-splash")
+                        .header(HttpHeaders.AUTHORIZATION, bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+    }
+
     private String login() throws Exception {
         LoginRequestDTO dto = new LoginRequestDTO();
         dto.setEmail(EMAIL_ADMIN);

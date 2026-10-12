@@ -15,6 +15,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,12 +50,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * <p>Cobre os casos CT-CLIENTES-* do CSV, com foco principal nos cenários de
  * integração (CT-CLIENTES-038 até 044) e nos contratos de resposta.</p>
  *
- * <p><b>Observação sobre autenticação:</b> a rota {@code /clientes/**} está
- * atualmente registrada como pública em {@code SecurityConfiguracao} (marcada
- * como temporária). Por esse motivo, os cenários estritos de 401
- * (CT-CLIENTES-003/004/005/008/021/022/026/035/036) não retornam 401 hoje;
- * estes testes não falham e funcionam tanto com quanto sem token enquanto a
- * configuração permanecer pública.</p>
+ * <p>Os testes executam a cadeia de filtros e a autorização por método do
+ * Spring Security. A matriz de perfis usa o contexto de autenticação de teste
+ * com identidades existentes no H2, e requisições anônimas verificam o contrato
+ * 401.</p>
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -70,6 +69,9 @@ class ClientesControllerIntegrationTest {
 
     @Autowired
     private EntityManager entityManager;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     private MockMvc mockMvc;
 
@@ -114,6 +116,152 @@ class ClientesControllerIntegrationTest {
                 .andReturn();
         JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
         return body.get("id").asLong();
+    }
+
+    @Nested
+    @DisplayName("Permissoes e isolamento por organizacao")
+    class PermissoesEOrganizacao {
+
+        @Test
+        @Transactional
+        @WithMockUser(username = "carlos@perfumaria.com", roles = "FUNCIONARIO")
+        @DisplayName("FUNCIONARIO pode selecionar cliente, cadastrar pelo PDV e registrar venda")
+        void funcionarioPodeUsarClientesNoFluxoDeVenda() throws Exception {
+            mockMvc.perform(get("/clientes")
+                            .param("page", "0")
+                            .param("size", "100")
+                            .param("status", "1"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.content[0].status").value(1))
+                    .andExpect(jsonPath("$.content[*].nome",
+                            org.hamcrest.Matchers.hasItem("Maria Silva")));
+
+            ClienteRequestDTO request = buildClienteRequest(
+                    "Cliente PDV " + UUID.randomUUID().toString().substring(0, 6),
+                    "11" + (long) (Math.random() * 900_000_000L + 100_000_000L));
+            MvcResult cadastro = mockMvc.perform(post("/clientes")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(request)))
+                    .andExpect(status().isCreated())
+                    .andReturn();
+
+            long clienteId = objectMapper.readTree(cadastro.getResponse().getContentAsString())
+                    .get("id").asLong();
+            Integer organizacaoUsuario = jdbcTemplate.queryForObject(
+                    "select fkOrganizacao from Usuario where email = ?",
+                    Integer.class, "carlos@perfumaria.com");
+            Integer organizacaoCliente = jdbcTemplate.queryForObject(
+                    "select fkOrganizacao from Cliente where idCliente = ?",
+                    Integer.class, clienteId);
+            assertEquals(organizacaoUsuario, organizacaoCliente,
+                    "O cliente deve ser associado à organização do funcionário autenticado");
+
+            mockMvc.perform(post("/vendas")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"clienteId":%d,"forma":"Pix","tipoVenda":"PRESENCIAL",
+                                     "itens":[{"produtoId":1,"quantidade":1}]}
+                                    """.formatted(clienteId)))
+                    .andExpect(status().isCreated());
+        }
+
+        @Test
+        @Transactional
+        @WithMockUser(username = "carlos@perfumaria.com", roles = "FUNCIONARIO")
+        @DisplayName("FUNCIONARIO recebe os mesmos erros de validação e duplicidade no cadastro PDV")
+        void funcionarioRecebe400E409AoCadastrarClienteInvalidoOuDuplicado() throws Exception {
+            mockMvc.perform(post("/clientes")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"nome":"","telefone":"11912345678","email":"invalido"}
+                                    """))
+                    .andExpect(status().isBadRequest());
+
+            mockMvc.perform(post("/clientes")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"nome":"Telefone duplicado","telefone":"11999998888",
+                                     "email":"%s"}
+                                    """.formatted(UUID.randomUUID() + "@example.com")))
+                    .andExpect(status().isConflict());
+        }
+
+        @Test
+        @Transactional
+        @WithMockUser(username = "carlos@perfumaria.com", roles = "FUNCIONARIO")
+        @DisplayName("FUNCIONARIO permanece restrito às operações administrativas de clientes")
+        void funcionarioNaoPodeAlterarOuInativarClienteAdministrativamente() throws Exception {
+            long clienteId = jdbcTemplate.queryForObject(
+                    "select idCliente from Cliente where email = ?",
+                    Long.class, "maria@email.com");
+            ClienteRequestDTO request = buildClienteRequest("Maria Silva", "11999998888");
+            String payload = objectMapper.writeValueAsString(request);
+
+            mockMvc.perform(get("/clientes/{id}", clienteId))
+                    .andExpect(status().isForbidden());
+            mockMvc.perform(put("/clientes/{id}", clienteId)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(payload))
+                    .andExpect(status().isForbidden());
+            mockMvc.perform(delete("/clientes/{id}", clienteId))
+                    .andExpect(status().isForbidden());
+            mockMvc.perform(patch("/clientes/{id}/reativar", clienteId))
+                    .andExpect(status().isForbidden());
+        }
+
+        @Test
+        @Transactional
+        @WithMockUser(username = "carlos@perfumaria.com", roles = "FUNCIONARIO")
+        @DisplayName("FUNCIONARIO não pode consultar nem vender clientes de outra organização")
+        void funcionarioNaoAcessaClienteDeOutraOrganizacao() throws Exception {
+            String sufixo = UUID.randomUUID().toString();
+            String nomeOrganizacao = "Outra " + sufixo.substring(0, 8);
+            jdbcTemplate.update("insert into Organizacao (nome, limite) values (?, ?)",
+                    nomeOrganizacao, 10);
+            Integer outraOrganizacao = jdbcTemplate.queryForObject(
+                    "select idOrganizacao from Organizacao where nome = ?",
+                    Integer.class, nomeOrganizacao);
+            jdbcTemplate.update("""
+                    insert into Cliente
+                        (nome, dataCadastro, telefone, email, status, fkOrganizacao)
+                    values (?, CURRENT_DATE, ?, ?, 1, ?)
+                    """,
+                    "Cliente isolado", "11" + (long) (Math.random() * 900_000_000L + 100_000_000L),
+                    sufixo + "@example.com", outraOrganizacao);
+            Long clienteOutraOrganizacao = jdbcTemplate.queryForObject(
+                    "select idCliente from Cliente where email = ?",
+                    Long.class, sufixo + "@example.com");
+
+            mockMvc.perform(get("/clientes")
+                            .param("page", "0")
+                            .param("size", "100")
+                            .param("status", "1")
+                            .param("busca", sufixo))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.totalElements").value(0));
+
+            mockMvc.perform(post("/vendas")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"clienteId":%d,"forma":"Pix","tipoVenda":"PRESENCIAL",
+                                     "itens":[{"produtoId":1,"quantidade":1}]}
+                                    """.formatted(clienteOutraOrganizacao)))
+                    .andExpect(status().isNotFound());
+        }
+
+        @Test
+        @Transactional
+        @DisplayName("Listagem e cadastro de clientes exigem autenticação")
+        void listagemECadastroDeClientesExigemAutenticacao() throws Exception {
+            mockMvc.perform(get("/clientes").with(anonymous()))
+                    .andExpect(status().isUnauthorized());
+            mockMvc.perform(post("/clientes")
+                            .with(anonymous())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(buildClienteRequest(
+                                    "Cliente anonimo", "11912345678"))))
+                    .andExpect(status().isUnauthorized());
+        }
     }
 
     // ============================================================

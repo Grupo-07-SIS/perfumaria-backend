@@ -39,7 +39,7 @@ public class DashboardService {
         validarPeriodo(inicio, fim);
         Organizacao organizacao = organizacaoService.obter();
         Long orgId = organizacao.getIdOrganizacao();
-        VendaTotaisProjection totais = vendaRepository.buscarTotaisDashboard(orgId, inicio, fim);
+        VendaTotaisProjection totais = vendaRepository.buscarTotaisDashboard(orgId, inicioDoPeriodo(inicio), fimExclusivo(fim));
         double custo = obterCustoHistorico(orgId, inicio, fim);
         double margem = calcularMargemPercentual(totais.getFaturamentoTotal(), custo);
         VendaTotaisProjection anteriores = null;
@@ -48,7 +48,7 @@ public class DashboardService {
             long dias = ChronoUnit.DAYS.between(inicio, fim) + 1;
             LocalDate fimAnterior = inicio.minusDays(1);
             LocalDate inicioAnterior = fimAnterior.minusDays(dias - 1);
-            anteriores = vendaRepository.buscarTotaisDashboard(orgId, inicioAnterior, fimAnterior);
+            anteriores = vendaRepository.buscarTotaisDashboard(orgId, inicioDoPeriodo(inicioAnterior), fimExclusivo(fimAnterior));
             margemAnterior = calcularMargemPercentual(anteriores.getFaturamentoTotal(),
                     obterCustoHistorico(orgId, inicioAnterior, fimAnterior));
         }
@@ -81,9 +81,9 @@ public class DashboardService {
     public VendasRecentesResponse buscarVendasRecentes() {
         Long orgId = organizacaoService.obter().getIdOrganizacao();
         List<VendaRecenteResponse> vendas = vendaRepository
-                .findAllByOrganizacao_IdOrganizacaoOrderByDataVendaDescIdVendaDesc(orgId, PageRequest.of(0, 6))
+                .findAllByOrganizacao_IdOrganizacaoOrderByDataHoraVendaDescIdVendaDesc(orgId, PageRequest.of(0, 6))
                 .stream().map(v -> new VendaRecenteResponse(v.getIdVenda(), v.getCliente().getNome(),
-                        BigDecimal.valueOf(VendaMapper.calcularValorFinal(v)), v.getDataVenda(),
+                    BigDecimal.valueOf(VendaMapper.calcularValorFinal(v)), v.getDataHoraVenda().toString(),
                         v.getFormaPagamento(), v.getStatus())).toList();
         return new VendasRecentesResponse(vendas);
     }
@@ -92,7 +92,7 @@ public class DashboardService {
     public DistribuicaoCategoriasResponse buscarDistribuicaoCategorias(LocalDate inicio, LocalDate fim) {
         validarPeriodo(inicio, fim);
         List<CategoriaDistribuicaoResponse> categorias = vendaRepository
-                .buscarDistribuicaoCategorias(organizacaoService.obter().getIdOrganizacao(), inicio, fim)
+                .buscarDistribuicaoCategorias(organizacaoService.obter().getIdOrganizacao(), inicioDoPeriodo(inicio), fimExclusivo(fim))
                 .stream().map(c -> new CategoriaDistribuicaoResponse(c.getCategoriaId(), c.getCategoria(),
                         BigDecimal.valueOf(c.getValor()))).toList();
         BigDecimal total = categorias.stream().map(CategoriaDistribuicaoResponse::valor)
@@ -105,7 +105,7 @@ public class DashboardService {
         validarPeriodo(inicio, fim);
         AtomicInteger pos = new AtomicInteger(1);
         List<TopProdutoResponse> produtos = vendaRepository
-                .buscarTopProdutos(organizacaoService.obter().getIdOrganizacao(), inicio, fim, PageRequest.of(0, 5))
+                .buscarTopProdutos(organizacaoService.obter().getIdOrganizacao(), inicioDoPeriodo(inicio), fimExclusivo(fim), PageRequest.of(0, 5))
                 .stream().map(p -> new TopProdutoResponse(pos.getAndIncrement(), p.getProdutoId(), p.getNomeProduto(),
                         p.getCategoria(), p.getQuantidadeVendas())).toList();
         return new TopProdutosResponse(produtos);
@@ -118,9 +118,9 @@ public class DashboardService {
         if (agrupamento == null) throw new DadosInvalidosException("agrupamento deve ser HORA, DIA ou MES");
         Long orgId = organizacaoService.obter().getIdOrganizacao();
         List<SerieTemporalProjection> rows = switch (agrupamento) {
-            case HORA -> vendaRepository.buscarSeriePorHora(orgId, inicio.atStartOfDay(), fim.plusDays(1).atStartOfDay());
-            case DIA -> vendaRepository.buscarSeriePorDia(orgId, inicio, fim);
-            case MES -> vendaRepository.buscarSeriePorMes(orgId, inicio, fim);
+            case HORA -> vendaRepository.buscarSeriePorHora(orgId, inicioDoPeriodo(inicio), fimExclusivo(fim));
+            case DIA -> vendaRepository.buscarSeriePorDia(orgId, inicioDoPeriodo(inicio), fimExclusivo(fim));
+            case MES -> vendaRepository.buscarSeriePorMes(orgId, inicioDoPeriodo(inicio), fimExclusivo(fim));
         };
         Map<LocalDateTime, SerieTemporalProjection> indexed = new HashMap<>();
         for (SerieTemporalProjection r : rows) {
@@ -170,11 +170,19 @@ public class DashboardService {
     }
 
     private double obterCustoHistorico(Long organizacaoId, LocalDate inicio, LocalDate fim) {
-        if (vendaRepository.contarItensSemCustoSnapshot(organizacaoId, inicio, fim) > 0) {
+        if (vendaRepository.contarItensSemCustoSnapshot(organizacaoId, inicioDoPeriodo(inicio), fimExclusivo(fim)) > 0) {
             throw new DadosInvalidosException(
                     "Existem itens historicos sem custo snapshot; execute a migracao manual de custos antes de consultar a margem");
         }
-        return vendaRepository.buscarCustoVendasFinalizadas(organizacaoId, inicio, fim);
+        return vendaRepository.buscarCustoVendasFinalizadas(organizacaoId, inicioDoPeriodo(inicio), fimExclusivo(fim));
+    }
+
+    private LocalDateTime inicioDoPeriodo(LocalDate inicio) {
+        return inicio == null ? null : inicio.atStartOfDay();
+    }
+
+    private LocalDateTime fimExclusivo(LocalDate fim) {
+        return fim == null ? null : fim.plusDays(1).atStartOfDay();
     }
 
     private double calcularVariacaoPercentual(double atual, double anterior) {

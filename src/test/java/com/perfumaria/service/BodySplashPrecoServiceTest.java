@@ -6,6 +6,7 @@ import com.perfumaria.exception.RecursoNaoEncontradoException;
 import com.perfumaria.model.BodySplashPreco;
 import com.perfumaria.model.Categoria;
 import com.perfumaria.model.Produto;
+import com.perfumaria.model.Organizacao;
 import com.perfumaria.repository.BodySplashPrecoRepository;
 import com.perfumaria.repository.ProdutoRepository;
 import org.junit.jupiter.api.DisplayName;
@@ -29,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.lenient;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("BodySplashPrecoService - Testes Unitários")
@@ -39,6 +41,9 @@ class BodySplashPrecoServiceTest {
 
     @Mock
     private ProdutoRepository produtoRepository;
+
+    @Mock
+    private OrganizacaoAutenticadaService organizacaoAutenticadaService;
 
     @InjectMocks
     private BodySplashPrecoService bodySplashPrecoService;
@@ -161,6 +166,58 @@ class BodySplashPrecoServiceTest {
     @Nested
     @DisplayName("criar()")
     class Criar {
+
+        @Test
+        @DisplayName("não deve criar preço para produto de outra organização")
+        void naoDeveCriarParaOutraOrganizacao() {
+            Organizacao daSessao = new Organizacao();
+            daSessao.setIdOrganizacao(1L);
+            Organizacao deOutro = new Organizacao();
+            deOutro.setIdOrganizacao(2L);
+            Produto produto = buildProduto(1L, "Body Splash");
+            produto.setOrganizacao(deOutro);
+            when(organizacaoAutenticadaService.obterSeAutenticado()).thenReturn(java.util.Optional.of(daSessao));
+            when(produtoRepository.findById(1L)).thenReturn(java.util.Optional.of(produto));
+
+            assertThrows(RecursoNaoEncontradoException.class,
+                    () -> bodySplashPrecoService.criar(buildRequest(1L)));
+            verify(bodySplashPrecoRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("não deve persistir preço fracionado negativo")
+        void naoDeveCriarPrecoNegativo() {
+            BodySplashPrecoRequestDTO request = buildRequest(1L);
+            request.setPreco10ml(new BigDecimal("-0.01"));
+
+            assertThrows(com.perfumaria.exception.DadosInvalidosException.class,
+                    () -> bodySplashPrecoService.criar(request));
+            verifyNoInteractions(bodySplashPrecoRepository, produtoRepository);
+        }
+
+        @Test
+        @DisplayName("não deve ler, atualizar ou remover preço de outra organização")
+        void naoDeveAcessarPrecoDeOutraOrganizacao() {
+            Organizacao daSessao = new Organizacao();
+            daSessao.setIdOrganizacao(1L);
+            Organizacao deOutro = new Organizacao();
+            deOutro.setIdOrganizacao(2L);
+            Produto produto = buildProduto(1L, "Body Splash");
+            produto.setOrganizacao(deOutro);
+            BodySplashPreco entity = buildEntity(10L, produto);
+            when(organizacaoAutenticadaService.obterSeAutenticado()).thenReturn(java.util.Optional.of(daSessao));
+            when(bodySplashPrecoRepository.findById(10L)).thenReturn(java.util.Optional.of(entity));
+
+            assertAll(
+                    () -> assertThrows(RecursoNaoEncontradoException.class,
+                            () -> bodySplashPrecoService.buscarPorId(10L)),
+                    () -> assertThrows(RecursoNaoEncontradoException.class,
+                            () -> bodySplashPrecoService.atualizar(10L, buildRequest(1L))),
+                    () -> assertThrows(RecursoNaoEncontradoException.class,
+                            () -> bodySplashPrecoService.remover(10L))
+            );
+            verify(bodySplashPrecoRepository, never()).save(any());
+        }
 
         @Test
         @DisplayName("deve criar preço com sucesso")

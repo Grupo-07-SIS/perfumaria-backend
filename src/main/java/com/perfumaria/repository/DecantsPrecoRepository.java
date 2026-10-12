@@ -19,6 +19,18 @@ public interface DecantsPrecoRepository extends JpaRepository<DecantsPreco, Long
     Page<DecantsPreco> buscarAtivos(@Param("perfumeId") Long perfumeId,
                                    @Param("busca") String busca, Pageable pageable);
 
+    @Query("""
+            select d from DecantsPreco d
+            where d.status = 1 and d.perfume.status = 1
+              and d.perfume.organizacao.idOrganizacao = :organizacaoId
+              and (:perfumeId is null or d.perfume.idProduto = :perfumeId)
+              and (:busca is null or lower(d.perfume.nome) like lower(concat('%', :busca, '%')))
+            """)
+    Page<DecantsPreco> buscarAtivosPorOrganizacao(@Param("organizacaoId") Long organizacaoId,
+                                                 @Param("perfumeId") Long perfumeId,
+                                                 @Param("busca") String busca,
+                                                 Pageable pageable);
+
     Optional<DecantsPreco> findByPerfume_IdProduto(Long perfumeId);
 
     Page<DecantsPreco> findByPerfume_IdProduto(Long perfumeId, Pageable pageable);

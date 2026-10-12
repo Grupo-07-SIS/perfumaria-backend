@@ -1,6 +1,7 @@
 package com.perfumaria.service;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -34,6 +35,9 @@ public class FornecedorService {
     @Autowired
     private UsuarioRepository usuarioRepository;
 
+    @Autowired
+    private OrganizacaoAutenticadaService organizacaoAutenticadaService;
+
     @Transactional(readOnly = true)
     public List<FornecedorResponseDTO> listar(String nome) {
         return listar(nome, null);
@@ -41,6 +45,7 @@ public class FornecedorService {
 
     @Transactional(readOnly = true)
     public List<FornecedorResponseDTO> listar(String nome, String busca) {
+        Organizacao organizacao = organizacaoAtual().orElse(null);
         List<Fornecedor> fornecedores;
         if (busca != null && !busca.isBlank()) {
             fornecedores = fornecedorRepository.buscar(busca.trim());
@@ -51,6 +56,7 @@ public class FornecedorService {
         }
 
         return fornecedores.stream()
+                .filter(fornecedor -> pertenceAOrganizacao(fornecedor, organizacao))
                 .map(FornecedorMapper::toResponse)
                 .toList();
     }
@@ -59,6 +65,7 @@ public class FornecedorService {
     public FornecedorResponseDTO buscarPorId(Long id) {
         Fornecedor fornecedor = fornecedorRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Fornecedor nao encontrado"));
+        validarOrganizacao(fornecedor, organizacaoAtual().orElse(null));
         return FornecedorMapper.toResponse(fornecedor);
     }
 
@@ -80,8 +87,10 @@ public class FornecedorService {
 
     @Transactional
     public FornecedorResponseDTO atualizar(Long id, FornecedorRequestDTO request) {
+        Optional<Organizacao> organizacaoAutenticada = organizacaoAtual();
         Fornecedor fornecedor = fornecedorRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Fornecedor nao encontrado"));
+        validarOrganizacao(fornecedor, organizacaoAutenticada.orElse(null));
 
         if (request.getEmail() != null
                 && fornecedorRepository.existsByEmailAndIdFornecedorNot(request.getEmail(), id)) {
@@ -91,7 +100,7 @@ public class FornecedorService {
             throw new DadosInvalidosException("CNPJ do fornecedor ja cadastrado");
         }
 
-        Organizacao organizacao = resolverOrganizacao(request.getFkOrganizacao());
+        Organizacao organizacao = resolverOrganizacao(request.getFkOrganizacao(), organizacaoAutenticada);
 
         fornecedor.setNome(request.getNome());
         fornecedor.setCnpj(request.getCnpj());
@@ -113,26 +122,48 @@ public class FornecedorService {
 
     @Transactional
     public void remover(Long id) {
-        if (!fornecedorRepository.existsById(id)) {
-            throw new RecursoNaoEncontradoException("Fornecedor nao encontrado");
-        }
-        fornecedorRepository.deleteById(id);
+        Fornecedor fornecedor = fornecedorRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Fornecedor nao encontrado"));
+        validarOrganizacao(fornecedor, organizacaoAtual().orElse(null));
+        fornecedorRepository.delete(fornecedor);
     }
 
     private Organizacao resolverOrganizacao(Long idOrganizacao) {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && !"anonymousUser".equals(authentication.getName())) {
-            Usuario usuario = usuarioRepository.findByEmail(authentication.getName())
-                    .orElseThrow(() -> new DadosInvalidosException("Usuario autenticado nao encontrado"));
-            if (usuario.getOrganizacao() == null) {
-                throw new DadosInvalidosException("Usuario autenticado nao possui organizacao");
-            }
-            return usuario.getOrganizacao();
-        }
+        return resolverOrganizacao(idOrganizacao, organizacaoAtual());
+    }
+
+    private Organizacao resolverOrganizacao(Long idOrganizacao, Optional<Organizacao> autenticada) {
+        if (autenticada.isPresent()) return autenticada.get();
         if (idOrganizacao == null) {
             throw new DadosInvalidosException("Organizacao nao informada");
         }
         return organizacaoRepository.findById(idOrganizacao)
                 .orElseThrow(() -> new DadosInvalidosException("Organizacao informada nao existe"));
+    }
+
+    private Optional<Organizacao> organizacaoAtual() {
+        if (organizacaoAutenticadaService != null) {
+            return organizacaoAutenticadaService.obterSeAutenticado();
+        }
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || authentication.getName() == null
+                || "anonymousUser".equals(authentication.getName())) return Optional.empty();
+        Usuario usuario = usuarioRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new DadosInvalidosException("Usuario autenticado nao encontrado"));
+        if (usuario.getOrganizacao() == null) {
+            throw new DadosInvalidosException("Usuario autenticado nao possui organizacao");
+        }
+        return Optional.of(usuario.getOrganizacao());
+    }
+
+    private boolean pertenceAOrganizacao(Fornecedor fornecedor, Organizacao organizacao) {
+        return organizacao == null || fornecedor.getOrganizacao() != null
+                && organizacao.getIdOrganizacao().equals(fornecedor.getOrganizacao().getIdOrganizacao());
+    }
+
+    private void validarOrganizacao(Fornecedor fornecedor, Organizacao organizacao) {
+        if (!pertenceAOrganizacao(fornecedor, organizacao)) {
+            throw new RecursoNaoEncontradoException("Fornecedor nao encontrado");
+        }
     }
 }

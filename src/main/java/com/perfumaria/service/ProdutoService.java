@@ -3,6 +3,7 @@ package com.perfumaria.service;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -54,6 +55,9 @@ public class ProdutoService {
     private UsuarioRepository usuarioRepository;
 
     @Autowired
+    private OrganizacaoAutenticadaService organizacaoAutenticadaService;
+
+    @Autowired
     private DecantsPrecoRepository decantsPrecoRepository;
 
     @Autowired
@@ -61,7 +65,9 @@ public class ProdutoService {
 
     @Transactional(readOnly = true)
     public List<ProdutoResponseDTO> listar() {
+        Optional<Organizacao> organizacao = organizacaoAtual();
         return produtoRepository.findAll().stream()
+                .filter(produto -> pertenceAOrganizacao(produto, organizacao.orElse(null)))
                 .filter(produto -> Integer.valueOf(1).equals(produto.getStatus()))
                 .map(ProdutoMapper::toResponse)
                 .toList();
@@ -83,6 +89,12 @@ public class ProdutoService {
         }
         Sort sort = resolverOrdenacao(ordenacao);
         Specification<Produto> filtros = Specification.where(null);
+        Optional<Organizacao> organizacao = organizacaoAtual();
+        if (organizacao.isPresent()) {
+            Long organizacaoId = organizacao.get().getIdOrganizacao();
+            filtros = filtros.and((root, query, cb) ->
+                    cb.equal(root.get("organizacao").get("idOrganizacao"), organizacaoId));
+        }
 
         int statusFiltro = status == null ? 1 : status;
         filtros = filtros.and((root, query, cb) -> cb.equal(root.get("status"), statusFiltro));
@@ -118,6 +130,7 @@ public class ProdutoService {
     public ProdutoResponseDTO buscarPorId(Long id) {
         Produto produto = produtoRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Produto nao encontrado"));
+        validarOrganizacao(produto, organizacaoAtual().orElse(null));
         return ProdutoMapper.toResponse(produto);
     }
 
@@ -136,6 +149,7 @@ public class ProdutoService {
     public ProdutoResponseDTO atualizar(Long id, ProdutoRequestDTO request) {
         Produto produto = produtoRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Produto nao encontrado"));
+        validarOrganizacao(produto, organizacaoAtual().orElse(null));
 
         if (!Integer.valueOf(1).equals(produto.getStatus())) {
             throw new DadosInvalidosException("Produto inativo nao pode ser alterado ou reativado. Cadastre um novo produto");
@@ -161,6 +175,7 @@ public class ProdutoService {
     public void remover(Long id) {
         Produto produto = produtoRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Produto nao encontrado"));
+        validarOrganizacao(produto, organizacaoAtual().orElse(null));
         produto.setStatus(0);
         produtoRepository.save(produto);
 
@@ -180,7 +195,9 @@ public class ProdutoService {
         if (nome == null || nome.isBlank()) {
             throw new DadosInvalidosException("Parametro nome e obrigatorio");
         }
+        Organizacao organizacao = organizacaoAtual().orElse(null);
         return produtoRepository.findByNomeContainingIgnoreCase(nome).stream()
+                .filter(produto -> pertenceAOrganizacao(produto, organizacao))
                 .filter(produto -> Integer.valueOf(1).equals(produto.getStatus()))
                 .map(ProdutoMapper::toResponse)
                 .toList();
@@ -196,8 +213,10 @@ public class ProdutoService {
         Categoria categoria = categoriaRepository.findByNomeIgnoreCase(categoriaNormalizada)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Categoria nao encontrada: " + categoriaNormalizada));
 
+        Organizacao organizacao = organizacaoAtual().orElse(null);
         return produtoRepository.findByCategoria_NomeIgnoreCaseOrderByNomeAsc(categoria.getNome())
                 .stream()
+                .filter(produto -> pertenceAOrganizacao(produto, organizacao))
                 .filter(produto -> Integer.valueOf(1).equals(produto.getStatus()))
                 .map(ProdutoMapper::toSelectDTO)
                 .toList();
@@ -239,5 +258,35 @@ public class ProdutoService {
             throw new DadosInvalidosException("Usuario autenticado nao possui organizacao");
         }
         return org;
+    }
+
+    private Optional<Organizacao> organizacaoAtual() {
+        if (organizacaoAutenticadaService != null) {
+            return Optional.ofNullable(organizacaoAutenticadaService.obterSeAutenticado())
+                    .orElseGet(Optional::empty);
+        }
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()
+                || authentication.getName() == null || authentication.getName().isBlank()
+                || "anonymousUser".equals(authentication.getName())) {
+            return Optional.empty();
+        }
+        Usuario usuario = usuarioRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new DadosInvalidosException("Usuario autenticado nao encontrado"));
+        if (usuario.getOrganizacao() == null) {
+            throw new DadosInvalidosException("Usuario autenticado nao possui organizacao");
+        }
+        return Optional.of(usuario.getOrganizacao());
+    }
+
+    private boolean pertenceAOrganizacao(Produto produto, Organizacao organizacao) {
+        return organizacao == null || produto.getOrganizacao() != null
+                && organizacao.getIdOrganizacao().equals(produto.getOrganizacao().getIdOrganizacao());
+    }
+
+    private void validarOrganizacao(Produto produto, Organizacao organizacao) {
+        if (!pertenceAOrganizacao(produto, organizacao)) {
+            throw new RecursoNaoEncontradoException("Produto nao encontrado");
+        }
     }
 }

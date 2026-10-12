@@ -17,6 +17,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import com.perfumaria.model.Organizacao;
+import java.util.Optional;
 
 @Service
 public class BodySplashPrecoService {
@@ -26,6 +28,9 @@ public class BodySplashPrecoService {
 
     @Autowired
     private ProdutoRepository produtoRepository;
+
+    @Autowired
+    private OrganizacaoAutenticadaService organizacaoAutenticadaService;
 
     @Transactional(readOnly = true)
     public Page<BodySplashPrecoResponseDTO> listar(int page, int size, Long produtoId) {
@@ -37,7 +42,11 @@ public class BodySplashPrecoService {
         validarPaginacao(page, size);
         Pageable pageable = PageRequest.of(page, size);
         String termo = produtoId == null && busca != null && !busca.isBlank() ? busca.trim() : null;
-        Page<BodySplashPreco> registros = bodySplashPrecoRepository.buscarAtivos(produtoId, termo, pageable);
+        Optional<Organizacao> organizacao = organizacaoAtual();
+        Page<BodySplashPreco> registros = organizacao.isPresent()
+                ? bodySplashPrecoRepository.buscarAtivosPorOrganizacao(
+                        organizacao.get().getIdOrganizacao(), produtoId, termo, pageable)
+                : bodySplashPrecoRepository.buscarAtivos(produtoId, termo, pageable);
         return registros.map(BodySplashPrecoMapper::toResponse);
     }
 
@@ -46,15 +55,18 @@ public class BodySplashPrecoService {
         BodySplashPreco entity = bodySplashPrecoRepository.findById(id)
                 .filter(precos -> Integer.valueOf(1).equals(precos.getStatus())
                         && Integer.valueOf(1).equals(precos.getProduto().getStatus()))
+                .filter(precos -> pertenceAOrganizacao(precos.getProduto(), organizacaoAtual().orElse(null)))
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Preco de body splash nao encontrado"));
         return BodySplashPrecoMapper.toResponse(entity);
     }
 
     @Transactional
     public BodySplashPrecoResponseDTO criar(BodySplashPrecoRequestDTO request) {
+        validarPrecos(request);
         Produto produto = produtoRepository.findById(request.getProdutoId())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Produto nao encontrado"));
 
+        validarOrganizacao(produto, organizacaoAtual().orElse(null));
         validarProdutoParaBodySplash(produto);
         if (bodySplashPrecoRepository.existsByProduto_IdProduto(request.getProdutoId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Produto ja possui preco de body splash");
@@ -67,8 +79,10 @@ public class BodySplashPrecoService {
 
     @Transactional
     public BodySplashPrecoResponseDTO atualizar(Long id, BodySplashPrecoRequestDTO request) {
+        validarPrecos(request);
         BodySplashPreco entity = bodySplashPrecoRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Preco de body splash nao encontrado"));
+        validarOrganizacao(entity.getProduto(), organizacaoAtual().orElse(null));
 
         if (!Integer.valueOf(1).equals(entity.getStatus())
                 || !Integer.valueOf(1).equals(entity.getProduto().getStatus())) {
@@ -78,6 +92,7 @@ public class BodySplashPrecoService {
         Produto produto = produtoRepository.findById(request.getProdutoId())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Produto nao encontrado"));
 
+        validarOrganizacao(produto, organizacaoAtual().orElse(null));
         validarProdutoParaBodySplash(produto);
         if (bodySplashPrecoRepository.existsByProduto_IdProdutoAndIdNot(request.getProdutoId(), id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Produto ja possui preco de body splash");
@@ -92,6 +107,7 @@ public class BodySplashPrecoService {
     public void remover(Long id) {
         BodySplashPreco entity = bodySplashPrecoRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Preco de body splash nao encontrado"));
+        validarOrganizacao(entity.getProduto(), organizacaoAtual().orElse(null));
         entity.setStatus(0);
         bodySplashPrecoRepository.save(entity);
     }
@@ -111,6 +127,34 @@ public class BodySplashPrecoService {
     private void validarPaginacao(int page, int size) {
         if (page < 0 || size < 1 || size > 100) {
             throw new DadosInvalidosException("Paginacao invalida: page deve ser maior ou igual a 0 e size entre 1 e 100");
+        }
+    }
+
+    private Optional<Organizacao> organizacaoAtual() {
+        return organizacaoAutenticadaService == null
+                ? Optional.empty()
+                : Optional.ofNullable(organizacaoAutenticadaService.obterSeAutenticado())
+                        .orElseGet(Optional::empty);
+    }
+
+    private boolean pertenceAOrganizacao(Produto produto, Organizacao organizacao) {
+        return organizacao == null || produto != null && produto.getOrganizacao() != null
+                && organizacao.getIdOrganizacao().equals(produto.getOrganizacao().getIdOrganizacao());
+    }
+
+    private void validarOrganizacao(Produto produto, Organizacao organizacao) {
+        if (!pertenceAOrganizacao(produto, organizacao)) {
+            throw new RecursoNaoEncontradoException("Produto nao encontrado");
+        }
+    }
+
+    private void validarPrecos(BodySplashPrecoRequestDTO request) {
+        if (request.getPreco10ml() != null && request.getPreco10ml().signum() < 0
+                || request.getPreco15ml() != null && request.getPreco15ml().signum() < 0
+                || request.getPreco20ml() != null && request.getPreco20ml().signum() < 0
+                || request.getPreco25ml() != null && request.getPreco25ml().signum() < 0
+                || request.getPreco30ml() != null && request.getPreco30ml().signum() < 0) {
+            throw new DadosInvalidosException("Precos devem ser maiores ou iguais a zero");
         }
     }
 }

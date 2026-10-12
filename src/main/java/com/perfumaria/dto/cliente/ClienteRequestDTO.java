@@ -18,7 +18,7 @@ public class ClienteRequestDTO {
     private String nome;
 
     @NotBlank(message = "telefone é obrigatório")
-    @Size(max = 20, message = "telefone deve ter no máximo 20 caracteres")
+    @Size(max = 11, message = "telefone deve ter no máximo 11 caracteres")
     @Schema(description = "Telefone do cliente", example = "11999998888")
     private String telefone;
 

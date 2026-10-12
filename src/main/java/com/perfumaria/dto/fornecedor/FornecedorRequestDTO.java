@@ -21,12 +21,12 @@ public class FornecedorRequestDTO {
     @Schema(description = "CNPJ do fornecedor, somente dígitos", example = "12345678000195")
     private String cnpj;
 
-    @Size(max = 20, message = "telefone deve ter no máximo 20 caracteres")
+    @Size(max = 45, message = "telefone deve ter no máximo 45 caracteres")
     @Schema(description = "Telefone do fornecedor", example = "11987654321")
     private String telefone;
 
     @Email(message = "email com formato inválido")
-    @Size(max = 100, message = "email deve ter no máximo 100 caracteres")
+    @Size(max = 45, message = "email deve ter no máximo 45 caracteres")
     @Schema(description = "Email do fornecedor", example = "contato@natura.com")
     private String email;
 
