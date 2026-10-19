@@ -61,6 +61,9 @@ public class SecurityConfiguracao {
     @Value("${spring.h2.console.enabled:false}")
     private boolean h2ConsoleEnabled;
 
+    @Value("${app.cors.allowed-origins}")
+    private List<String> allowedOrigins;
+
     /**
      * URLs que não exigem autenticação (acesso público).
      *
@@ -207,22 +210,14 @@ public class SecurityConfiguracao {
      * {@code Access-Control-Allow-Origin}. O valor {@code *} é rejeitado pelo browser
      * nesse contexto — isso é uma regra do padrão CORS, não do Spring.</p>
      *
-     * <p>Em desenvolvimento, o Vite roda em {@code http://localhost:5173} por padrão.
-     * Em produção, substitua pela URL real do frontend.</p>
+     * <p>As origens sao definidas por perfil em {@code app.cors.allowed-origins}
+     * e podem ser sobrescritas pela variavel {@code CORS_ALLOWED_ORIGINS}.</p>
      */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuracao = new CorsConfiguration();
 
-        // Origens permitidas — deve ser explícita quando allowCredentials=true
-        // Em produção: List.of("https://meuapp.com.br")
-        configuracao.setAllowedOrigins(List.of(
-                "http://localhost:5173",  // Vite dev server
-                "http://127.0.0.1:5173",
-                "http://localhost:5174",
-                "http://127.0.0.1:5174",
-                "http://localhost:3000"   // Create React App (alternativa)
-        ));
+        configuracao.setAllowedOrigins(allowedOrigins);
 
         // Necessário para que o browser envie/receba cookies nas requisições cross-origin
         configuracao.setAllowCredentials(true);

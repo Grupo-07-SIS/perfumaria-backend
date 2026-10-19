@@ -90,6 +90,15 @@ desabilitado nesses ambientes.
 
 ### Banco MySQL no Railway
 
+O servidor usa a variavel `PORT` fornecida pelo Railway, com `8080` como padrao
+local. Se houver um Target Port configurado em Networking, ele deve corresponder
+a porta do servidor.
+
+No perfil `prod`, o CORS permite `https://perfumaria-frontend.vercel.app`.
+Para substituir a lista, configure `CORS_ALLOWED_ORIGINS` no servico do backend
+com origens completas separadas por virgulas, sem barra final. Nao use `*`,
+pois a API permite credenciais. Os perfis locais preservam as origens localhost.
+
 No serviço da API, selecione o perfil `prod` e vincule as variáveis do serviço
 MySQL do mesmo projeto/ambiente:
 
