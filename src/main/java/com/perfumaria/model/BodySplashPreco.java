@@ -14,10 +14,11 @@ public class BodySplashPreco {
     private Long id;
 
     @OneToOne
-    @JoinColumn(name = "Produto_idProduto")
+    @JoinColumn(name = "Produto_idProduto", nullable = false, unique = true)
     private Produto produto;
 
     @Column(nullable = false)
+    @org.hibernate.annotations.ColumnDefault("1")
     private Integer status = 1;
 
     public Integer getStatus() {
@@ -28,10 +29,15 @@ public class BodySplashPreco {
         this.status = status;
     }
 
+    @Column(precision = 10, scale = 2)
     private BigDecimal preco10ml;
+    @Column(precision = 10, scale = 2)
     private BigDecimal preco15ml;
+    @Column(precision = 10, scale = 2)
     private BigDecimal preco20ml;
+    @Column(precision = 10, scale = 2)
     private BigDecimal preco25ml;
+    @Column(precision = 10, scale = 2)
     private BigDecimal preco30ml;
 
     public Long getId() {

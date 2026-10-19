@@ -1,38 +1,41 @@
 -- =============================================
--- Schema SQL - Sistema de Perfumaria (H2)
+-- Schema SQL - Sistema de Perfumaria (MySQL 8)
+-- O H2 nao e utilizado por este schema.
+-- Somente banco novo/vazio. Nao e migracao nem script reexecutavel.
+-- Para banco existente, consultar docs/persistencia.md e docs/sql/railway-reconcile.sql.
 -- =============================================
 
 CREATE TABLE IF NOT EXISTS TipoUsuario (
-    idTipoUsuario INT          NOT NULL AUTO_INCREMENT,
+    idTipoUsuario BIGINT       NOT NULL AUTO_INCREMENT,
     funcao        VARCHAR(45)  NOT NULL,
     PRIMARY KEY (idTipoUsuario),
     CONSTRAINT uq_tipousuario_funcao UNIQUE (funcao)
 );
 
 CREATE TABLE IF NOT EXISTS Organizacao (
-    idOrganizacao   INT         NOT NULL AUTO_INCREMENT,
+    idOrganizacao   BIGINT      NOT NULL AUTO_INCREMENT,
     nome            VARCHAR(45) NOT NULL,
     limite          INT         NULL,
-    fkDono          UUID        NULL,
+    fkDono          BINARY(16)  NULL,
     PRIMARY KEY (idOrganizacao),
     CONSTRAINT uq_organizacao_nome UNIQUE (nome)
 );
 
 CREATE TABLE IF NOT EXISTS Categoria (
-    idCategoria INT         NOT NULL AUTO_INCREMENT,
+    idCategoria BIGINT      NOT NULL AUTO_INCREMENT,
     nome        VARCHAR(45) NOT NULL,
     PRIMARY KEY (idCategoria),
     CONSTRAINT uq_categoria_nome UNIQUE (nome)
 );
 
 CREATE TABLE IF NOT EXISTS Cliente (
-    idCliente    INT         NOT NULL AUTO_INCREMENT,
+    idCliente    BIGINT      NOT NULL AUTO_INCREMENT,
     nome         VARCHAR(45) NOT NULL,
     dataCadastro DATE        NOT NULL,
-    telefone     CHAR(11)    NULL,
+    telefone     VARCHAR(11) NULL,
     email        VARCHAR(100) NOT NULL,
-    status       TINYINT     NOT NULL DEFAULT 1,
-    fkOrganizacao INT        NULL,
+    status       INT         NOT NULL DEFAULT 1,
+    fkOrganizacao BIGINT     NOT NULL,
     PRIMARY KEY (idCliente),
     CONSTRAINT uq_cliente_telefone UNIQUE (telefone),
     CONSTRAINT uq_cliente_email UNIQUE (email),
@@ -40,13 +43,13 @@ CREATE TABLE IF NOT EXISTS Cliente (
 );
 
 CREATE TABLE IF NOT EXISTS Usuario (
-    idUsuario           UUID        NOT NULL DEFAULT RANDOM_UUID(),
+    idUsuario           BINARY(16)  NOT NULL,
     nome                VARCHAR(45) NOT NULL,
     email               VARCHAR(45) NOT NULL,
     senha               VARCHAR(60) NOT NULL,
-    fkTipoUsuario       INT         NOT NULL,
-    status              TINYINT     NOT NULL DEFAULT 1,
-    fkOrganizacao       INT         NOT NULL,
+    fkTipoUsuario       BIGINT      NOT NULL,
+    status              INT         NOT NULL DEFAULT 1,
+    fkOrganizacao       BIGINT      NOT NULL,
     PRIMARY KEY (idUsuario),
     CONSTRAINT uq_usuario_email UNIQUE (email),
     CONSTRAINT fk_usuario_tipo_usuario
@@ -57,15 +60,15 @@ CREATE TABLE IF NOT EXISTS Usuario (
         REFERENCES Organizacao (idOrganizacao)
 );
 
-ALTER TABLE Organizacao ADD CONSTRAINT IF NOT EXISTS fk_organizacao_dono
+ALTER TABLE Organizacao ADD CONSTRAINT fk_organizacao_dono
     FOREIGN KEY (fkDono) REFERENCES Usuario (idUsuario) ON DELETE RESTRICT;
 
 CREATE TABLE IF NOT EXISTS CodigoRecuperacao (
-    idCodigoAtivacao INT      NOT NULL AUTO_INCREMENT,
+    idCodigoRecuperacao BIGINT NOT NULL AUTO_INCREMENT,
     codigo           INT      NOT NULL,
-    fkUsuario        UUID     NOT NULL,
-    status           TINYINT  NOT NULL DEFAULT 1,
-    PRIMARY KEY (idCodigoAtivacao),
+    fkUsuario        BINARY(16) NOT NULL,
+    status           INT      NOT NULL DEFAULT 1,
+    PRIMARY KEY (idCodigoRecuperacao),
     CONSTRAINT uq_codigo_recuperacao UNIQUE (codigo),
     CONSTRAINT fk_codigo_usuario
         FOREIGN KEY (fkUsuario)
@@ -74,8 +77,8 @@ CREATE TABLE IF NOT EXISTS CodigoRecuperacao (
 );
 
 CREATE TABLE IF NOT EXISTS Fornecedor (
-    idFornecedor  INT         NOT NULL AUTO_INCREMENT,
-    fkOrganizacao INT         NOT NULL,
+    idFornecedor  BIGINT      NOT NULL AUTO_INCREMENT,
+    fkOrganizacao BIGINT      NOT NULL,
     nome          VARCHAR(45) NOT NULL,
     cnpj          VARCHAR(14) NOT NULL,
     numero        VARCHAR(45) NULL,
@@ -89,19 +92,19 @@ CREATE TABLE IF NOT EXISTS Fornecedor (
 );
 
 CREATE TABLE IF NOT EXISTS Produto (
-    idProduto                 INT         NOT NULL AUTO_INCREMENT,
+    idProduto                 BIGINT      NOT NULL AUTO_INCREMENT,
     nome                      VARCHAR(45) NOT NULL,
     marca                     VARCHAR(45) NULL,
     precoPago                 DOUBLE      NULL,
     precoVenda                DOUBLE      NOT NULL,
     dataCadastro              DATE        NOT NULL,
-    fkCategoria               INT         NOT NULL,
-    status                    TINYINT     NOT NULL DEFAULT 1,
+    fkCategoria               BIGINT      NOT NULL,
+    status                    INT         NOT NULL DEFAULT 1,
     volume                    DOUBLE      NULL,
     medida                    VARCHAR(45) NULL,
     genero                    VARCHAR(45) NULL,
     estoqueAtual              INT         NOT NULL DEFAULT 0,
-    Organizacao_idOrganizacao INT         NOT NULL,
+    Organizacao_idOrganizacao BIGINT      NOT NULL,
     PRIMARY KEY (idProduto),
     CONSTRAINT fk_produto_categoria
         FOREIGN KEY (fkCategoria)
@@ -112,9 +115,9 @@ CREATE TABLE IF NOT EXISTS Produto (
 );
 
 CREATE TABLE IF NOT EXISTS DecantsPreco (
-    idDecantsPreco    INT            NOT NULL AUTO_INCREMENT,
-    status            TINYINT        NOT NULL DEFAULT 1,
-    Produto_idProduto INT            NOT NULL,
+    idDecantsPreco    BIGINT         NOT NULL AUTO_INCREMENT,
+    status            INT            NOT NULL DEFAULT 1,
+    Produto_idProduto BIGINT         NOT NULL,
     preco2ml          DECIMAL(10,2)  NULL,
     preco3ml          DECIMAL(10,2)  NULL,
     preco5ml          DECIMAL(10,2)  NULL,
@@ -127,9 +130,9 @@ CREATE TABLE IF NOT EXISTS DecantsPreco (
 );
 
 CREATE TABLE IF NOT EXISTS BodySplashPreco (
-    idBodySplashPreco INT            NOT NULL AUTO_INCREMENT,
-    status            TINYINT        NOT NULL DEFAULT 1,
-    Produto_idProduto INT            NOT NULL,
+    idBodySplashPreco BIGINT         NOT NULL AUTO_INCREMENT,
+    status            INT            NOT NULL DEFAULT 1,
+    Produto_idProduto BIGINT         NOT NULL,
     preco10ml         DECIMAL(10,2)  NULL,
     preco15ml         DECIMAL(10,2)  NULL,
     preco20ml         DECIMAL(10,2)  NULL,
@@ -143,8 +146,8 @@ CREATE TABLE IF NOT EXISTS BodySplashPreco (
 );
 
 CREATE TABLE IF NOT EXISTS Venda (
-    idVenda          INT         NOT NULL AUTO_INCREMENT,
-    fkCliente        INT         NOT NULL,
+    idVenda          BIGINT      NOT NULL AUTO_INCREMENT,
+    fkCliente        BIGINT      NOT NULL,
     dataHoraVenda    TIMESTAMP   NOT NULL,
     valorTotal       DOUBLE      NOT NULL DEFAULT 0,
     subtotal         DOUBLE      NULL     DEFAULT 0,
@@ -158,7 +161,7 @@ CREATE TABLE IF NOT EXISTS Venda (
     codigoRastreio   VARCHAR(100) NULL,
     status            VARCHAR(15) NOT NULL DEFAULT 'PENDENTE',
     estoqueReservado  BOOLEAN     NOT NULL DEFAULT FALSE,
-    fkOrganizacao     INT         NULL,
+    fkOrganizacao     BIGINT      NOT NULL,
     PRIMARY KEY (idVenda),
     CONSTRAINT chk_venda_tipo CHECK (tipoVenda IN ('PRESENCIAL', 'ONLINE')),
     CONSTRAINT chk_venda_canal CHECK (canalVendaOnline IS NULL OR canalVendaOnline IN ('WHATSAPP', 'SITE')),
@@ -177,13 +180,13 @@ CREATE TABLE IF NOT EXISTS Venda (
 );
 
 CREATE TABLE IF NOT EXISTS ItensVenda (
-    idItensVenda INT    NOT NULL AUTO_INCREMENT,
-    fkProduto    INT    NOT NULL,
-    fkCliente    INT    NOT NULL,
-    fkVenda      INT    NOT NULL,
+    idItensVenda BIGINT NOT NULL AUTO_INCREMENT,
+    fkProduto    BIGINT NOT NULL,
+    fkCliente    BIGINT NOT NULL,
+    fkVenda      BIGINT NOT NULL,
     quantidade   INT    NOT NULL DEFAULT 1,
     precoTotal   DOUBLE NOT NULL,
-    custoTotalSnapshot DOUBLE NULL,
+    custoTotalSnapshot DOUBLE NOT NULL,
     tipoItem     VARCHAR(30) NULL,
     volumeMl     INT NULL,
     valorUnitario DOUBLE NULL,
@@ -202,14 +205,14 @@ CREATE TABLE IF NOT EXISTS ItensVenda (
 );
 
 CREATE TABLE IF NOT EXISTS Endereco (
-    idEndereco           INT         NOT NULL AUTO_INCREMENT,
+    idEndereco           BIGINT      NOT NULL AUTO_INCREMENT,
     logradouro          VARCHAR(45) NULL,
     cep                 VARCHAR(45) NULL,
     numero              VARCHAR(45) NULL,
     complemento         VARCHAR(45) NULL,
     bairro              VARCHAR(45) NULL,
-    fkFornecedor        INT         NULL,
-    fkCliente           INT         NULL,
+    fkFornecedor        BIGINT      NULL,
+    fkCliente           BIGINT      NULL,
     cidade              VARCHAR(45) NULL,
     uf                  VARCHAR(45) NULL,
     PRIMARY KEY (idEndereco),

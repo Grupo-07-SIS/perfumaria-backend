@@ -45,7 +45,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Testes de integração do {@link ClientesController} executados contra o
  * contexto completo do Spring Boot, incluindo o filtro JWT, o
- * {@code AuthenticationManager} e o banco H2 carregado por {@code data.sql}.
+ * {@code AuthenticationManager} e o banco H2 carregado por {@code datah2.sql}.
  *
  * <p>Cobre os casos CT-CLIENTES-* do CSV, com foco principal nos cenários de
  * integração (CT-CLIENTES-038 até 044) e nos contratos de resposta.</p>
@@ -348,7 +348,7 @@ class ClientesControllerIntegrationTest {
         @Test
         @DisplayName("CT-CLIENTES-013: telefone duplicado retorna 409")
         void criarComTelefoneDuplicadoRetorna409() throws Exception {
-            // Arrange — telefone existente em data.sql (Maria Silva = 11999998888)
+            // Arrange — telefone existente em datah2.sql (Maria Silva = 11999998888)
             ClienteRequestDTO req = buildClienteRequest("Outra Pessoa", "11999998888");
 
             // Act + Assert
@@ -406,7 +406,7 @@ class ClientesControllerIntegrationTest {
         @Test
         @DisplayName("CT-CLIENTES-016/017: busca parcial retorna clientes correspondentes")
         void buscaParcialRetornaCorrespondentes() throws Exception {
-            // data.sql contém "Maria Silva", "Joao Santos", "Ana Oliveira"
+            // datah2.sql contém "Maria Silva", "Joao Santos", "Ana Oliveira"
                 mockMvc.perform(get("/clientes").param("nome", "  AnA  "))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.content").isArray())

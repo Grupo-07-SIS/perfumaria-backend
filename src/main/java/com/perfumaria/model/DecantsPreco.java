@@ -14,10 +14,11 @@ public class DecantsPreco {
     private Long id;
 
     @OneToOne
-    @JoinColumn(name = "Produto_idProduto", nullable = false)
+    @JoinColumn(name = "Produto_idProduto", nullable = false, unique = true)
     private Produto perfume;
 
     @Column(nullable = false)
+    @org.hibernate.annotations.ColumnDefault("1")
     private Integer status = 1;
 
     public Integer getStatus() {
@@ -28,13 +29,13 @@ public class DecantsPreco {
         this.status = status;
     }
 
-    @Column(name = "preco2ml")
+    @Column(name = "preco2ml", precision = 10, scale = 2)
     private BigDecimal preco2ml;
-    @Column(name = "preco3ml")
+    @Column(name = "preco3ml", precision = 10, scale = 2)
     private BigDecimal preco3ml;
-    @Column(name = "preco5ml")
+    @Column(name = "preco5ml", precision = 10, scale = 2)
     private BigDecimal preco5ml;
-    @Column(name = "preco10ml")
+    @Column(name = "preco10ml", precision = 10, scale = 2)
     private BigDecimal preco10ml;
 
     public Long getId() {

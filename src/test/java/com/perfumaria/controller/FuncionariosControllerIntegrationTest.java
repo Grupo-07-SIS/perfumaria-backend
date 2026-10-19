@@ -34,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Testes de integração do {@link FuncionariosController} contra o contexto completo
  * do Spring Boot, incluindo a {@code SecurityFilterChain} JWT, o
  * {@link com.perfumaria.service.FuncionarioService} real e o banco H2 carregado
- * de {@code data.sql}.
+ * de {@code datah2.sql}.
  *
  * <p>Cobre os cenários do CSV de Funcionários (CT-FUNCIONARIOS-*) que dependem
  * da camada de segurança (401 com token ausente/inválido) e os fluxos completos

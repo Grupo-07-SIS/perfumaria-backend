@@ -15,6 +15,7 @@ public class Organizacao {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idOrganizacao;
+    @Column(nullable = false, unique = true, length = 45)
     private String nome;
     @Column(name = "limite")
     private Integer limite;

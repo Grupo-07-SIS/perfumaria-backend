@@ -20,13 +20,18 @@ public class Cliente {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "idCliente")
     private Long idCliente;
+    @Column(nullable = false, length = 45)
     private String nome;
+    @Column(nullable = false)
     private LocalDate dataCadastro;
+    @Column(unique = true, length = 11)
     private String telefone;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false, unique = true, length = 100)
     private String email;
 
+    @Column(nullable = false)
+    @org.hibernate.annotations.ColumnDefault("1")
     private Integer status;
 
     @ManyToOne(fetch = FetchType.LAZY)

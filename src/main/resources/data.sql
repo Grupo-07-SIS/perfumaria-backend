@@ -1,31 +1,35 @@
--- =============================================
--- Dados iniciais para testes
--- =============================================
+-- Dados de demonstracao para MySQL 8, com as tabelas criadas pelo Hibernate.
+-- Executar manualmente no banco selecionado, via Alt+X no DBeaver.
+-- Usar apenas em tabelas vazias. Nao executar novamente apos uma carga concluida.
+-- Configurar o editor para parar no primeiro erro; em caso de erro, executar ROLLBACK.
+-- Contas de demonstracao com senhas conhecidas: alterar antes de uso real.
+-- UUID_TO_BIN sem swap preserva o formato BINARY(16) usado pelo Hibernate.
 
--- Tipos de usuario
-INSERT INTO TipoUsuario (funcao) VALUES ('Admin');
-INSERT INTO TipoUsuario (funcao) VALUES ('Funcionario');
+START TRANSACTION;
 
--- Organizacoes
+-- IDs estaveis dos perfis da demonstracao; JPA/banco geram IDs de novos perfis.
+INSERT INTO TipoUsuario (idTipoUsuario, funcao) VALUES (1, 'Admin');
+INSERT INTO TipoUsuario (idTipoUsuario, funcao) VALUES (2, 'Funcionario');
+
 INSERT INTO Organizacao (nome, limite) VALUES ('Perfumaria Central', 10);
 
--- Usuario admin para testes (senha: admin123 -> BCrypt hash)
+-- Senha: admin123 (BCrypt).
 INSERT INTO Usuario (idUsuario, nome, email, senha, fkTipoUsuario, status, fkOrganizacao)
-SELECT RANDOM_UUID(), 'Administrador', 'admin@perfumaria.com',
+SELECT UUID_TO_BIN(UUID()), 'Administrador', 'admin@perfumaria.com',
        '$2a$10$5BTghTYS9QyGhxWr8A3EMeiWnK0W.izDv0hHPPO8aOmfgX2BmG50O',
        tu.idTipoUsuario, 1, o.idOrganizacao
 FROM TipoUsuario tu
 JOIN Organizacao o ON o.nome = 'Perfumaria Central'
 WHERE tu.funcao = 'Admin';
 
--- Funcionarios de teste (senha: admin123 -> BCrypt hash)
-UPDATE Organizacao SET fkDono = (
-    SELECT idUsuario FROM Usuario WHERE email = 'admin@perfumaria.com'
-)
-WHERE idOrganizacao = (SELECT fkOrganizacao FROM Usuario WHERE email = 'admin@perfumaria.com');
+UPDATE Organizacao o
+JOIN Usuario u ON u.fkOrganizacao = o.idOrganizacao
+SET o.fkDono = u.idUsuario
+WHERE o.nome = 'Perfumaria Central' AND u.email = 'admin@perfumaria.com';
 
+-- Senha dos funcionarios Carlos e Beatriz: admin123 (BCrypt).
 INSERT INTO Usuario (idUsuario, nome, email, senha, fkTipoUsuario, status, fkOrganizacao)
-SELECT RANDOM_UUID(), 'Carlos Souza', 'carlos@perfumaria.com',
+SELECT UUID_TO_BIN(UUID()), 'Carlos Souza', 'carlos@perfumaria.com',
        '$2a$10$5BTghTYS9QyGhxWr8A3EMeiWnK0W.izDv0hHPPO8aOmfgX2BmG50O',
        tu.idTipoUsuario, 1, o.idOrganizacao
 FROM TipoUsuario tu
@@ -33,40 +37,43 @@ JOIN Organizacao o ON o.nome = 'Perfumaria Central'
 WHERE tu.funcao = 'Funcionario';
 
 INSERT INTO Usuario (idUsuario, nome, email, senha, fkTipoUsuario, status, fkOrganizacao)
-SELECT RANDOM_UUID(), 'Beatriz Lima', 'beatriz@perfumaria.com',
+SELECT UUID_TO_BIN(UUID()), 'Beatriz Lima', 'beatriz@perfumaria.com',
        '$2a$10$5BTghTYS9QyGhxWr8A3EMeiWnK0W.izDv0hHPPO8aOmfgX2BmG50O',
        tu.idTipoUsuario, 1, o.idOrganizacao
 FROM TipoUsuario tu
 JOIN Organizacao o ON o.nome = 'Perfumaria Central'
 WHERE tu.funcao = 'Funcionario';
 
--- Funcionario de teste solicitado (senha: 123123 -> BCrypt hash)
+-- Senha: 123123 (BCrypt).
 INSERT INTO Usuario (idUsuario, nome, email, senha, fkTipoUsuario, status, fkOrganizacao)
-SELECT RANDOM_UUID(), 'Funcionario Teste', 'teste@teste.com',
+SELECT UUID_TO_BIN(UUID()), 'Funcionario Teste', 'teste@teste.com',
        '$2a$10$GWwqaEBYk/ee.dW3.c/pJetI7fvhdvqAREpqgNqle619McWRrjDfy',
        tu.idTipoUsuario, 1, o.idOrganizacao
 FROM TipoUsuario tu
 JOIN Organizacao o ON o.nome = 'Perfumaria Central'
 WHERE tu.funcao = 'Funcionario';
 
--- Categorias
 INSERT INTO Categoria (nome) VALUES ('Perfume');
 INSERT INTO Categoria (nome) VALUES ('Decant');
 INSERT INTO Categoria (nome) VALUES ('Creme');
 INSERT INTO Categoria (nome) VALUES ('Body Splash');
 
--- Clientes
-INSERT INTO Cliente (nome, dataCadastro, telefone, email, status) VALUES ('Maria Silva', '2026-01-15', '11999998888', 'maria@email.com', 1);
-INSERT INTO Cliente (nome, dataCadastro, telefone, email, status) VALUES ('Joao Santos', '2026-02-20', '11988887777', 'joao@email.com', 1);
-INSERT INTO Cliente (nome, dataCadastro, telefone, email, status) VALUES ('Ana Oliveira', '2026-03-10', '11977776666', 'ana@email.com', 1);
+-- A organizacao deve ser informada ja no INSERT por ser NOT NULL no MySQL.
+INSERT INTO Cliente (nome, dataCadastro, telefone, email, status, fkOrganizacao)
+SELECT 'Maria Silva', '2026-01-15', '11999998888', 'maria@email.com', 1, idOrganizacao
+FROM Organizacao WHERE nome = 'Perfumaria Central';
+INSERT INTO Cliente (nome, dataCadastro, telefone, email, status, fkOrganizacao)
+SELECT 'Joao Santos', '2026-02-20', '11988887777', 'joao@email.com', 1, idOrganizacao
+FROM Organizacao WHERE nome = 'Perfumaria Central';
+INSERT INTO Cliente (nome, dataCadastro, telefone, email, status, fkOrganizacao)
+SELECT 'Ana Oliveira', '2026-03-10', '11977776666', 'ana@email.com', 1, idOrganizacao
+FROM Organizacao WHERE nome = 'Perfumaria Central';
 
--- Fornecedores
 INSERT INTO Fornecedor (fkOrganizacao, nome, cnpj, email)
 SELECT idOrganizacao, 'Natura', '12345678000195', 'contato@natura.com'
 FROM Organizacao
 WHERE nome = 'Perfumaria Central';
 
--- Enderecos de clientes e fornecedores
 INSERT INTO Endereco (logradouro, cep, numero, complemento, bairro, fkCliente, cidade, uf)
 SELECT 'Rua das Flores', '01234-567', '123', 'Apto 42', 'Centro', c.idCliente, 'Sao Paulo', 'SP'
 FROM Cliente c
@@ -87,7 +94,6 @@ SELECT 'Av. Paulista', '01310-100', '1000', 'Sala 5', 'Bela Vista', f.idForneced
 FROM Fornecedor f
 WHERE f.email = 'contato@natura.com';
 
--- Produtos para vendas
 INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
 SELECT 'Sauvage', 'Dior', 350, 599.90, '2026-01-01', c.idCategoria, 1, 100, 'ML', 'MASCULINO', 12, o.idOrganizacao
 FROM Categoria c
@@ -124,7 +130,6 @@ FROM Categoria c
 JOIN Organizacao o ON o.nome = 'Perfumaria Central'
 WHERE c.nome = 'Body Splash';
 
--- Produtos adicionais com nomes exclusivos para ampliar a massa de demonstração.
 INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
 SELECT 'Éclat de Cedro', 'Maison Aurora', 210, 379.90, '2026-09-01', c.idCategoria, 1, 100, 'ML', 'UNISSEX', 14, o.idOrganizacao
 FROM Categoria c
@@ -173,47 +178,40 @@ FROM Categoria c
 JOIN Organizacao o ON o.nome = 'Perfumaria Central'
 WHERE c.nome = 'Creme';
 
-INSERT INTO DecantsPreco (Produto_idProduto, preco2ml, preco3ml, preco5ml, preco10ml)
-SELECT p.idProduto, 49.90, 69.90, 89.90, 119.90
+INSERT INTO DecantsPreco (Produto_idProduto, status, preco2ml, preco3ml, preco5ml, preco10ml)
+SELECT p.idProduto, 1, 49.90, 69.90, 89.90, 119.90
 FROM Produto p
 JOIN Categoria c ON c.idCategoria = p.fkCategoria
 WHERE p.nome = 'Sauvage' AND c.nome = 'Perfume';
 
-INSERT INTO DecantsPreco (Produto_idProduto, preco2ml, preco3ml, preco5ml, preco10ml)
-SELECT p.idProduto, 59.90, 79.90, 109.90, 149.90
+INSERT INTO DecantsPreco (Produto_idProduto, status, preco2ml, preco3ml, preco5ml, preco10ml)
+SELECT p.idProduto, 1, 59.90, 79.90, 109.90, 149.90
 FROM Produto p
 JOIN Categoria c ON c.idCategoria = p.fkCategoria
 WHERE p.nome = 'Bleu de Chanel' AND c.nome = 'Perfume';
 
-INSERT INTO DecantsPreco (Produto_idProduto, preco2ml, preco3ml, preco5ml, preco10ml)
-SELECT p.idProduto, 39.90, 59.90, 79.90, 99.90
+INSERT INTO DecantsPreco (Produto_idProduto, status, preco2ml, preco3ml, preco5ml, preco10ml)
+SELECT p.idProduto, 1, 39.90, 59.90, 79.90, 99.90
 FROM Produto p
 JOIN Categoria c ON c.idCategoria = p.fkCategoria
 WHERE p.nome = 'Le Male' AND c.nome = 'Perfume';
 
-INSERT INTO BodySplashPreco (Produto_idProduto, preco10ml, preco15ml, preco20ml, preco25ml, preco30ml)
-SELECT p.idProduto, 69.90, 89.90, 119.90, 149.90, 179.90
+INSERT INTO BodySplashPreco (Produto_idProduto, status, preco10ml, preco15ml, preco20ml, preco25ml, preco30ml)
+SELECT p.idProduto, 1, 69.90, 89.90, 119.90, 149.90, 179.90
 FROM Produto p
 JOIN Categoria c ON c.idCategoria = p.fkCategoria
 WHERE p.nome = 'Sauvage' AND c.nome = 'Body Splash';
 
-INSERT INTO BodySplashPreco (Produto_idProduto, preco10ml, preco15ml, preco20ml, preco25ml, preco30ml)
-SELECT p.idProduto, 79.90, 99.90, 129.90, 159.90, 189.90
+INSERT INTO BodySplashPreco (Produto_idProduto, status, preco10ml, preco15ml, preco20ml, preco25ml, preco30ml)
+SELECT p.idProduto, 1, 79.90, 99.90, 129.90, 159.90, 189.90
 FROM Produto p
 JOIN Categoria c ON c.idCategoria = p.fkCategoria
 WHERE p.nome = 'Bleu de Chanel' AND c.nome = 'Body Splash';
 
-INSERT INTO BodySplashPreco (Produto_idProduto, preco10ml, preco15ml, preco20ml, preco25ml, preco30ml)
-SELECT p.idProduto, 49.90, 69.90, 89.90, 109.90, 139.90
+INSERT INTO BodySplashPreco (Produto_idProduto, status, preco10ml, preco15ml, preco20ml, preco25ml, preco30ml)
+SELECT p.idProduto, 1, 49.90, 69.90, 89.90, 109.90, 139.90
 FROM Produto p
 JOIN Categoria c ON c.idCategoria = p.fkCategoria
 WHERE p.nome = 'Le Male' AND c.nome = 'Body Splash';
 
--- Mapeamentos explícitos exclusivos dos dados de desenvolvimento/teste.
-UPDATE Cliente SET fkOrganizacao = (SELECT idOrganizacao FROM Organizacao WHERE nome = 'Perfumaria Central')
-WHERE email IN ('maria@email.com', 'joao@email.com', 'ana@email.com');
-
-ALTER TABLE Cliente ALTER COLUMN fkOrganizacao SET NOT NULL;
-ALTER TABLE Venda ALTER COLUMN fkOrganizacao SET NOT NULL;
-ALTER TABLE ItensVenda ALTER COLUMN custoTotalSnapshot SET NOT NULL;
-
+COMMIT;

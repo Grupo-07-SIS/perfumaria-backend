@@ -36,7 +36,7 @@ import com.perfumaria.repository.UsuarioRepository;
 /**
  * Testes de integração do {@link AuthController} executados contra o contexto
  * completo do Spring Boot, incluindo o filtro JWT, o {@code AuthenticationManager}
- * e o banco H2 com os dados em {@code data.sql}.
+ * e o banco H2 com os dados em {@code datah2.sql}.
  *
  * <p>Usuário de teste: {@code admin@perfumaria.com} / {@code admin123}.</p>
  */

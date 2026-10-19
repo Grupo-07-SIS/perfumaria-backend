@@ -17,14 +17,17 @@ public class Fornecedor {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idFornecedor;
+    @Column(nullable = false, length = 45)
     private String nome;
+    @Column(nullable = false, unique = true, length = 14)
     private String cnpj;
-    @Column(name = "numero")
+    @Column(name = "numero", length = 45)
     private String telefone;
+    @Column(unique = true, length = 45)
     private String email;
 
     @ManyToOne
-    @JoinColumn(name = "fkOrganizacao")
+    @JoinColumn(name = "fkOrganizacao", nullable = false)
     private Organizacao organizacao;
 
     @OneToOne(mappedBy = "fornecedor", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)

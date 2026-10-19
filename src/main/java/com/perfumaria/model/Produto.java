@@ -11,36 +11,45 @@ public class Produto {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idProduto;
+    @Column(nullable = false, length = 45)
     private String nome;
+    @Column(length = 45)
     private String marca;
 
     @Column(name = "precoPago")
     private Double precoPago;
 
-    @Column(name = "precoVenda")
+    @Column(name = "precoVenda", nullable = false)
     private Double precoVenda;
 
     @Formula("(precoVenda - precoPago) / nullif(precoPago, 0) * 100.0")
     private Double margem;
 
+    @Column(nullable = false)
     private LocalDate dataCadastro;
+    @Column(nullable = false)
+    @org.hibernate.annotations.ColumnDefault("1")
     private Integer status;
     private Double volume;
 
     @Enumerated(EnumType.STRING)
+    @Column(length = 45)
     private Genero genero;
 
     @Enumerated(EnumType.STRING)
+    @Column(length = 45)
     private Medida medida;
 
+    @Column(nullable = false)
+    @org.hibernate.annotations.ColumnDefault("0")
     private Integer estoqueAtual;
 
     @ManyToOne
-    @JoinColumn(name = "fkCategoria")
+    @JoinColumn(name = "fkCategoria", nullable = false)
     private Categoria categoria;
 
     @ManyToOne
-    @JoinColumn(name = "Organizacao_idOrganizacao")
+    @JoinColumn(name = "Organizacao_idOrganizacao", nullable = false)
     private Organizacao organizacao;
 
     public Long getIdProduto() {

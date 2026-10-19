@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
+@org.hibernate.annotations.Check(constraints = "(tipoVenda = 'ONLINE' AND canalVendaOnline IS NOT NULL) OR (tipoVenda = 'PRESENCIAL' AND canalVendaOnline IS NULL)")
 public class Venda {
 
     @Id
@@ -12,33 +13,44 @@ public class Venda {
     private Long idVenda;
     @Column(nullable = false)
     private LocalDateTime dataHoraVenda;
+    @Column(nullable = false)
+    @org.hibernate.annotations.ColumnDefault("0")
     private Double valorTotal;
+    @org.hibernate.annotations.ColumnDefault("0")
     private Double subtotal;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 15)
     private TipoVenda tipoVenda;
 
     @Enumerated(EnumType.STRING)
+    @Column(length = 15)
     private CanalVendaOnline canalVendaOnline;
 
+    @org.hibernate.annotations.ColumnDefault("0")
     private Double desconto;
 
     @Enumerated(EnumType.STRING)
+    @Column(length = 15)
     private TipoDesconto tipoDesconto;
 
-    @Column(name = "tipo")
+    @Column(name = "tipo", length = 45)
     private String formaPagamento;
 
     private LocalDateTime dataEnvio;
+    @org.hibernate.annotations.ColumnDefault("0")
     private Double valorFrete;
 
     @Column(length = 100)
     private String codigoRastreio;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 15)
+    @org.hibernate.annotations.ColumnDefault("'PENDENTE'")
     private StatusVenda status;
 
     @Column(nullable = false)
+    @org.hibernate.annotations.ColumnDefault("false")
     private boolean estoqueReservado;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -46,7 +58,7 @@ public class Venda {
     private Organizacao organizacao;
 
     @ManyToOne
-    @JoinColumn(name = "fkCliente")
+    @JoinColumn(name = "fkCliente", nullable = false)
     private Cliente cliente;
 
     public Long getIdVenda() {

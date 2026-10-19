@@ -22,7 +22,7 @@ os registros do banco. As respostas de precos incluem `status`. Os selects por
 categoria e a busca de itens para venda excluem inativos. O historico de vendas
 continua usando os dados gravados no momento da venda.
 
-O H2 inicializado por `schema.sql` ja inclui as novas colunas e chaves estrangeiras
+O H2 inicializado por `schemah2.sql` ja inclui as novas colunas e chaves estrangeiras
 sem exclusao em cascata.
 
 ---
@@ -75,18 +75,12 @@ spring.datasource.password=${DB_PASSWORD:sua_senha}
 > spring.h2.console.enabled=true
 > ```
 
-As configurações dos perfis `dev` e `test` estão no próprio
-`src/main/resources/application.properties`. O perfil local preserva o banco H2
-e habilita o console somente em desenvolvimento. Inicie com:
-
-```bash
-mvn -Dspring-boot.run.profiles=dev spring-boot:run
-```
-
-O segredo JWT de desenvolvimento é apenas uma chave local descartável. Fora dos
-perfis `dev` e `test`, configure `JWT_SECRET` com uma chave Base64 aleatória de
-pelo menos 32 bytes; sem ela a aplicação falha ao iniciar. O console H2 fica
-desabilitado nesses ambientes.
+O `src/main/resources/application.properties` esta configurado para producao
+MySQL por padrao. As propriedades H2 estao comentadas como referencia para
+substituicao local; ativar apenas o perfil `dev` nao troca o banco.
+Os testes usam H2 pelo arquivo exclusivo `src/test/resources/application-test.properties`.
+Configure `JWT_SECRET` com uma chave Base64 aleatoria de pelo menos 32 bytes
+para executar a aplicacao. O console H2 fica desabilitado em producao.
 
 ### Banco MySQL no Railway
 
@@ -114,15 +108,41 @@ MySQL do mesmo projeto/ambiente:
 
 No Railway, use referências de variáveis do serviço MySQL em vez de copiar
 credenciais para o repositório. O perfil `prod` conecta pelo host interno,
-desabilita a inicialização dos scripts H2 e permite ao Hibernate criar/atualizar
-as tabelas vazias na inicialização. Faça backup antes de qualquer alteração de
-versão: `ddl-auto=update` não substitui migrações versionadas para mudanças
-futuras de schema.
+desabilita a inicialização dos scripts SQL e usa `ddl-auto=validate` para
+conferir as tabelas sem altera-las. Prepare a estrutura antes do deploy.
+Mudancas futuras de schema exigem migracoes controladas e backup.
 
 Os dados de demonstração não são carregados em produção. Esta API ainda não tem
 fluxo de cadastro inicial de organização/administrador; após a criação das
 tabelas, é necessário provisionar o primeiro administrador por um procedimento
 controlado antes de ser possível autenticar e usar as demais seções.
+
+#### Scripts de dados H2 e MySQL
+
+`src\main\resources\datah2.sql` preserva a massa H2 e e carregado
+automaticamente no desenvolvimento e nos testes. O arquivo
+`src\main\resources\data.sql` contem a mesma massa adaptada ao MySQL 8,
+para carga manual nas tabelas criadas pelo Hibernate (UUID em `BINARY(16)`).
+O perfil `prod` continua sem executar scripts de dados automaticamente.
+
+O H2 usa explicitamente `schemah2.sql` e `datah2.sql`; `schema.sql` e exclusivo
+do MySQL em banco novo/vazio. `TipoUsuario` e `CodigoRecuperacao` geram IDs por
+IDENTITY. Os perfis da demonstracao continuam com IDs explicitos 1/2.
+Consulte [as instrucoes de persistencia](docs/persistencia.md) para preparar
+um banco novo. Somente os quatro scripts de estrutura/dados sao mantidos;
+eles nao sao migracoes para bancos existentes. `ddl-auto=update` pode nao
+corrigir AUTO_INCREMENT de uma PK existente.
+
+Para uma demonstracao, abra `data.sql` no DBeaver conectado ao banco correto e
+use **Alt+X (Executar script SQL)**. Execute apenas em tabelas vazias, uma unica
+vez. Se uma tentativa anterior inseriu registros, nao repita a carga inteira:
+confira o estado antes de prosseguir. Configure o executor para parar no primeiro
+erro e execute `ROLLBACK` se ocorrer uma falha, sem continuar ate o `COMMIT`.
+O script nao altera tabelas nem desabilita chaves estrangeiras.
+
+Esta carga inclui contas com senhas de teste conhecidas (`admin123` e `123123`):
+nao a use como provisionamento seguro de producao. Altere as senhas antes de
+expor essas contas. A massa nao inclui vendas, assim como o script H2 original.
 
 ### 3. Compile e execute
 
@@ -251,11 +271,11 @@ Com a API local iniciada, execute na raiz do backend:
 ./http-client/seed-products.ps1
 ```
 
-O script usa a conta de desenvolvimento do `data.sql`, adiciona 23 produtos com prefixo `Paginacao` e preserva os registros existentes. Execucoes repetidas nao duplicam os produtos. Busque `Paginacao` no frontend para ver paginas com 10, 10 e 3 itens; sem filtro, o total inclui os produtos anteriores.
+O script usa a conta de desenvolvimento do `datah2.sql`, adiciona 23 produtos com prefixo `Paginacao` e preserva os registros existentes. Execucoes repetidas nao duplicam os produtos. Busque `Paginacao` no frontend para ver paginas com 10, 10 e 3 itens; sem filtro, o total inclui os produtos anteriores.
 
 Para outra instancia local, use `-BaseUri http://localhost:8081`. Para outra conta, use `-Credential (Get-Credential)` no seu terminal. O script recusa hosts nao locais.
 
-A configuracao atual usa H2 em memoria: reiniciar a API aplica as alteracoes Java, mas descarta os dados dessa instancia. Execute o script novamente depois do reinicio. Ele nao altera `data.sql` nem a massa dos demais testes.
+A configuracao local usa H2 em memoria: reiniciar a API aplica as alteracoes Java, mas descarta os dados dessa instancia. Execute o script novamente depois do reinicio. Ele nao altera `datah2.sql` nem a massa dos demais testes.
 
 ### Compatibilidade das listagens
 
