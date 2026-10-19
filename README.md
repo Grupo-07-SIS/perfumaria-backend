@@ -88,6 +88,33 @@ perfis `dev` e `test`, configure `JWT_SECRET` com uma chave Base64 aleatória de
 pelo menos 32 bytes; sem ela a aplicação falha ao iniciar. O console H2 fica
 desabilitado nesses ambientes.
 
+### Banco MySQL no Railway
+
+No serviço da API, selecione o perfil `prod` e vincule as variáveis do serviço
+MySQL do mesmo projeto/ambiente:
+
+| Variável na API | Referência do serviço MySQL |
+| --- | --- |
+| `SPRING_PROFILES_ACTIVE` | valor `prod` |
+| `MYSQLHOST` | `MYSQLHOST` |
+| `MYSQLPORT` | `MYSQLPORT` |
+| `MYSQLDATABASE` | `MYSQLDATABASE` |
+| `MYSQLUSER` | `MYSQLUSER` |
+| `MYSQLPASSWORD` | `MYSQLPASSWORD` |
+| `JWT_SECRET` | segredo Base64 aleatório com pelo menos 32 bytes |
+
+No Railway, use referências de variáveis do serviço MySQL em vez de copiar
+credenciais para o repositório. O perfil `prod` conecta pelo host interno,
+desabilita a inicialização dos scripts H2 e permite ao Hibernate criar/atualizar
+as tabelas vazias na inicialização. Faça backup antes de qualquer alteração de
+versão: `ddl-auto=update` não substitui migrações versionadas para mudanças
+futuras de schema.
+
+Os dados de demonstração não são carregados em produção. Esta API ainda não tem
+fluxo de cadastro inicial de organização/administrador; após a criação das
+tabelas, é necessário provisionar o primeiro administrador por um procedimento
+controlado antes de ser possível autenticar e usar as demais seções.
+
 ### 3. Compile e execute
 
 **Com Maven Wrapper (recomendado):**
