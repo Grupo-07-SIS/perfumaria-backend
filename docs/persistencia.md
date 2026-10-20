@@ -6,7 +6,7 @@ Os quatro arquivos estao em `src\main\resources`:
 
 | Ambiente | Estrutura | Dados base | Execucao |
 | --- | --- | --- | --- |
-| H2 local/testes | `schemah2.sql` | `datah2.sql` | Automatica nos testes; configuracao local comentada |
+| H2 local/testes | `schemah2.sql` | `datah2.sql` | Automatica com perfil dev ou test |
 | MySQL | `schema.sql` | `data.sql` | Manual em banco vazio, estrutura antes dos dados |
 
 Os scripts de migracao legados foram removidos. Estes arquivos sao de criacao
@@ -16,9 +16,16 @@ sem backup e um plano de migracao especifico.
 
 ## H2
 
-O arquivo principal deixa o H2 comentado como referencia, sem perfil dev ativo.
-Para uso local, substitua as propriedades de producao pelas alternativas H2
-comentadas e configure um JWT_SECRET local. Os testes com perfil `test` usam
+Ative `dev` para usar `application-dev.properties`, com H2, dados de exemplo,
+console e JWT local descartavel, sem configurar MySQL ou editar arquivos:
+
+```powershell
+mvn "-Dspring-boot.run.profiles=dev" spring-boot:run
+```
+
+Na IDE, basta definir o perfil ativo como `dev`. Para producao, mantenha
+`SPRING_PROFILES_ACTIVE=prod` no Railway, nunca `dev`. Sem perfil, a configuracao
+padrao continua sendo MySQL de producao. Os testes com perfil `test` usam
 `src\test\resources\application-test.properties`, sem depender do Railway.
 O Hibernate nao altera o schema H2 (`ddl-auto=none`). O banco em memoria perde
 os dados quando a aplicacao termina.

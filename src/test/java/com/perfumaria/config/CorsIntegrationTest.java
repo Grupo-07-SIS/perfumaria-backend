@@ -18,7 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = {
-        "app.cors.allowed-origins=https://perfumaria-frontend.vercel.app,http://localhost:5173",
+        "app.cors.allowed-origins=https://perfumaria-frontend.vercel.app,http://localhost:5173,http://127.0.0.1:5175",
         "spring.datasource.url=jdbc:h2:mem:cors-tests;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE"
 })
 @ActiveProfiles("test")
@@ -74,5 +74,16 @@ class CorsIntegrationTest {
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://localhost:5173"));
+    }
+
+    @Test
+    void devePermitirPreflightDoFrontendEm127001NaPorta5175() throws Exception {
+        mockMvc.perform(options("/auth/login")
+                        .header(HttpHeaders.ORIGIN, "http://127.0.0.1:5175")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "content-type"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(
+                        HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://127.0.0.1:5175"));
     }
 }

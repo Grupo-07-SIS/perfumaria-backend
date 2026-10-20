@@ -5,7 +5,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 public class FinalizarPedidoRequestDTO {
     @Size(max = 100)
-    @Schema(description = "Codigo de rastreio exigido para finalizar pedidos WhatsApp")
+    @Schema(description = "Codigo de rastreio opcional para pedidos WhatsApp; pode ser registrado depois no historico de vendas")
     private String codigoRastreio;
 
     public String getCodigoRastreio() { return codigoRastreio; }

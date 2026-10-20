@@ -134,14 +134,9 @@ public class VendaService {
         if (venda.getStatus() == StatusVenda.FINALIZADA) {
             return VendaMapper.toResponseComItens(venda, itensVendaRepository.findByVenda(venda));
         }
-        if (venda.getCanalVendaOnline() == CanalVendaOnline.WHATSAPP
-                && (codigoRastreio == null || codigoRastreio.isBlank())
-                && (venda.getCodigoRastreio() == null || venda.getCodigoRastreio().isBlank())) {
-            throw new DadosInvalidosException("Informe o codigo de rastreio para finalizar o pedido WhatsApp");
-        }
         VendaPatchRequestDTO request = new VendaPatchRequestDTO();
         request.setStatus(StatusVenda.FINALIZADA);
-        request.setCodigoRastreio(codigoRastreio);
+        request.setCodigoRastreio(codigoRastreio == null || codigoRastreio.isBlank() ? null : codigoRastreio.trim());
         return atualizar(id, request);
     }
 

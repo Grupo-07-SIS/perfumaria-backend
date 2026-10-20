@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.util.Locale;
 
 @Schema(description = "Dados para cadastro ou atualização de fornecedor")
 public class FornecedorRequestDTO {
@@ -22,6 +23,7 @@ public class FornecedorRequestDTO {
     private String cnpj;
 
     @Size(max = 45, message = "telefone deve ter no máximo 45 caracteres")
+    @Pattern(regexp = "\\d{10,11}", message = "telefone deve conter DDD e 10 ou 11 dígitos")
     @Schema(description = "Telefone do fornecedor", example = "11987654321")
     private String telefone;
 
@@ -58,7 +60,7 @@ public class FornecedorRequestDTO {
     }
 
     public void setTelefone(String telefone) {
-        this.telefone = telefone;
+        this.telefone = telefone == null || telefone.isBlank() ? null : telefone.replaceAll("[\\s().-]", "");
     }
 
     public String getEmail() {
@@ -66,7 +68,7 @@ public class FornecedorRequestDTO {
     }
 
     public void setEmail(String email) {
-        this.email = email;
+        this.email = email == null || email.isBlank() ? null : email.trim().toLowerCase(Locale.ROOT);
     }
 
     public Long getFkOrganizacao() {

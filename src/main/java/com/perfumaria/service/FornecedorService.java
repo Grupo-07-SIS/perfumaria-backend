@@ -11,6 +11,7 @@ import com.perfumaria.dto.fornecedor.FornecedorRequestDTO;
 import com.perfumaria.dto.fornecedor.FornecedorResponseDTO;
 import com.perfumaria.exception.DadosInvalidosException;
 import com.perfumaria.exception.EmailDuplicadoException;
+import com.perfumaria.exception.TelefoneDuplicadoException;
 import com.perfumaria.exception.RecursoNaoEncontradoException;
 import com.perfumaria.mapper.EnderecoMapper;
 import com.perfumaria.mapper.FornecedorMapper;
@@ -77,6 +78,9 @@ public class FornecedorService {
         if (request.getEmail() != null && fornecedorRepository.existsByEmail(request.getEmail())) {
             throw new EmailDuplicadoException("Email do fornecedor ja cadastrado");
         }
+        if (request.getTelefone() != null && fornecedorRepository.existsByTelefone(request.getTelefone())) {
+            throw new TelefoneDuplicadoException("Telefone do fornecedor ja cadastrado");
+        }
 
         Organizacao organizacao = resolverOrganizacao(request.getFkOrganizacao());
 
@@ -98,6 +102,10 @@ public class FornecedorService {
         }
         if (fornecedorRepository.existsByCnpjAndIdFornecedorNot(request.getCnpj(), id)) {
             throw new DadosInvalidosException("CNPJ do fornecedor ja cadastrado");
+        }
+        if (request.getTelefone() != null
+                && fornecedorRepository.existsByTelefoneAndIdFornecedorNot(request.getTelefone(), id)) {
+            throw new TelefoneDuplicadoException("Telefone do fornecedor ja cadastrado");
         }
 
         Organizacao organizacao = resolverOrganizacao(request.getFkOrganizacao(), organizacaoAutenticada);

@@ -92,11 +92,6 @@ class VendasControllerIntegrationTest {
         mockMvc.perform(get("/vendas/pedidos-online")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[?(@.tipoVenda == 'PRESENCIAL')]").isEmpty());
         mockMvc.perform(get("/vendas/pedidos-online/{id}", vendaId)).andExpect(status().isOk());
-        if ("WHATSAPP".equals(canal)) {
-            mockMvc.perform(patch("/vendas/pedidos-online/{id}/finalizar", vendaId)
-                            .contentType(MediaType.APPLICATION_JSON).content("{}"))
-                    .andExpect(status().isBadRequest());
-        }
         String request = "WHATSAPP".equals(canal) ? "{\"codigoRastreio\":\"BR123456789BR\"}" : "{}";
         mockMvc.perform(patch("/vendas/pedidos-online/{id}/finalizar", vendaId)
                         .contentType(MediaType.APPLICATION_JSON).content(request))
@@ -105,6 +100,33 @@ class VendasControllerIntegrationTest {
                         .content("{\"status\":\"CANCELADA\"}"))
                 .andExpect(status().isForbidden());
         mockMvc.perform(delete("/vendas/{id}/codigo-rastreio", vendaId)).andExpect(status().isForbidden());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "{\"codigoRastreio\":\"   \"}"})
+    @Transactional
+    void finalizaWhatsAppSemRastreioEPermiteEditarDepois(String request) throws Exception {
+        mockMvc.perform(post("/vendas").contentType(MediaType.APPLICATION_JSON).content("""
+                {"clienteId":1,"forma":"Pix","tipoVenda":"ONLINE","canalVendaOnline":"WHATSAPP",
+                 "itens":[{"produtoId":1,"quantidade":1}]}
+                """)).andExpect(status().isCreated());
+        Long vendaId = jdbcTemplate.queryForObject("select max(idVenda) from Venda", Long.class);
+        Integer estoque = jdbcTemplate.queryForObject("select estoqueAtual from Produto where idProduto = 1", Integer.class);
+        mockMvc.perform(patch("/vendas/pedidos-online/{id}/finalizar", vendaId)
+                        .with(user("admin@perfumaria.com").roles("FUNCIONARIO"))
+                        .contentType(MediaType.APPLICATION_JSON).content(request))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("FINALIZADA"))
+                .andExpect(jsonPath("$.codigoRastreio").doesNotExist());
+        for (String codigo : List.of("BR123456789BR", "NOVO123456789")) {
+            mockMvc.perform(patch("/vendas/{id}", vendaId).contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"codigoRastreio\":\" " + codigo + " \"}"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.codigoRastreio").value(codigo));
+        }
+        mockMvc.perform(delete("/vendas/{id}/codigo-rastreio", vendaId)).andExpect(status().isNoContent());
+        mockMvc.perform(get("/vendas/{id}", vendaId)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.codigoRastreio").doesNotExist())
+                .andExpect(jsonPath("$.status").value("FINALIZADA"));
+        assertEquals(estoque, jdbcTemplate.queryForObject("select estoqueAtual from Produto where idProduto = 1", Integer.class));
     }
 
     @Test

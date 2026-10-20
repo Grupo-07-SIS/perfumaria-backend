@@ -11,7 +11,8 @@ import java.util.UUID;
 
 @Repository
 public interface FuncionarioRepository extends JpaRepository<Usuario, UUID> {
-    boolean existsByEmail(String email);
+    @Query("select count(u) > 0 from Usuario u where lower(trim(u.email)) = lower(trim(:email))")
+    boolean existsByEmail(@Param("email") String email);
     List<Usuario> findAllByTipoUsuarioIsNotNull();
     List<Usuario> findAllByTipoUsuarioIsNotNullAndNomeContainingIgnoreCase(String nome);
 

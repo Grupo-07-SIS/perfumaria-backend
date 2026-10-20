@@ -109,7 +109,7 @@ public class FuncionarioService {
             throw new AccessDeniedException("O dono da organizacao nao pode ser editado por outro administrador");
         }
 
-        if (!usuario.getEmail().equals(request.getEmail())
+        if (!usuario.getEmail().equalsIgnoreCase(request.getEmail())
                 && funcionarioRepository.existsByEmail(request.getEmail())) {
             throw new EmailDuplicadoException("Email já cadastrado");
         }

@@ -3,6 +3,7 @@ package com.perfumaria.dto.auth;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import com.perfumaria.dto.validation.SenhaForte;
 
 @Schema(description = "Dados para alterar a senha da conta autenticada")
 public class AlterarSenhaRequestDTO {
@@ -12,7 +13,7 @@ public class AlterarSenhaRequestDTO {
     private String senhaAtual;
 
     @NotBlank(message = "Informe a nova senha")
-    @Size(min = 6, max = 100, message = "A nova senha deve ter entre 6 e 100 caracteres")
+    @SenhaForte
     private String novaSenha;
 
     public String getSenhaAtual() {

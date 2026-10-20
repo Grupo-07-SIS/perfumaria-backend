@@ -5,6 +5,7 @@ import com.perfumaria.dto.dashboard.EstoqueCriticoResponse;
 import com.perfumaria.dto.dashboard.DistribuicaoCategoriasResponse;
 import com.perfumaria.dto.dashboard.TopProdutosResponse;
 import com.perfumaria.dto.dashboard.VendasRecentesResponse;
+import com.perfumaria.dto.dashboard.VendasPorCanalResponse;
 import com.perfumaria.dto.dashboard.SerieTemporalResponseDTO;
 import com.perfumaria.dto.dashboard.AgrupamentoTemporal;
 import com.perfumaria.dto.error.ErrorResponseDTO;
@@ -53,6 +54,14 @@ public class DashboardController {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             @Parameter(description = "Data final inclusiva (ISO yyyy-MM-dd)", example = "2026-03-31") LocalDate dataFim) {
         return ResponseEntity.ok(dashboardService.buscarKpis(dataInicio, dataFim));
+    }
+
+    @GetMapping("/vendas-por-canal")
+    @Operation(summary = "Vendas finalizadas por canal", description = "Conta vendas presenciais, WhatsApp e Site da organizacao autenticada no periodo inclusivo informado.")
+    public ResponseEntity<VendasPorCanalResponse> buscarVendasPorCanal(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim) {
+        return ResponseEntity.ok(dashboardService.buscarVendasPorCanal(dataInicio, dataFim));
     }
 
     @GetMapping("/estoque-critico")

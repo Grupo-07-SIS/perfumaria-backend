@@ -21,9 +21,15 @@ public interface FornecedorRepository extends JpaRepository<Fornecedor, Long> {
             """)
         List<Fornecedor> buscar(@Param("busca") String busca);
 
-    boolean existsByEmail(String email);
+    @Query("select count(f) > 0 from Fornecedor f where lower(trim(f.email)) = lower(trim(:email))")
+    boolean existsByEmail(@Param("email") String email);
 
-    boolean existsByEmailAndIdFornecedorNot(String email, Long idFornecedor);
+    @Query("select count(f) > 0 from Fornecedor f where lower(trim(f.email)) = lower(trim(:email)) and f.idFornecedor <> :id")
+    boolean existsByEmailAndIdFornecedorNot(@Param("email") String email, @Param("id") Long idFornecedor);
+
+    boolean existsByTelefone(String telefone);
+
+    boolean existsByTelefoneAndIdFornecedorNot(String telefone, Long idFornecedor);
 
     boolean existsByCnpj(String cnpj);
 

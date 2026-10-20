@@ -32,9 +32,9 @@ sem exclusao em cascata.
 Antes de começar, certifique-se de ter instalado:
 
 - [Java 17+](https://adoptium.net/)
-- [Maven 3.8+](https://maven.apache.org/download.cgi) ou use o wrapper `./mvnw` incluso no projeto
+- [Maven 3.8+](https://maven.apache.org/download.cgi)
 - [Git](https://git-scm.com/)
-- Um banco de dados relacional (ex: MySQL, PostgreSQL) ou H2 para testes locais
+- MySQL para producao; o H2 para desenvolvimento local ja vem como dependencia
 
 ---
 
@@ -47,40 +47,23 @@ git clone https://github.com/Grupo-07-SIS/perfumaria-backend.git
 cd perfumaria-backend
 ```
 
-### 2. Configure as variáveis de ambiente
-
-As credenciais do banco de dados são lidas de variáveis de ambiente para evitar que dados sensíveis sejam expostos no código. Defina as seguintes variáveis no seu ambiente:
-
-```bash
-export DB_URL=jdbc:mysql://localhost:3306/perfumaria?serverTimezone=UTC
-export DB_USERNAME=seu_usuario
-export DB_PASSWORD=sua_senha
-```
-
-Ou crie um arquivo `.env` na raiz do projeto (não commitar — adicione ao `.gitignore`).
-
-O arquivo `src/main/resources/application.properties` já usa essas variáveis com valores padrão de exemplo:
-
-```properties
-spring.datasource.url=${DB_URL:jdbc:mysql://localhost:3306/perfumaria?serverTimezone=UTC}
-spring.datasource.username=${DB_USERNAME:seu_usuario}
-spring.datasource.password=${DB_PASSWORD:sua_senha}
-```
-
-> **Dica:** Para rodar localmente sem um banco externo, você pode usar o banco em memória H2 adicionando a dependência no `pom.xml` e configurando:
-> ```properties
-> spring.datasource.url=jdbc:h2:mem:perfumaria
-> spring.datasource.driver-class-name=org.h2.Driver
-> spring.jpa.database-platform=org.hibernate.dialect.H2Dialect
-> spring.h2.console.enabled=true
-> ```
+### 2. Escolha o ambiente
 
 O `src/main/resources/application.properties` esta configurado para producao
-MySQL por padrao. As propriedades H2 estao comentadas como referencia para
-substituicao local; ativar apenas o perfil `dev` nao troca o banco.
+MySQL por padrao. Para executar localmente com H2 e dados de exemplo, sem editar
+arquivos nem configurar MySQL, use:
+
+```powershell
+mvn "-Dspring-boot.run.profiles=dev" spring-boot:run
+```
+
+Na IDE, selecione `dev` em Active profiles (ou defina `SPRING_PROFILES_ACTIVE=dev`
+somente na configuracao de execucao local). `application-dev.properties` prepara
+o H2 automaticamente, com console em `/h2-console` e chave JWT descartavel.
+No Railway, mantenha `SPRING_PROFILES_ACTIVE=prod`, nunca `dev`.
 Os testes usam H2 pelo arquivo exclusivo `src/test/resources/application-test.properties`.
-Configure `JWT_SECRET` com uma chave Base64 aleatoria de pelo menos 32 bytes
-para executar a aplicacao. O console H2 fica desabilitado em producao.
+Em producao, configure `JWT_SECRET` com uma chave Base64 aleatoria de pelo menos
+32 bytes. O console H2 fica desabilitado em producao.
 
 ### Banco MySQL no Railway
 
@@ -122,7 +105,7 @@ controlado antes de ser possível autenticar e usar as demais seções.
 `src\main\resources\datah2.sql` preserva a massa H2 e e carregado
 automaticamente no desenvolvimento e nos testes. O arquivo
 `src\main\resources\data.sql` contem a mesma massa adaptada ao MySQL 8,
-para carga manual nas tabelas criadas pelo Hibernate (UUID em `BINARY(16)`).
+para carga manual nas tabelas criadas por `schema.sql` (UUID em `BINARY(16)`).
 O perfil `prod` continua sem executar scripts de dados automaticamente.
 
 O H2 usa explicitamente `schemah2.sql` e `datah2.sql`; `schema.sql` e exclusivo
@@ -146,21 +129,20 @@ expor essas contas. A massa nao inclui vendas, assim como o script H2 original.
 
 ### 3. Compile e execute
 
-**Com Maven Wrapper (recomendado):**
-```bash
-./mvnw spring-boot:run
-```
-
-**Com Maven instalado globalmente:**
-```bash
-mvn spring-boot:run
+**Desenvolvimento local (H2):**
+```powershell
+mvn "-Dspring-boot.run.profiles=dev" spring-boot:run
 ```
 
 **Gerando o JAR e executando:**
 ```bash
 mvn clean package -DskipTests
-java -jar target/perfumaria-backend-0.0.1-SNAPSHOT.jar
+java -jar target/perfumaria-backend-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev
 ```
+
+Para producao, selecione `prod` no lugar de `dev` e forneca as variaveis MySQL
+e JWT indicadas acima. Variaveis `SPRING_DATASOURCE_*` definidas externamente
+sobrescrevem os arquivos: nao use overrides de producao na execucao local.
 
 ### 4. Acesse a aplicação
 

@@ -70,6 +70,13 @@ public class DashboardService {
     }
 
     @Transactional(readOnly = true)
+    public VendasPorCanalResponse buscarVendasPorCanal(LocalDate inicio, LocalDate fim) {
+        validarPeriodo(inicio, fim);
+        Long organizacaoId = organizacaoService.obter().getIdOrganizacao();
+        return vendaRepository.buscarVendasPorCanal(organizacaoId, inicioDoPeriodo(inicio), fimExclusivo(fim));
+    }
+
+    @Transactional(readOnly = true)
     public EstoqueCriticoResponse buscarEstoqueCritico() {
         Organizacao org = organizacaoService.obter();
         int limite = org.getLimite() == null ? 0 : org.getLimite();

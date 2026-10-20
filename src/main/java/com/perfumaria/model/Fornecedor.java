@@ -21,7 +21,7 @@ public class Fornecedor {
     private String nome;
     @Column(nullable = false, unique = true, length = 14)
     private String cnpj;
-    @Column(name = "numero", length = 45)
+    @Column(name = "numero", unique = true, length = 45)
     private String telefone;
     @Column(unique = true, length = 45)
     private String email;

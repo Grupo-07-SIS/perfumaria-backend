@@ -5,6 +5,7 @@ import com.perfumaria.dto.fornecedor.FornecedorRequestDTO;
 import com.perfumaria.dto.fornecedor.FornecedorResponseDTO;
 import com.perfumaria.exception.DadosInvalidosException;
 import com.perfumaria.exception.EmailDuplicadoException;
+import com.perfumaria.exception.TelefoneDuplicadoException;
 import com.perfumaria.exception.RecursoNaoEncontradoException;
 import com.perfumaria.model.Endereco;
 import com.perfumaria.model.Fornecedor;
@@ -252,6 +253,16 @@ class FornecedorServiceTest {
     class Criar {
 
         @Test
+        void rejeitaTelefoneDuplicadoNormalizado() {
+            FornecedorRequestDTO request = buildRequest("Natura", " CONTATO@NATURA.COM ", 1L);
+            request.setTelefone("(11) 98765-4321");
+            when(fornecedorRepository.existsByTelefone("11987654321")).thenReturn(true);
+            assertEquals("contato@natura.com", request.getEmail());
+            assertThrows(TelefoneDuplicadoException.class, () -> fornecedorService.criar(request));
+            verify(fornecedorRepository, never()).save(any());
+        }
+
+        @Test
         @DisplayName("deve criar fornecedor com dados válidos")
         void deveCriarFornecedorValido() {
             // Arrange
@@ -347,6 +358,15 @@ class FornecedorServiceTest {
     @Nested
     @DisplayName("atualizar()")
     class Atualizar {
+
+        @Test
+        void rejeitaTelefoneDeOutroFornecedor() {
+            when(fornecedorRepository.findById(5L)).thenReturn(Optional.of(buildFornecedor(5L, "Natura", "contato@natura.com")));
+            when(fornecedorRepository.existsByTelefoneAndIdFornecedorNot("11987654321", 5L)).thenReturn(true);
+            assertThrows(TelefoneDuplicadoException.class,
+                    () -> fornecedorService.atualizar(5L, buildRequest("Natura", "contato@natura.com", 1L)));
+            verify(fornecedorRepository, never()).save(any());
+        }
 
         @Test
         @DisplayName("deve atualizar fornecedor existente com dados válidos")

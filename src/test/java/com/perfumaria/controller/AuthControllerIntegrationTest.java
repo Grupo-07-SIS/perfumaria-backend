@@ -227,7 +227,7 @@ class AuthControllerIntegrationTest {
         void exigeAutenticacao() throws Exception {
             mockMvc.perform(patch("/auth/alterar-senha")
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"senhaAtual\":\"admin123\",\"novaSenha\":\"novaSenha123\"}"))
+                            .content("{\"senhaAtual\":\"admin123\",\"novaSenha\":\"NovaSenha123!\"}"))
                     .andExpect(status().isUnauthorized());
         }
 
@@ -246,7 +246,7 @@ class AuthControllerIntegrationTest {
                 MvcResult alteracao = mockMvc.perform(patch("/auth/alterar-senha")
                                 .header("Authorization", "Bearer " + token)
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content("{\"senhaAtual\":\"admin123\",\"novaSenha\":\"novaSenha123\"}"))
+                                .content("{\"senhaAtual\":\"admin123\",\"novaSenha\":\"NovaSenha123!\"}"))
                         .andExpect(status().isOk())
                         .andExpect(jsonPath("$.accessToken").exists())
                         .andExpect(jsonPath("$.usuario.email").value(EMAIL_VALIDO))
@@ -257,7 +257,7 @@ class AuthControllerIntegrationTest {
 
                 mockMvc.perform(post("/auth/login")
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content(toJson(EMAIL_VALIDO, "novaSenha123")))
+                                .content(toJson(EMAIL_VALIDO, "NovaSenha123!")))
                         .andExpect(status().isOk());
                 assertTrue(!novoToken.isBlank());
             } finally {
@@ -275,7 +275,7 @@ class AuthControllerIntegrationTest {
             mockMvc.perform(patch("/auth/alterar-senha")
                             .header("Authorization", "Bearer " + token)
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"senhaAtual\":\"incorreta\",\"novaSenha\":\"novaSenha123\"}"))
+                            .content("{\"senhaAtual\":\"incorreta\",\"novaSenha\":\"NovaSenha123!\"}"))
                     .andExpect(status().isUnauthorized());
 
             assertTrue(usuarioRepository.findByEmail(EMAIL_VALIDO).orElseThrow().getSenha().equals(senhaOriginal));

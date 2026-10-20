@@ -14,9 +14,12 @@ public interface ClienteRepository extends JpaRepository<Cliente, Long>, JpaSpec
 
     boolean existsByTelefoneAndIdClienteNot(String telefone, Long idCliente);
 
-    boolean existsByEmail(String email);
+    @org.springframework.data.jpa.repository.Query("select count(c) > 0 from Cliente c where lower(trim(c.email)) = lower(trim(:email))")
+    boolean existsByEmail(@org.springframework.data.repository.query.Param("email") String email);
 
-    boolean existsByEmailAndIdClienteNot(String email, Long idCliente);
+        @org.springframework.data.jpa.repository.Query("select count(c) > 0 from Cliente c where lower(trim(c.email)) = lower(trim(:email)) and c.idCliente <> :id")
+        boolean existsByEmailAndIdClienteNot(@org.springframework.data.repository.query.Param("email") String email,
+            @org.springframework.data.repository.query.Param("id") Long idCliente);
 
     long countByDataCadastroLessThanEqual(LocalDate dataFim);
     long countByOrganizacao_IdOrganizacaoAndStatus(Long organizacaoId, Integer status);

@@ -74,7 +74,7 @@ public class VendasController {
 
     @PreAuthorize("hasAnyRole('ADMIN', 'FUNCIONARIO')")
     @PatchMapping("/pedidos-online/{id}/finalizar")
-    @Operation(summary = "Finalizar pedido online", description = "Finaliza somente pedidos ONLINE nao cancelados da organizacao autenticada. Permite ADMIN e FUNCIONARIO; exige rastreio para WhatsApp. Nao permite alterar pagamento, desconto ou canal.")
+    @Operation(summary = "Finalizar pedido online", description = "Finaliza somente pedidos ONLINE nao cancelados da organizacao autenticada. Permite ADMIN e FUNCIONARIO; rastreio opcional para WhatsApp. Nao permite alterar pagamento, desconto ou canal.")
     public ResponseEntity<VendaResponseDTO> finalizarPedidoOnline(@PathVariable Long id,
             @Valid @RequestBody FinalizarPedidoRequestDTO request) {
         return ResponseEntity.ok(vendaService.finalizarPedidoOnline(id, request.getCodigoRastreio()));

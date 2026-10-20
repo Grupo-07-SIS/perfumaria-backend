@@ -59,6 +59,7 @@ CREATE TABLE IF NOT EXISTS Fornecedor (
     email VARCHAR(45) NULL,
     CONSTRAINT uq_fornecedor_cnpj UNIQUE (cnpj),
     CONSTRAINT uq_fornecedor_email UNIQUE (email),
+    CONSTRAINT uq_fornecedor_telefone UNIQUE (numero),
     CONSTRAINT fk_fornecedor_organizacao FOREIGN KEY (fkOrganizacao) REFERENCES Organizacao (idOrganizacao)
 );
 CREATE TABLE IF NOT EXISTS Produto (

@@ -27,6 +27,24 @@ public interface VendaRepository extends JpaRepository<Venda, Long>, JpaSpecific
     List<Venda> findByClienteNomeContainingIgnoreCaseAndOrganizacao_IdOrganizacao(String nomeCliente, Long organizacaoId);
 
     @Query("""
+        select new com.perfumaria.dto.dashboard.VendasPorCanalResponse(
+            coalesce(sum(case when v.tipoVenda = com.perfumaria.model.TipoVenda.PRESENCIAL then 1L else 0L end), 0L),
+            coalesce(sum(case when v.tipoVenda = com.perfumaria.model.TipoVenda.ONLINE
+                and v.canalVendaOnline = com.perfumaria.model.CanalVendaOnline.WHATSAPP then 1L else 0L end), 0L),
+            coalesce(sum(case when v.tipoVenda = com.perfumaria.model.TipoVenda.ONLINE
+                and v.canalVendaOnline = com.perfumaria.model.CanalVendaOnline.SITE then 1L else 0L end), 0L))
+        from Venda v
+        where v.organizacao.idOrganizacao = :organizacaoId
+          and v.status = com.perfumaria.model.StatusVenda.FINALIZADA
+          and (:dataInicio is null or v.dataHoraVenda >= :dataInicio)
+          and (:fimExclusivo is null or v.dataHoraVenda < :fimExclusivo)
+        """)
+    com.perfumaria.dto.dashboard.VendasPorCanalResponse buscarVendasPorCanal(
+            @Param("organizacaoId") Long organizacaoId,
+            @Param("dataInicio") LocalDateTime dataInicio,
+            @Param("fimExclusivo") LocalDateTime fimExclusivo);
+
+    @Query("""
         select count(distinct case when v.status <> com.perfumaria.model.StatusVenda.CANCELADA then v.idVenda end) as totalVendas,
                count(distinct case when v.status = com.perfumaria.model.StatusVenda.FINALIZADA then v.idVenda end) as totalVendasFinalizadas,
                coalesce(sum(case when v.status = com.perfumaria.model.StatusVenda.FINALIZADA

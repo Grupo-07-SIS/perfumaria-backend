@@ -99,10 +99,28 @@ class FuncionariosControllerIntegrationTest {
         req.setNome(prefixoNome);
         req.setEmail(prefixoNome.toLowerCase().replaceAll("\\s+", "")
                 + UUID.randomUUID().toString().substring(0, 6) + "@perfumaria.com");
-        req.setSenha("senha123");
+        req.setSenha("SenhaForte12!");
         req.setFkTipoUsuario(2L);   // Vendedor
         req.setFkOrganizacao(1L);   // Perfumaria Central
         return req;
+    }
+
+    @Test
+    void rejeitaSenhaFracaComErroNoCampo() throws Exception {
+        FuncionarioRequestDTO request = buildRequestUnico("Senha fraca");
+        request.setSenha("12345");
+        mockMvc.perform(post("/funcionarios").header(HttpHeaders.AUTHORIZATION, bearer())
+                        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fields.senha").exists());
+    }
+
+    @Test
+    void rejeitaEmailExistenteComMaiusculas() throws Exception {
+        FuncionarioRequestDTO request = buildRequestUnico("Duplicado");
+        request.setEmail(" ADMIN@PERFUMARIA.COM ");
+        mockMvc.perform(post("/funcionarios").header(HttpHeaders.AUTHORIZATION, bearer())
+                        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.fields.email").exists());
     }
 
     /** Cria um funcionário via API e devolve o id retornado. */

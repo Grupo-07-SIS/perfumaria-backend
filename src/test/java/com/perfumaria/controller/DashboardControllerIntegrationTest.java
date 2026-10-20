@@ -71,8 +71,48 @@ class DashboardControllerIntegrationTest {
                 """, produtoId, clienteId, vendaId, valor, custo, valor, nomeProduto);
     }
 
-    @Test
-    void deveRetornarKpisConsolidadosSemPeriodo() throws Exception {
+        @Test
+        @Transactional
+        void deveContarVendasFinalizadasPorCanalRespeitandoPeriodoEOrganizacao() throws Exception {
+                inserirVendaComItem("maria@email.com", "Sauvage", "2042-01-01T00:00:00", 100, 50, "FINALIZADA", "PRESENCIAL");
+                inserirVendaComItem("maria@email.com", "Sauvage", "2042-01-01T12:00:00", 100, 50, "FINALIZADA", "ONLINE");
+                inserirVendaComItem("maria@email.com", "Sauvage", "2042-01-01T23:59:59", 100, 50, "FINALIZADA", "ONLINE");
+                jdbcTemplate.update("UPDATE Venda SET canalVendaOnline='SITE' WHERE idVenda=(SELECT MAX(idVenda) FROM Venda)");
+                inserirVendaComItem("maria@email.com", "Sauvage", "2042-01-01T15:00:00", 100, 50, "PENDENTE", "ONLINE");
+                inserirVendaComItem("maria@email.com", "Sauvage", "2042-01-01T16:00:00", 100, 50, "CANCELADA", "PRESENCIAL");
+                inserirVendaComItem("maria@email.com", "Sauvage", "2042-01-02T00:00:00", 100, 50, "FINALIZADA", "PRESENCIAL");
+                inserirVendaComItem("maria@email.com", "Sauvage", "2042-01-01T18:00:00", 100, 50, "FINALIZADA", "PRESENCIAL");
+                jdbcTemplate.update("INSERT INTO Organizacao(nome, limite) VALUES ('Organizacao QA canal', 5)");
+                Long outraOrganizacao = jdbcTemplate.queryForObject("SELECT MAX(idOrganizacao) FROM Organizacao", Long.class);
+                jdbcTemplate.update("UPDATE Venda SET fkOrganizacao=? WHERE idVenda=(SELECT MAX(idVenda) FROM Venda)", outraOrganizacao);
+                mockMvc.perform(get("/dashboard/vendas-por-canal").param("dataInicio", "2042-01-01").param("dataFim", "2042-01-01"))
+                                .andExpect(status().isOk()).andExpect(jsonPath("$.presencial").value(1))
+                                .andExpect(jsonPath("$.whatsapp").value(1)).andExpect(jsonPath("$.site").value(1));
+        }
+
+        @Test
+        void deveRetornarZeroParaCanaisSemVendasERejeitarPeriodoInvertido() throws Exception {
+                mockMvc.perform(get("/dashboard/vendas-por-canal").param("dataInicio", "2043-01-01").param("dataFim", "2043-01-01"))
+                                .andExpect(status().isOk()).andExpect(jsonPath("$.presencial").value(0))
+                                .andExpect(jsonPath("$.whatsapp").value(0)).andExpect(jsonPath("$.site").value(0));
+                mockMvc.perform(get("/dashboard/vendas-por-canal").param("dataInicio", "2043-01-02").param("dataFim", "2043-01-01"))
+                                .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @WithMockUser(username = "admin@perfumaria.com", roles = "FUNCIONARIO")
+        void funcionarioNaoPodeConsultarVendasPorCanal() throws Exception {
+                mockMvc.perform(get("/dashboard/vendas-por-canal")).andExpect(status().isForbidden());
+        }
+
+        @Test
+        @org.springframework.security.test.context.support.WithAnonymousUser
+        void anonimoNaoPodeConsultarVendasPorCanal() throws Exception {
+                mockMvc.perform(get("/dashboard/vendas-por-canal")).andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        void deveRetornarKpisConsolidadosSemPeriodo() throws Exception {
         mockMvc.perform(get("/dashboard/kpis"))
                 .andExpect(status().isOk())
             .andExpect(jsonPath("$.vendasPeriodo.vendas").value(0))

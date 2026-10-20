@@ -94,7 +94,7 @@ class FornecedoresControllerIntegrationTest {
         FornecedorRequestDTO req = new FornecedorRequestDTO();
         req.setNome(prefixoNome);
         req.setCnpj(String.format("%014d", Math.abs(UUID.randomUUID().getMostSignificantBits()) % 100000000000000L));
-        req.setTelefone("11987654321");
+        req.setTelefone("11" + String.format("%09d", java.util.concurrent.ThreadLocalRandom.current().nextLong(1000000000L)));
         req.setEmail(prefixoNome.toLowerCase().replaceAll("\\s+", "")
                 + UUID.randomUUID().toString().substring(0, 6) + "@fornecedor.com");
         req.setFkOrganizacao(1L);   // Perfumaria Central
@@ -113,15 +113,30 @@ class FornecedoresControllerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
             .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.telefone").value("11987654321"))
+            .andExpect(jsonPath("$.telefone").value(req.getTelefone()))
             .andExpect(jsonPath("$.numero").doesNotExist())
                 .andReturn();
         JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
         return body.get("id").asLong();
     }
 
-    // ============================================================
-    // GET /fornecedores — autenticação
+        @Test
+        void rejeitaTelefoneDuplicadoMesmoComMascara() throws Exception {
+        FornecedorRequestDTO original = buildRequestUnico("Contato original");
+        Long id = criarFornecedorRetornandoId(original);
+        FornecedorRequestDTO duplicate = buildRequestUnico("Contato repetido");
+        String phone = original.getTelefone();
+        duplicate.setTelefone("(" + phone.substring(0, 2) + ") " + phone.substring(2, 7) + "-" + phone.substring(7));
+        mockMvc.perform(post("/fornecedores").header(HttpHeaders.AUTHORIZATION, bearer())
+                .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(duplicate)))
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.fields.telefone").exists());
+        mockMvc.perform(put("/fornecedores/{id}", id).header(HttpHeaders.AUTHORIZATION, bearer())
+                .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(original)))
+            .andExpect(status().isOk());
+        }
+
+        // ============================================================
+        // GET /fornecedores — autenticação
     // ============================================================
     @Nested
     @DisplayName("GET /fornecedores")

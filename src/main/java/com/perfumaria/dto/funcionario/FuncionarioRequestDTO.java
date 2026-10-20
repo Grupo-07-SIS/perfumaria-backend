@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.groups.Default;
+import com.perfumaria.dto.validation.SenhaForte;
 
 @Schema(description = "Dados para cadastro ou atualização de funcionário")
 public class FuncionarioRequestDTO {
@@ -25,8 +26,8 @@ public class FuncionarioRequestDTO {
     private String email;
 
     @NotBlank(message = "senha é obrigatória", groups = Criacao.class)
-    @Size(min = 6, max = 100, message = "senha deve ter entre 6 e 100 caracteres")
-    @Schema(description = "Senha de acesso", example = "senha123")
+    @SenhaForte
+    @Schema(description = "Senha com mínimo de 6 caracteres e máximo de 72 bytes", example = "senha123")
     private String senha;
 
     @NotNull(message = "fkTipoUsuario é obrigatório")
@@ -49,7 +50,7 @@ public class FuncionarioRequestDTO {
     }
 
     public void setEmail(String email) {
-        this.email = email;
+        this.email = email == null ? null : email.trim().toLowerCase(java.util.Locale.ROOT);
     }
 
     public String getSenha() {

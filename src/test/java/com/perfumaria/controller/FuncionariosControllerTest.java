@@ -91,7 +91,7 @@ class FuncionariosControllerTest {
         FuncionarioRequestDTO req = new FuncionarioRequestDTO();
         req.setNome(nome);
         req.setEmail(email);
-        req.setSenha("senha123");
+        req.setSenha("SenhaForte12!");
         req.setFkTipoUsuario(2L);
         req.setFkOrganizacao(1L);
         return req;

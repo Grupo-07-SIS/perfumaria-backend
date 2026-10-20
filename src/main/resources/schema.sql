@@ -86,6 +86,7 @@ CREATE TABLE IF NOT EXISTS Fornecedor (
     PRIMARY KEY (idFornecedor),
     CONSTRAINT uq_fornecedor_cnpj UNIQUE (cnpj),
     CONSTRAINT uq_fornecedor_email UNIQUE (email),
+    CONSTRAINT uq_fornecedor_telefone UNIQUE (numero),
     CONSTRAINT fk_fornecedor_organizacao
         FOREIGN KEY (fkOrganizacao)
         REFERENCES Organizacao (idOrganizacao)
