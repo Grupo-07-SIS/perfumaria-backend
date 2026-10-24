@@ -129,15 +129,11 @@ public class DecantsPrecoService {
     }
 
     private Optional<Organizacao> organizacaoAtual() {
-        return organizacaoAutenticadaService == null
-                ? Optional.empty()
-                : Optional.ofNullable(organizacaoAutenticadaService.obterSeAutenticado())
-                        .orElseGet(Optional::empty);
+        return organizacaoAutenticadaService.obterSeAutenticado();
     }
 
     private boolean pertenceAOrganizacao(Produto produto, Organizacao organizacao) {
-        return organizacao == null || produto != null && produto.getOrganizacao() != null
-                && organizacao.getIdOrganizacao().equals(produto.getOrganizacao().getIdOrganizacao());
+        return OrganizacaoAutenticadaService.pertence(produto == null ? null : produto.getOrganizacao(), organizacao);
     }
 
     private void validarOrganizacao(Produto produto, Organizacao organizacao) {

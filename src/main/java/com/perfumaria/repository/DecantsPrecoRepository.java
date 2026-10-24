@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import java.util.List;
 import java.util.Optional;
 
 public interface DecantsPrecoRepository extends JpaRepository<DecantsPreco, Long> {
@@ -32,6 +33,14 @@ public interface DecantsPrecoRepository extends JpaRepository<DecantsPreco, Long
                                                  Pageable pageable);
 
     Optional<DecantsPreco> findByPerfume_IdProduto(Long perfumeId);
+
+    @Query("""
+            select d from DecantsPreco d join fetch d.perfume p
+            where d.status = 1 and p.status = 1
+              and (:organizacaoId is null or p.organizacao.idOrganizacao = :organizacaoId)
+              and lower(p.nome) like lower(concat('%', :nome, '%'))
+            """)
+    List<DecantsPreco> buscarAtivosParaVenda(@Param("organizacaoId") Long organizacaoId, @Param("nome") String nome);
 
     Page<DecantsPreco> findByPerfume_IdProduto(Long perfumeId, Pageable pageable);
 

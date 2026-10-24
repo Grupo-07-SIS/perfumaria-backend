@@ -38,23 +38,23 @@ public class VendasController {
     @Autowired
     private VendaService vendaService;
 
-        @PreAuthorize("hasRole('ADMIN')")
-        @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping
     @Operation(summary = "Listar todas as vendas", description = "Retorna todas as vendas registradas no sistema com status, valores e dados do cliente. Sem itens e desconto.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Lista de vendas retornada com sucesso", content = @Content(array = @ArraySchema(schema = @Schema(implementation = VendaResponseDTO.class)))),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
-        public ResponseEntity<Page<VendaResponseDTO>> listar(
-                        @RequestParam(defaultValue = "0") int page,
-                        @RequestParam(defaultValue = "20") int size,
-                        @RequestParam(required = false) TipoVenda tipoVenda,
-                        @RequestParam(required = false) Boolean vendaFinalizada,
-                        @RequestParam(required = false) Boolean vendaCancelada,
-                        @RequestParam(required = false) CanalVendaOnline canalVendaOnline,
-                        @RequestParam(required = false) String nomeCliente) {
-                return ResponseEntity.ok(vendaService.listar(page, size, tipoVenda, vendaFinalizada,
-                                vendaCancelada, canalVendaOnline, nomeCliente));
+    public ResponseEntity<Page<VendaResponseDTO>> listar(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) TipoVenda tipoVenda,
+            @RequestParam(required = false) Boolean vendaFinalizada,
+            @RequestParam(required = false) Boolean vendaCancelada,
+            @RequestParam(required = false) CanalVendaOnline canalVendaOnline,
+            @RequestParam(required = false) String nomeCliente) {
+        return ResponseEntity.ok(vendaService.listar(page, size, tipoVenda, vendaFinalizada,
+                vendaCancelada, canalVendaOnline, nomeCliente));
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'FUNCIONARIO')")
@@ -80,8 +80,8 @@ public class VendasController {
         return ResponseEntity.ok(vendaService.finalizarPedidoOnline(id, request.getCodigoRastreio()));
     }
 
-        @PreAuthorize("hasRole('ADMIN')")
-        @GetMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/{id}")
     @Operation(summary = "Buscar venda por ID", description = "Busca os detalhes completos de uma venda especifica, incluindo status, subtotal, frete e itens.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Venda encontrada", content = @Content(schema = @Schema(implementation = VendaResponseDTO.class))),
@@ -93,8 +93,8 @@ public class VendasController {
         return ResponseEntity.ok(vendaService.buscarPorId(id));
     }
 
-        @PreAuthorize("hasRole('ADMIN')")
-        @GetMapping("/cliente")
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/cliente")
     @Operation(summary = "Listar vendas por nome do cliente", description = "Retorna todas as vendas associadas a um cliente buscando pelo nome.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Vendas do cliente", content = @Content(array = @ArraySchema(schema = @Schema(implementation = VendaResponseDTO.class)))),
@@ -147,8 +147,8 @@ public class VendasController {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
-        @PreAuthorize("hasAnyRole('ADMIN', 'FUNCIONARIO')")
-        @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'FUNCIONARIO')")
+    @PostMapping
     @Operation(summary = "Registrar nova venda", description = "Registra uma nova venda com os itens, forma de pagamento e tipo. Vendas presenciais sao criadas FINALIZADAS; vendas online sao criadas PENDENTES. O preco total de cada item e calculado automaticamente (valor unitario x quantidade).")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Venda registrada com sucesso"),
@@ -160,9 +160,9 @@ public class VendasController {
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
-        @PreAuthorize("hasRole('ADMIN')")
-        @PatchMapping("/{id}")
-        @Operation(summary = "Atualizar venda", description = "Status PENDENTE e exclusivo de vendas ONLINE. Codigo de rastreio so pode existir se o estado resultante for FINALIZADA, ONLINE e WHATSAPP. Pode ser enviado junto com a finalizacao. Remova o codigo antes de mudar para um estado incompativel.")
+    @PreAuthorize("hasRole('ADMIN')")
+    @PatchMapping("/{id}")
+    @Operation(summary = "Atualizar venda", description = "Status PENDENTE e exclusivo de vendas ONLINE. Codigo de rastreio so pode existir se o estado resultante for FINALIZADA, ONLINE e WHATSAPP. Pode ser enviado junto com a finalizacao. Remova o codigo antes de mudar para um estado incompativel.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Venda atualizada com sucesso", content = @Content(schema = @Schema(implementation = VendaResponseDTO.class))),
             @ApiResponse(responseCode = "400", description = "Dados invalidos", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
@@ -190,8 +190,8 @@ public class VendasController {
         return ResponseEntity.noContent().build();
     }
 
-        @PreAuthorize("hasRole('ADMIN')")
-        @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @DeleteMapping("/{id}")
     @Operation(summary = "Remover venda", description = "Remove uma venda do sistema pelo seu ID.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Venda removida com sucesso"),

@@ -43,18 +43,18 @@ public class FuncionariosController {
 
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
-        @Operation(summary = "Listar funcionarios", description = "Retorna os funcionarios cadastrados e permite busca parcial por nome.")
+    @Operation(summary = "Listar funcionarios", description = "Retorna os funcionarios cadastrados e permite busca parcial por nome.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Lista de funcionarios retornada com sucesso", content = @Content(array = @ArraySchema(schema = @Schema(implementation = FuncionarioResponseDTO.class)))),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
-        public ResponseEntity<List<FuncionarioResponseDTO>> listar(
-                        @RequestParam(required = false)
-                        @Parameter(description = "Nome do funcionario para busca parcial", example = "Carlos") String nome,
-                        @RequestParam(required = false) String busca) {
-                return ResponseEntity.ok(busca == null
-                                ? funcionarioService.listar(nome)
-                                : funcionarioService.listar(nome, busca));
+    public ResponseEntity<List<FuncionarioResponseDTO>> listar(
+            @RequestParam(required = false)
+            @Parameter(description = "Nome do funcionario para busca parcial", example = "Carlos") String nome,
+            @RequestParam(required = false) String busca) {
+        return ResponseEntity.ok(busca == null
+                ? funcionarioService.listar(nome)
+                : funcionarioService.listar(nome, busca));
     }
 
     @PreAuthorize("hasRole('ADMIN')")

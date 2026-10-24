@@ -151,8 +151,7 @@ public class VendaService {
         Organizacao organizacao = organizacaoAtual();
         Cliente cliente = clienteRepository.findById(request.getClienteId())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Cliente nao encontrado"));
-        if (organizacao != null && (cliente.getOrganizacao() == null
-                || !organizacao.getIdOrganizacao().equals(cliente.getOrganizacao().getIdOrganizacao()))) {
+        if (!OrganizacaoAutenticadaService.pertence(cliente.getOrganizacao(), organizacao)) {
             throw new RecursoNaoEncontradoException("Cliente nao encontrado");
         }
 
@@ -317,37 +316,26 @@ public class VendaService {
                 .toList();
     }
 
-        private Map<Long, List<ItensVenda>> buscarItensDasVendas(List<Venda> vendas) {
+    private Map<Long, List<ItensVenda>> buscarItensDasVendas(List<Venda> vendas) {
         if (vendas.isEmpty()) return Map.of();
         return itensVendaRepository.findByVendaIn(vendas).stream()
-            .collect(Collectors.groupingBy(item -> item.getVenda().getIdVenda()));
-        }
+                .collect(Collectors.groupingBy(item -> item.getVenda().getIdVenda()));
+    }
 
     @Transactional(readOnly = true)
     public List<ProdutoResponseDTO> buscarItensParaVenda(String nome) {
         String termo = nome == null ? "" : nome.trim();
         Organizacao organizacao = organizacaoAtual();
-        List<ProdutoResponseDTO> produtos = produtoRepository.findByNomeContainingIgnoreCase(termo).stream()
-                .filter(produto -> Integer.valueOf(1).equals(produto.getStatus()))
-                .filter(produto -> pertenceAOrganizacao(produto, organizacao))
+        Long organizacaoId = organizacao == null ? null : organizacao.getIdOrganizacao();
+        List<ProdutoResponseDTO> produtos = produtoRepository.buscarAtivosParaVenda(organizacaoId, termo).stream()
                 .map(VendaMapper::toProdutoResponse)
                 .toList();
 
-        List<ProdutoResponseDTO> decants = decantsPrecoRepository.findAll().stream()
-                .filter(decant -> decant.getPerfume() != null)
-                .filter(decant -> Integer.valueOf(1).equals(decant.getStatus())
-                        && Integer.valueOf(1).equals(decant.getPerfume().getStatus()))
-                .filter(decant -> pertenceAOrganizacao(decant.getPerfume(), organizacao))
-                .filter(decant -> termo.isBlank() || decant.getPerfume().getNome().toLowerCase().contains(termo.toLowerCase()))
+        List<ProdutoResponseDTO> decants = decantsPrecoRepository.buscarAtivosParaVenda(organizacaoId, termo).stream()
                 .flatMap(this::extrairOpcoesDecant)
                 .toList();
 
-        List<ProdutoResponseDTO> bodySplash = bodySplashPrecoRepository.findAll().stream()
-                .filter(produto -> produto.getProduto() != null)
-                .filter(produto -> Integer.valueOf(1).equals(produto.getStatus())
-                        && Integer.valueOf(1).equals(produto.getProduto().getStatus()))
-                .filter(produto -> pertenceAOrganizacao(produto.getProduto(), organizacao))
-                .filter(produto -> termo.isBlank() || produto.getProduto().getNome().toLowerCase().contains(termo.toLowerCase()))
+        List<ProdutoResponseDTO> bodySplash = bodySplashPrecoRepository.buscarAtivosParaVenda(organizacaoId, termo).stream()
                 .flatMap(this::extrairOpcoesBodySplash)
                 .toList();
 
@@ -747,8 +735,7 @@ public class VendaService {
     }
 
     private boolean pertenceAOrganizacao(Produto produto, Organizacao org) {
-        return org == null || produto.getOrganizacao() != null
-                && org.getIdOrganizacao().equals(produto.getOrganizacao().getIdOrganizacao());
+        return OrganizacaoAutenticadaService.pertence(produto.getOrganizacao(), org);
     }
 
     private void validarOrganizacaoProduto(Produto produto, Organizacao org) {
@@ -758,9 +745,7 @@ public class VendaService {
     }
 
     private void validarProprietario(Venda venda) {
-        Organizacao org = organizacaoAtual();
-        if (org != null && (venda.getOrganizacao() == null
-                || !org.getIdOrganizacao().equals(venda.getOrganizacao().getIdOrganizacao()))) {
+        if (!OrganizacaoAutenticadaService.pertence(venda.getOrganizacao(), organizacaoAtual())) {
             throw new RecursoNaoEncontradoException("Venda nao encontrada");
         }
     }

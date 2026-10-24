@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import java.util.List;
 import java.util.Optional;
 
 public interface BodySplashPrecoRepository extends JpaRepository<BodySplashPreco, Long> {
@@ -32,6 +33,14 @@ public interface BodySplashPrecoRepository extends JpaRepository<BodySplashPreco
                                                     Pageable pageable);
 
     Optional<BodySplashPreco> findByProduto_IdProduto(Long produtoId);
+
+    @Query("""
+            select b from BodySplashPreco b join fetch b.produto p
+            where b.status = 1 and p.status = 1
+              and (:organizacaoId is null or p.organizacao.idOrganizacao = :organizacaoId)
+              and lower(p.nome) like lower(concat('%', :nome, '%'))
+            """)
+    List<BodySplashPreco> buscarAtivosParaVenda(@Param("organizacaoId") Long organizacaoId, @Param("nome") String nome);
 
     Page<BodySplashPreco> findByProduto_IdProduto(Long produtoId, Pageable pageable);
 

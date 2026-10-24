@@ -15,6 +15,8 @@ import com.perfumaria.repository.FornecedorRepository;
 import com.perfumaria.repository.OrganizacaoRepository;
 import com.perfumaria.repository.UsuarioRepository;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -65,6 +67,12 @@ class FornecedorServiceTest {
 
     @InjectMocks
     private FornecedorService fornecedorService;
+
+    @BeforeEach
+    void configurarOrganizacaoAutenticada() {
+        ReflectionTestUtils.setField(fornecedorService, "organizacaoAutenticadaService",
+                new OrganizacaoAutenticadaService(usuarioRepository));
+    }
 
     @AfterEach
     void limparContextoDeSeguranca() {
@@ -521,7 +529,7 @@ class FornecedorServiceTest {
         usuario.setEmail(email);
         usuario.setOrganizacao(organizacao);
         SecurityContextHolder.getContext().setAuthentication(
-                new UsernamePasswordAuthenticationToken(email, null));
+                new UsernamePasswordAuthenticationToken(email, null, Collections.emptyList()));
         when(usuarioRepository.findByEmail(email)).thenReturn(Optional.of(usuario));
     }
 

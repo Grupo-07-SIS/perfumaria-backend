@@ -17,12 +17,8 @@ import com.perfumaria.mapper.EnderecoMapper;
 import com.perfumaria.mapper.FornecedorMapper;
 import com.perfumaria.model.Fornecedor;
 import com.perfumaria.model.Organizacao;
-import com.perfumaria.model.Usuario;
 import com.perfumaria.repository.FornecedorRepository;
 import com.perfumaria.repository.OrganizacaoRepository;
-import com.perfumaria.repository.UsuarioRepository;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 
 @Service
 public class FornecedorService {
@@ -32,9 +28,6 @@ public class FornecedorService {
 
     @Autowired
     private OrganizacaoRepository organizacaoRepository;
-
-    @Autowired
-    private UsuarioRepository usuarioRepository;
 
     @Autowired
     private OrganizacaoAutenticadaService organizacaoAutenticadaService;
@@ -150,23 +143,11 @@ public class FornecedorService {
     }
 
     private Optional<Organizacao> organizacaoAtual() {
-        if (organizacaoAutenticadaService != null) {
-            return organizacaoAutenticadaService.obterSeAutenticado();
-        }
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || authentication.getName() == null
-                || "anonymousUser".equals(authentication.getName())) return Optional.empty();
-        Usuario usuario = usuarioRepository.findByEmail(authentication.getName())
-                .orElseThrow(() -> new DadosInvalidosException("Usuario autenticado nao encontrado"));
-        if (usuario.getOrganizacao() == null) {
-            throw new DadosInvalidosException("Usuario autenticado nao possui organizacao");
-        }
-        return Optional.of(usuario.getOrganizacao());
+        return organizacaoAutenticadaService.obterSeAutenticado();
     }
 
     private boolean pertenceAOrganizacao(Fornecedor fornecedor, Organizacao organizacao) {
-        return organizacao == null || fornecedor.getOrganizacao() != null
-                && organizacao.getIdOrganizacao().equals(fornecedor.getOrganizacao().getIdOrganizacao());
+        return OrganizacaoAutenticadaService.pertence(fornecedor.getOrganizacao(), organizacao);
     }
 
     private void validarOrganizacao(Fornecedor fornecedor, Organizacao organizacao) {

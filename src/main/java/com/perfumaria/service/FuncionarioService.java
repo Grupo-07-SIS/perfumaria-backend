@@ -39,8 +39,8 @@ public class FuncionarioService {
     @Autowired
     private OrganizacaoRepository organizacaoRepository;
 
-        @Autowired
-        private UsuarioRepository usuarioRepository;
+    @Autowired
+    private UsuarioRepository usuarioRepository;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -49,26 +49,26 @@ public class FuncionarioService {
     private OrganizacaoAutenticadaService organizacaoAutenticadaService;
 
     public List<FuncionarioResponseDTO> listar(String nome) {
-                return listar(nome, null);
-        }
+        return listar(nome, null);
+    }
 
-        public List<FuncionarioResponseDTO> listar(String nome, String busca) {
-                List<Usuario> funcionarios;
-                if (busca != null && !busca.isBlank()) {
-                        funcionarios = funcionarioRepository.buscar(busca.trim());
-                } else if (nome != null && !nome.isBlank()) {
-                        funcionarios = funcionarioRepository.findAllByTipoUsuarioIsNotNullAndNomeContainingIgnoreCase(nome.trim());
-                } else {
-                        funcionarios = funcionarioRepository.findAllByTipoUsuarioIsNotNull();
-                }
+    public List<FuncionarioResponseDTO> listar(String nome, String busca) {
+        List<Usuario> funcionarios;
+        if (busca != null && !busca.isBlank()) {
+            funcionarios = funcionarioRepository.buscar(busca.trim());
+        } else if (nome != null && !nome.isBlank()) {
+            funcionarios = funcionarioRepository.findAllByTipoUsuarioIsNotNullAndNomeContainingIgnoreCase(nome.trim());
+        } else {
+            funcionarios = funcionarioRepository.findAllByTipoUsuarioIsNotNull();
+        }
 
         Organizacao organizacao = organizacaoAtual().orElse(null);
         Usuario usuarioLogado = usuarioAutenticado();
         boolean dono = usuarioLogado != null && ehDonoDaOrganizacao(usuarioLogado);
         return funcionarios.stream()
                 .filter(funcionario -> pertenceAOrganizacao(funcionario, organizacao))
-            .filter(funcionario -> dono || funcionario.getTipoUsuario() != null
-                && !"ADMIN".equalsIgnoreCase(funcionario.getTipoUsuario().getFuncao()))
+                .filter(funcionario -> dono || funcionario.getTipoUsuario() != null
+                        && !"ADMIN".equalsIgnoreCase(funcionario.getTipoUsuario().getFuncao()))
                 .map(FuncionarioMapper::toResponseDTO)
                 .toList();
     }
@@ -176,30 +176,16 @@ public class FuncionarioService {
                 || "anonymousUser".equals(authentication.getName()) || authentication.getName().isBlank()) {
             return null;
         }
-        return usuarioRepository.findByEmail(authentication.getName()).orElse(null);
+        return usuarioRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new DadosInvalidosException("Usuario autenticado nao encontrado"));
     }
 
     private Optional<Organizacao> organizacaoAtual() {
-        if (organizacaoAutenticadaService != null) {
-            return Optional.ofNullable(organizacaoAutenticadaService.obterSeAutenticado())
-                    .orElseGet(Optional::empty);
-        }
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || authentication.getName() == null || authentication.getName().isBlank()
-                || "anonymousUser".equals(authentication.getName())) {
-            return Optional.empty();
-        }
-        Usuario usuario = usuarioRepository.findByEmail(authentication.getName())
-                .orElseThrow(() -> new DadosInvalidosException("Usuario autenticado nao encontrado"));
-        if (usuario.getOrganizacao() == null) {
-            throw new DadosInvalidosException("Usuario autenticado nao possui organizacao");
-        }
-        return Optional.of(usuario.getOrganizacao());
+        return organizacaoAutenticadaService.obterSeAutenticado();
     }
 
     private boolean pertenceAOrganizacao(Usuario usuario, Organizacao organizacao) {
-        return organizacao == null || usuario.getOrganizacao() != null
-                && organizacao.getIdOrganizacao().equals(usuario.getOrganizacao().getIdOrganizacao());
+        return OrganizacaoAutenticadaService.pertence(usuario.getOrganizacao(), organizacao);
     }
 
     private void validarOrganizacao(Usuario usuario, Organizacao organizacao) {

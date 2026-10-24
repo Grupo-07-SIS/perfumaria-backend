@@ -168,9 +168,7 @@ public class ClienteService {
     }
 
     private void validarProprietario(Cliente cliente) {
-        Organizacao organizacao = organizacaoAtual();
-        if (organizacao != null && (cliente.getOrganizacao() == null
-                || !organizacao.getIdOrganizacao().equals(cliente.getOrganizacao().getIdOrganizacao()))) {
+        if (!OrganizacaoAutenticadaService.pertence(cliente.getOrganizacao(), organizacaoAtual())) {
             throw new RecursoNaoEncontradoException("Cliente nao encontrado");
         }
     }

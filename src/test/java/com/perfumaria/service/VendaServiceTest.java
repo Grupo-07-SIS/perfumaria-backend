@@ -821,7 +821,7 @@ class VendaServiceTest {
         @DisplayName("deve retornar produtos pelo nome")
         void deveRetornarProdutos() {
             Produto p = buildProduto(1L, "Sauvage", 599.90);
-            when(produtoRepository.findByNomeContainingIgnoreCase("Sauvage")).thenReturn(List.of(p));
+            when(produtoRepository.buscarAtivosParaVenda(null, "Sauvage")).thenReturn(List.of(p));
 
             List<ProdutoResponseDTO> resultado = vendaService.buscarItensParaVenda("Sauvage");
 
@@ -834,7 +834,7 @@ class VendaServiceTest {
         @Test
         @DisplayName("deve retornar lista vazia quando nenhum produto encontrado")
         void deveRetornarListaVazia() {
-            when(produtoRepository.findByNomeContainingIgnoreCase("XYZ"))
+            when(produtoRepository.buscarAtivosParaVenda(null, "XYZ"))
                     .thenReturn(Collections.emptyList());
 
             List<ProdutoResponseDTO> resultado = vendaService.buscarItensParaVenda("XYZ");

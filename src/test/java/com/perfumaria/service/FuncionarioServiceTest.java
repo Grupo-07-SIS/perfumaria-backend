@@ -6,6 +6,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.test.util.ReflectionTestUtils;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -74,6 +76,12 @@ class FuncionarioServiceTest {
 
     @InjectMocks
     private FuncionarioService funcionarioService;
+
+    @BeforeEach
+    void configurarOrganizacaoAutenticada() {
+        ReflectionTestUtils.setField(funcionarioService, "organizacaoAutenticadaService",
+                new OrganizacaoAutenticadaService(usuarioRepository));
+    }
 
     @AfterEach
     void limparContextoDeSeguranca() {
@@ -554,7 +562,7 @@ class FuncionarioServiceTest {
         usuario.setTipoUsuario(buildTipoUsuario(1L, "ADMIN"));
         usuario.setOrganizacao(organizacao);
         SecurityContextHolder.getContext().setAuthentication(
-                new UsernamePasswordAuthenticationToken(email, null));
+                new UsernamePasswordAuthenticationToken(email, null, Collections.emptyList()));
         when(usuarioRepository.findByEmail(email)).thenReturn(Optional.of(usuario));
     }
 

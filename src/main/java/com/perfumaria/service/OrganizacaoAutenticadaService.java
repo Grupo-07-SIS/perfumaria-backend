@@ -44,4 +44,10 @@ public class OrganizacaoAutenticadaService {
         }
         return Optional.of(obter());
     }
+
+    /** Sem organização atual (sem contexto de segurança) não há filtro de tenant. */
+    public static boolean pertence(Organizacao doRecurso, Organizacao atual) {
+        return atual == null || doRecurso != null
+                && atual.getIdOrganizacao().equals(doRecurso.getIdOrganizacao());
+    }
 }

@@ -17,6 +17,14 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long>, JpaSpec
 
     List<Produto> findByNomeContainingIgnoreCase(String nome);
 
+    @Query("""
+            select p from Produto p
+            where p.status = 1
+              and (:organizacaoId is null or p.organizacao.idOrganizacao = :organizacaoId)
+              and lower(p.nome) like lower(concat('%', :nome, '%'))
+            """)
+    List<Produto> buscarAtivosParaVenda(@Param("organizacaoId") Long organizacaoId, @Param("nome") String nome);
+
     List<Produto> findByCategoria_NomeIgnoreCaseOrderByNomeAsc(String nomeCategoria);
 
     int countByCategoria_IdCategoria(Long idCategoria);

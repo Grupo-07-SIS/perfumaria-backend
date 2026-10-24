@@ -10,8 +10,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,12 +22,10 @@ import com.perfumaria.mapper.ProdutoMapper;
 import com.perfumaria.model.Categoria;
 import com.perfumaria.model.Organizacao;
 import com.perfumaria.model.Produto;
-import com.perfumaria.model.Usuario;
 import com.perfumaria.repository.CategoriaRepository;
 import com.perfumaria.repository.DecantsPrecoRepository;
 import com.perfumaria.repository.BodySplashPrecoRepository;
 import com.perfumaria.repository.ProdutoRepository;
-import com.perfumaria.repository.UsuarioRepository;
 
 @Service
 public class ProdutoService {
@@ -50,9 +46,6 @@ public class ProdutoService {
 
     @Autowired
     private CategoriaRepository categoriaRepository;
-
-    @Autowired
-    private UsuarioRepository usuarioRepository;
 
     @Autowired
     private OrganizacaoAutenticadaService organizacaoAutenticadaService;
@@ -137,7 +130,7 @@ public class ProdutoService {
     @Transactional
     public ProdutoResponseDTO criar(ProdutoRequestDTO request) {
         Categoria categoria = resolverCategoria(request.getFkCategoria());
-        Organizacao organizacao = obterOrganizacaoDoUsuarioAutenticado();
+        Organizacao organizacao = organizacaoAutenticadaService.obter();
 
         Produto produto = ProdutoMapper.toEntity(request, categoria, organizacao);
         
@@ -246,42 +239,12 @@ public class ProdutoService {
         return Sort.by(direcao, campo).and(Sort.by("idProduto"));
     }
 
-    private Organizacao obterOrganizacaoDoUsuarioAutenticado() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || auth.getName() == null) {
-            throw new DadosInvalidosException("Usuario nao autenticado");
-        }
-        Usuario usuario = usuarioRepository.findByEmail(auth.getName())
-                .orElseThrow(() -> new DadosInvalidosException("Usuario autenticado nao encontrado"));
-        Organizacao org = usuario.getOrganizacao();
-        if (org == null) {
-            throw new DadosInvalidosException("Usuario autenticado nao possui organizacao");
-        }
-        return org;
-    }
-
     private Optional<Organizacao> organizacaoAtual() {
-        if (organizacaoAutenticadaService != null) {
-            return Optional.ofNullable(organizacaoAutenticadaService.obterSeAutenticado())
-                    .orElseGet(Optional::empty);
-        }
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated()
-                || authentication.getName() == null || authentication.getName().isBlank()
-                || "anonymousUser".equals(authentication.getName())) {
-            return Optional.empty();
-        }
-        Usuario usuario = usuarioRepository.findByEmail(authentication.getName())
-                .orElseThrow(() -> new DadosInvalidosException("Usuario autenticado nao encontrado"));
-        if (usuario.getOrganizacao() == null) {
-            throw new DadosInvalidosException("Usuario autenticado nao possui organizacao");
-        }
-        return Optional.of(usuario.getOrganizacao());
+        return organizacaoAutenticadaService.obterSeAutenticado();
     }
 
     private boolean pertenceAOrganizacao(Produto produto, Organizacao organizacao) {
-        return organizacao == null || produto.getOrganizacao() != null
-                && organizacao.getIdOrganizacao().equals(produto.getOrganizacao().getIdOrganizacao());
+        return OrganizacaoAutenticadaService.pertence(produto.getOrganizacao(), organizacao);
     }
 
     private void validarOrganizacao(Produto produto, Organizacao organizacao) {
