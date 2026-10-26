@@ -121,7 +121,8 @@ class DashboardControllerIntegrationTest {
             .andExpect(jsonPath("$.faturamentoPeriodo.comparacaoAnterior").value(0.0))
                 .andExpect(jsonPath("$.margemLucro.valor").value(0.0))
             .andExpect(jsonPath("$.margemLucro.comparacaoAnterior").value(0.0))
-            .andExpect(jsonPath("$.clientesCadastrados").value(greaterThanOrEqualTo(3)))
+            .andExpect(jsonPath("$.ticketMedio").doesNotExist())
+            .andExpect(jsonPath("$.clientesCadastrados").doesNotExist())
             .andExpect(jsonPath("$.produtosCriticos").value(quantidadeProdutosCriticos()));
     }
 
@@ -138,12 +139,11 @@ class DashboardControllerIntegrationTest {
                 .andExpect(jsonPath("$.vendasPeriodo.vendas").value(2))
                 .andExpect(jsonPath("$.vendasPeriodo.comparacaoPeriodoAnterior").value(100.0))
                 .andExpect(jsonPath("$.faturamentoPeriodo.valor").value(599.90))
-                .andExpect(jsonPath("$.ticketMedio.valor").value(599.90))
-                .andExpect(jsonPath("$.ticketMedio.comparacaoAnterior").value(100.0))
+                .andExpect(jsonPath("$.ticketMedio").doesNotExist())
                 .andExpect(jsonPath("$.faturamentoPeriodo.comparacaoAnterior").value(100.0))
                 .andExpect(jsonPath("$.margemLucro.valor").value(closeTo(41.657, 0.001)))
                 .andExpect(jsonPath("$.margemLucro.comparacaoAnterior").value(100.0))
-                .andExpect(jsonPath("$.clientesCadastrados").value(greaterThanOrEqualTo(3)))
+                .andExpect(jsonPath("$.clientesCadastrados").doesNotExist())
                 .andExpect(jsonPath("$.produtosCriticos").value(quantidadeProdutosCriticos()));
     }
 
@@ -319,11 +319,6 @@ class DashboardControllerIntegrationTest {
     @Test
     @Transactional
     void dashboardEClientePermanecemNoEscopoDaOrganizacaoAutenticada() throws Exception {
-        Long clientesAtuais = jdbcTemplate.queryForObject(
-                """
-                SELECT COUNT(*) FROM Cliente WHERE fkOrganizacao =
-                    (SELECT fkOrganizacao FROM Usuario WHERE email = 'admin@perfumaria.com') AND status = 1
-                """, Long.class);
         String suffix = Long.toString(System.nanoTime());
         jdbcTemplate.update("INSERT INTO Organizacao (nome, limite) VALUES (?, 10)", "Outra org " + suffix);
         Long outraOrg = jdbcTemplate.queryForObject(
@@ -351,7 +346,7 @@ class DashboardControllerIntegrationTest {
         mockMvc.perform(get("/dashboard/kpis"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.vendasPeriodo.vendas").value(0))
-                .andExpect(jsonPath("$.clientesCadastrados").value(clientesAtuais));
+                .andExpect(jsonPath("$.clientesCadastrados").doesNotExist());
         mockMvc.perform(get("/clientes/" + clienteId)).andExpect(status().isNotFound());
         Long clienteDaOrgAtual = jdbcTemplate.queryForObject(
                 "SELECT idCliente FROM Cliente WHERE email = 'maria@email.com'", Long.class);
@@ -494,7 +489,7 @@ class DashboardControllerIntegrationTest {
 
     @Test
     @Transactional
-    void deveRetornarTicketMedioPorVendaFinalizadaSemContarItensOuPendentes() throws Exception {
+    void deveOmitirKpisRemovidosEmPeriodosComESemVendas() throws Exception {
         inserirVendaComItem("maria@email.com", "Sauvage", "2026-09-28T10:00:00", 200.0, 100.0, "FINALIZADA", "PRESENCIAL");
         inserirVendaComItem("maria@email.com", "Sauvage", "2026-10-04T10:00:00", 300.0, 150.0, "FINALIZADA", "PRESENCIAL");
         inserirVendaComItem("maria@email.com", "Sauvage", "2026-10-05T10:00:00", 100.0, 50.0, "PENDENTE", "ONLINE");
@@ -503,22 +498,22 @@ class DashboardControllerIntegrationTest {
                         .param("dataInicio", "2026-10-03")
                         .param("dataFim", "2026-10-09"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.ticketMedio.valor").value(300.0))
-                .andExpect(jsonPath("$.ticketMedio.comparacaoAnterior").value(50.0));
+                .andExpect(jsonPath("$.ticketMedio").doesNotExist())
+                .andExpect(jsonPath("$.clientesCadastrados").doesNotExist());
 
         mockMvc.perform(get("/dashboard/kpis")
                         .param("dataInicio", "2026-10-05")
                         .param("dataFim", "2026-10-05"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.ticketMedio.valor").value(0.0))
-                .andExpect(jsonPath("$.ticketMedio.comparacaoAnterior").value(-100.0));
+                .andExpect(jsonPath("$.ticketMedio").doesNotExist())
+                .andExpect(jsonPath("$.clientesCadastrados").doesNotExist());
 
         mockMvc.perform(get("/dashboard/kpis")
                         .param("dataInicio", "2026-01-01")
                         .param("dataFim", "2026-01-02"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.ticketMedio.valor").value(0.0))
-                .andExpect(jsonPath("$.ticketMedio.comparacaoAnterior").value(0.0));
+                .andExpect(jsonPath("$.ticketMedio").doesNotExist())
+                .andExpect(jsonPath("$.clientesCadastrados").doesNotExist());
     }
 
     @Test

@@ -2523,8 +2523,6 @@ components:
         - vendasPeriodo
         - faturamentoPeriodo
         - margemLucro
-        - ticketMedio
-        - clientesCadastrados
         - produtosCriticos
       properties:
         vendasPeriodo:
@@ -2540,19 +2538,6 @@ components:
           $ref: '#/components/schemas/IndicadorComparativoDTO'
         margemLucro:
           $ref: '#/components/schemas/IndicadorComparativoDTO'
-        ticketMedio:
-          allOf:
-            - $ref: '#/components/schemas/IndicadorComparativoDTO'
-          description: >-
-            Faturamento liquido sem frete dividido pelo numero de vendas finalizadas da
-            organizacao no periodo inclusivo, arredondado a duas casas decimais em BRL.
-            Pendentes e canceladas nao entram no divisor; cada venda conta uma vez.
-            Sem finalizadas, valor e zero. comparacaoAnterior e a variacao percentual
-            contra o intervalo anterior de mesma duracao; sem ambas as datas, e zero.
-            Base anterior zero gera 100 se o valor atual for positivo, ou zero se ambos forem zero.
-        clientesCadastrados:
-          type: integer
-          format: int64
         produtosCriticos:
           type: integer
           format: int64

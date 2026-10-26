@@ -85,10 +85,8 @@ class DashboardServiceTest {
         VendaTotaisProjection totaisAnteriores = mock(VendaTotaisProjection.class);
 
         when(totais.getTotalVendas()).thenReturn(20L);
-        when(totais.getTotalVendasFinalizadas()).thenReturn(8L);
         when(totais.getFaturamentoTotal()).thenReturn(200.0);
         when(totaisAnteriores.getTotalVendas()).thenReturn(10L);
-        when(totaisAnteriores.getTotalVendasFinalizadas()).thenReturn(5L);
         when(totaisAnteriores.getFaturamentoTotal()).thenReturn(100.0);
         when(vendaRepository.buscarTotaisDashboard(7L, dataInicio.atStartOfDay(), dataFim.plusDays(1).atStartOfDay())).thenReturn(totais);
         when(vendaRepository.buscarCustoVendasFinalizadas(7L, dataInicio.atStartOfDay(), dataFim.plusDays(1).atStartOfDay())).thenReturn(100.0);
@@ -96,7 +94,6 @@ class DashboardServiceTest {
             .thenReturn(totaisAnteriores);
         when(vendaRepository.buscarCustoVendasFinalizadas(
             7L, LocalDate.of(2026, 1, 29).atStartOfDay(), dataInicio.atStartOfDay())).thenReturn(75.0);
-        when(clienteRepository.countByOrganizacao_IdOrganizacaoAndStatus(7L, 1)).thenReturn(8L);
         when(produtoRepository.countByOrganizacao_IdOrganizacaoAndStatusAndEstoqueAtualLessThanEqual(7L, 1, 12))
             .thenReturn(3L);
 
@@ -109,26 +106,21 @@ class DashboardServiceTest {
             () -> assertEquals(100.0, resultado.getFaturamentoPeriodo().getComparacaoAnterior()),
             () -> assertEquals(50.0, resultado.getMargemLucro().getValor()),
             () -> assertEquals(100.0, resultado.getMargemLucro().getComparacaoAnterior()),
-            () -> assertEquals(25.0, resultado.getTicketMedio().getValor()),
-            () -> assertEquals(25.0, resultado.getTicketMedio().getComparacaoAnterior()),
-            () -> assertEquals(8L, resultado.getClientesCadastrados()),
             () -> assertEquals(3L, resultado.getProdutosCriticos())
         );
         verify(vendaRepository, never()).findAll();
         verify(produtoRepository, never()).findAll();
         verify(produtoRepository).countByOrganizacao_IdOrganizacaoAndStatusAndEstoqueAtualLessThanEqual(7L, 1, 12);
-        verify(clienteRepository, never()).findAll();
+        verifyNoInteractions(clienteRepository);
     }
 
         @Test
         void deveUsarTodosOsDadosSemComparacaoQuandoPeriodoNaoInformado() {
         VendaTotaisProjection totais = mock(VendaTotaisProjection.class);
         when(totais.getTotalVendas()).thenReturn(4L);
-        when(totais.getTotalVendasFinalizadas()).thenReturn(3L);
         when(totais.getFaturamentoTotal()).thenReturn(100.0);
         when(vendaRepository.buscarTotaisDashboard(7L, null, null)).thenReturn(totais);
         when(vendaRepository.buscarCustoVendasFinalizadas(7L, null, null)).thenReturn(60.0);
-        when(clienteRepository.countByOrganizacao_IdOrganizacaoAndStatus(7L, 1)).thenReturn(5L);
         when(produtoRepository.countByOrganizacao_IdOrganizacaoAndStatusAndEstoqueAtualLessThanEqual(7L, 1, 12))
             .thenReturn(2L);
 
@@ -138,10 +130,7 @@ class DashboardServiceTest {
             () -> assertEquals(0.0, resultado.getVendasPeriodo().getComparacaoPeriodoAnterior()),
             () -> assertEquals(0.0, resultado.getFaturamentoPeriodo().getComparacaoAnterior()),
             () -> assertEquals(40.0, resultado.getMargemLucro().getValor()),
-            () -> assertEquals(0.0, resultado.getMargemLucro().getComparacaoAnterior()),
-            () -> assertEquals(33.33, resultado.getTicketMedio().getValor()),
-            () -> assertEquals(0.0, resultado.getTicketMedio().getComparacaoAnterior()),
-            () -> assertEquals(5L, resultado.getClientesCadastrados())
+            () -> assertEquals(0.0, resultado.getMargemLucro().getComparacaoAnterior())
         );
         }
 

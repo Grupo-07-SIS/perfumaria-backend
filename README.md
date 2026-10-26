@@ -191,14 +191,12 @@ já usa o mesmo escopo. A API responde `401` sem autenticação, `403` para func
 
 - `GET /dashboard/kpis?dataInicio&dataFim`: KPIs e comparação com período anterior.
 
-O campo `ticketMedio` de `/dashboard/kpis` retorna `{ valor, comparacaoAnterior }`.
-O valor em BRL é o faturamento líquido sem frete dividido pela quantidade de vendas
-finalizadas da organização no período inclusivo, arredondado a duas casas decimais.
-Pendentes e canceladas não entram no divisor, e vendas com vários itens contam uma vez.
-Sem vendas finalizadas, o valor é zero. A comparação percentual usa o período anterior
-de mesma duração e fica em zero se ambas as datas não forem informadas. Base anterior
-zero resulta em 100% quando o valor atual é positivo, ou zero quando ambos são zero.
-O campo `clientesCadastrados` foi preservado por compatibilidade.
+A resposta de `/dashboard/kpis` inclui `vendasPeriodo`, `faturamentoPeriodo`,
+`margemLucro` e `produtosCriticos`. Os campos `ticketMedio` e `clientesCadastrados`
+foram removidos do contrato.
+A comparação percentual usa o período anterior de mesma duração e fica em zero
+se ambas as datas não forem informadas. Base anterior zero resulta em 100% quando
+o valor atual é diferente de zero, ou zero quando ambos são zero.
 
 - `GET /dashboard/vendas-recentes`: até seis vendas da organização. `dataVenda` é `YYYY-MM-DD`
   calculado a partir de `dataHoraVenda`, mantendo o formato usado pelo front.

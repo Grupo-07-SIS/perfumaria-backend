@@ -22,5 +22,4 @@ public interface ClienteRepository extends JpaRepository<Cliente, Long>, JpaSpec
             @org.springframework.data.repository.query.Param("id") Long idCliente);
 
     long countByDataCadastroLessThanEqual(LocalDate dataFim);
-    long countByOrganizacao_IdOrganizacaoAndStatus(Long organizacaoId, Integer status);
 }

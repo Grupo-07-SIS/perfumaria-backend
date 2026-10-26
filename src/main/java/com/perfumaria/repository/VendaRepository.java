@@ -46,7 +46,6 @@ public interface VendaRepository extends JpaRepository<Venda, Long>, JpaSpecific
 
     @Query("""
         select count(distinct case when v.status <> com.perfumaria.model.StatusVenda.CANCELADA then v.idVenda end) as totalVendas,
-               count(distinct case when v.status = com.perfumaria.model.StatusVenda.FINALIZADA then v.idVenda end) as totalVendasFinalizadas,
                coalesce(sum(case when v.status = com.perfumaria.model.StatusVenda.FINALIZADA
                    then case when v.subtotal > 0
                        then i.precoTotal * greatest(0.0, (v.subtotal - least(v.subtotal,

@@ -10,7 +10,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -23,14 +22,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class DashboardService {
     private final VendaRepository vendaRepository;
     private final ProdutoRepository produtoRepository;
-    private final ClienteRepository clienteRepository;
     private final OrganizacaoAutenticadaService organizacaoService;
 
     public DashboardService(VendaRepository vendaRepository, ProdutoRepository produtoRepository,
-                            ClienteRepository clienteRepository, OrganizacaoAutenticadaService organizacaoService) {
+                            OrganizacaoAutenticadaService organizacaoService) {
         this.vendaRepository = vendaRepository;
         this.produtoRepository = produtoRepository;
-        this.clienteRepository = clienteRepository;
         this.organizacaoService = organizacaoService;
     }
 
@@ -52,8 +49,6 @@ public class DashboardService {
             margemAnterior = calcularMargemPercentual(anteriores.getFaturamentoTotal(),
                     obterCustoHistorico(orgId, inicioAnterior, fimAnterior));
         }
-        long clientesAtivos = clienteRepository.countByOrganizacao_IdOrganizacaoAndStatus(orgId, 1);
-        double ticketMedio = calcularTicketMedio(totais);
         long limite = organizacao.getLimite() == null ? 0 : organizacao.getLimite();
         return new DashboardKpisDTO(
                 new DashboardKpisDTO.VendasPeriodoDTO(totais.getTotalVendas(),
@@ -62,9 +57,6 @@ public class DashboardService {
                         anteriores == null ? 0 : calcularVariacaoPercentual(totais.getFaturamentoTotal(), anteriores.getFaturamentoTotal())),
                 new DashboardKpisDTO.IndicadorComparativoDTO(margem,
                         anteriores == null ? 0 : calcularVariacaoPercentual(margem, margemAnterior)),
-                new DashboardKpisDTO.IndicadorComparativoDTO(ticketMedio,
-                        anteriores == null ? 0 : calcularVariacaoPercentual(ticketMedio, calcularTicketMedio(anteriores))),
-                clientesAtivos,
                 produtoRepository.countByOrganizacao_IdOrganizacaoAndStatusAndEstoqueAtualLessThanEqual(
                     orgId, 1, (int) limite));
     }
@@ -164,12 +156,6 @@ public class DashboardService {
             };
         }
         return new SerieTemporalResponseDTO(points);
-    }
-
-    private double calcularTicketMedio(VendaTotaisProjection totais) {
-        long finalizadas = totais.getTotalVendasFinalizadas();
-        return finalizadas == 0 ? 0.0 : BigDecimal.valueOf(totais.getFaturamentoTotal())
-                .divide(BigDecimal.valueOf(finalizadas), 2, RoundingMode.HALF_UP).doubleValue();
     }
 
     private double calcularMargemPercentual(double receita, double custo) {
