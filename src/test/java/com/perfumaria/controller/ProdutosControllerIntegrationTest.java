@@ -127,6 +127,31 @@ class ProdutosControllerIntegrationTest {
 
                 @Test
                 @Transactional
+                void deveFiltrarProdutosPorTipoSemDependerDaCategoria() throws Exception {
+                        String prefixo = "FiltroTipo-" + UUID.randomUUID().toString().substring(0, 8);
+                        ProdutoRequestDTO perfume = buildRequestUnico(prefixo + "-Perfume", CATEGORIA_PERFUME);
+                        perfume.setTipoProduto("PERFUME");
+                        ProdutoRequestDTO bodySplash = buildRequestUnico(prefixo + "-Splash", CATEGORIA_PERFUME);
+                        bodySplash.setTipoProduto("BODY_SPLASH");
+                        for (ProdutoRequestDTO produto : new ProdutoRequestDTO[]{perfume, bodySplash}) {
+                                mockMvc.perform(post("/produtos").header(HttpHeaders.AUTHORIZATION, bearer())
+                                                .contentType(MediaType.APPLICATION_JSON)
+                                                .content(objectMapper.writeValueAsString(produto)))
+                                        .andExpect(status().isCreated());
+                        }
+
+                        mockMvc.perform(get("/produtos").header(HttpHeaders.AUTHORIZATION, bearer())
+                                        .param("nome", prefixo)
+                                        .param("tipoProduto", "BODY_SPLASH")
+                                        .param("page", "0").param("size", "10"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.totalElements").value(1))
+                                .andExpect(jsonPath("$.content[0].tipoProduto").value("BODY_SPLASH"))
+                                .andExpect(jsonPath("$.content[0].nome").value(bodySplash.getNome()));
+                }
+
+                @Test
+                @Transactional
                 void devePaginar23ProdutosEOrdenarTodasAsColunas() throws Exception {
                             String prefixo = "Paginacao-" + UUID.randomUUID().toString().substring(0, 8);
                         for (int indice = 0; indice < 23; indice++) {

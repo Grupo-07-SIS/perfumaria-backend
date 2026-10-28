@@ -42,6 +42,7 @@ public class ProdutoMapper {
         dto.setVolume(produto.getVolume());
         dto.setGenero(produto.getGenero());
         dto.setMedida(produto.getMedida());
+        dto.setTipoProduto(produto.getTipoProduto() == null ? null : produto.getTipoProduto().getCodigo());
         dto.setEstoqueAtual(produto.getEstoqueAtual());
         dto.setStatus(produto.getStatus());
         dto.setDataCadastro(produto.getDataCadastro().toString());

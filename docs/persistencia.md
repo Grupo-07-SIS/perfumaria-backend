@@ -9,10 +9,10 @@ Os quatro arquivos estao em `src\main\resources`:
 | H2 local/testes | `schemah2.sql` | `datah2.sql` | Automatica com perfil dev ou test |
 | MySQL | `schema.sql` | `data.sql` | Manual em banco vazio, estrutura antes dos dados |
 
-Os scripts de migracao legados foram removidos. Estes arquivos sao de criacao
-e carga inicial, nao de atualizacao de bancos existentes. Nunca execute a carga
-novamente sobre dados reais nem apague tabelas para corrigir uma incompatibilidade
-sem backup e um plano de migracao especifico.
+Os scripts de criacao e carga inicial nao atualizam bancos existentes. A migracao
+controlada do tipo de produto esta documentada abaixo. Nunca execute uma carga
+inicial novamente sobre dados reais nem apague tabelas para corrigir uma
+incompatibilidade sem backup e um plano de migracao especifico.
 
 ## H2
 
@@ -50,6 +50,19 @@ O perfil `prod` usa `sql.init.mode=never`: nenhum seed e executado no deploy.
 O padrao `ddl-auto=validate` nao cria nem modifica tabelas: uma incompatibilidade
 impede a inicializacao. Prepare o schema manualmente antes do primeiro deploy;
 mudancas em bancos existentes exigem migracoes controladas.
+
+### Migracao do tipo de produto
+
+Antes de publicar a versao que filtra produtos por tipo, faca backup e execute
+uma unica vez `docs/migrations/2026-10-28-tipo-produto-estatico.sql` no banco
+MySQL. A migracao cria o catalogo estatico `TipoProduto` (PERFUME,
+BODY_SPLASH e OUTRO) e associa cada registro existente sem apagar produtos ou
+categorias. Body Splash e identificado pelos precos existentes, pela categoria
+legada ou pelo valor legado do campo de tipo; esse campo antigo e removido
+somente depois da conversao. As quatro familias olfativas sao recriadas apenas
+se estiverem ausentes; categorias antigas permanecem intactas. Os schemas para
+novos bancos definem a tabela `TipoProduto` e a FK `fkTipoProduto`, tanto no
+MySQL quanto no H2 local/testes.
 
 ## IDs e dados base
 

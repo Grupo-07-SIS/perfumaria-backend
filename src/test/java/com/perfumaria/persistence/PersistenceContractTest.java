@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class PersistenceContractTest {
     private static final List<Class<?>> ENTITIES = List.of(
-            TipoUsuario.class, Organizacao.class, Categoria.class, Cliente.class, Usuario.class,
+            TipoUsuario.class, Organizacao.class, Categoria.class, TipoProduto.class, Cliente.class, Usuario.class,
             CodigoRecuperacao.class, Fornecedor.class, Produto.class, DecantsPreco.class,
             BodySplashPreco.class, Venda.class, ItensVenda.class, Endereco.class);
 
@@ -176,14 +176,21 @@ class PersistenceContractTest {
         assertEquals(1, scalar(connection, "SELECT COUNT(*) FROM TipoUsuario WHERE idTipoUsuario=2 AND funcao='Funcionario'"));
         assertEquals(4, scalar(connection, "SELECT COUNT(*) FROM Usuario WHERE status=1"));
         assertEquals(4, scalar(connection, "SELECT COUNT(*) FROM Categoria"));
+        assertEquals(4, scalar(connection, "SELECT COUNT(*) FROM Categoria WHERE nome IN ('Amadeirados','Ambarados','Cítricos','Florais')"));
+        assertEquals(3, scalar(connection, "SELECT COUNT(*) FROM TipoProduto"));
+        assertEquals(3, scalar(connection, "SELECT COUNT(*) FROM TipoProduto WHERE codigo IN ('PERFUME','BODY_SPLASH','OUTRO')"));
         assertEquals(1, scalar(connection, "SELECT COUNT(*) FROM Fornecedor"));
         assertEquals(4, scalar(connection, "SELECT COUNT(*) FROM Endereco"));
         assertEquals(0, scalar(connection, "SELECT COUNT(*) FROM CodigoRecuperacao"));
         assertEquals(1, scalar(connection, "SELECT COUNT(*) FROM Organizacao o JOIN Usuario u ON o.fkDono=u.idUsuario AND u.fkOrganizacao=o.idOrganizacao"));
         assertEquals(3, scalar(connection, "SELECT COUNT(*) FROM Cliente WHERE fkOrganizacao IS NOT NULL"));
         assertEquals(14, scalar(connection, "SELECT COUNT(*) FROM Produto WHERE status=1"));
+        assertEquals(8, scalar(connection, "SELECT COUNT(*) FROM Produto p JOIN TipoProduto t ON t.idTipoProduto=p.fkTipoProduto WHERE t.codigo='PERFUME'"));
+        assertEquals(5, scalar(connection, "SELECT COUNT(*) FROM Produto p JOIN TipoProduto t ON t.idTipoProduto=p.fkTipoProduto WHERE t.codigo='BODY_SPLASH'"));
         assertEquals(3, scalar(connection, "SELECT COUNT(*) FROM DecantsPreco WHERE status=1"));
         assertEquals(3, scalar(connection, "SELECT COUNT(*) FROM BodySplashPreco WHERE status=1"));
+        assertEquals(0, scalar(connection, "SELECT COUNT(*) FROM DecantsPreco d JOIN Produto p ON p.idProduto=d.Produto_idProduto JOIN TipoProduto t ON t.idTipoProduto=p.fkTipoProduto WHERE t.codigo <> 'PERFUME'"));
+        assertEquals(0, scalar(connection, "SELECT COUNT(*) FROM BodySplashPreco b JOIN Produto p ON p.idProduto=b.Produto_idProduto JOIN TipoProduto t ON t.idTipoProduto=p.fkTipoProduto WHERE t.codigo <> 'BODY_SPLASH'"));
         assertEquals(0, scalar(connection, "SELECT COUNT(*) FROM Venda"));
     }
 
@@ -207,6 +214,7 @@ class PersistenceContractTest {
             org.setNome("Organizacao regressao");
             Categoria categoria = new Categoria();
             categoria.setNome("Categoria regressao");
+            TipoProduto tipoProduto = session.find(TipoProduto.class, 1L);
             Usuario novoUsuario = new Usuario();
             novoUsuario.setNome("Usuario regressao");
             novoUsuario.setEmail("regressao@local.test");
@@ -231,6 +239,7 @@ class PersistenceContractTest {
             produto.setStatus(1);
             produto.setEstoqueAtual(1);
             produto.setCategoria(categoria);
+            produto.setTipoProduto(tipoProduto);
             produto.setOrganizacao(org);
             DecantsPreco decant = new DecantsPreco();
             decant.setPerfume(produto);

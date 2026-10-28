@@ -27,6 +27,13 @@ CREATE TABLE IF NOT EXISTS Categoria (
     PRIMARY KEY (idCategoria),
     CONSTRAINT uq_categoria_nome UNIQUE (nome)
 );
+CREATE TABLE IF NOT EXISTS TipoProduto (
+    idTipoProduto BIGINT NOT NULL AUTO_INCREMENT,
+    codigo VARCHAR(30) NOT NULL,
+    descricao VARCHAR(45) NOT NULL,
+    PRIMARY KEY (idTipoProduto),
+    CONSTRAINT uq_tipo_produto_codigo UNIQUE (codigo)
+);
 
 CREATE TABLE IF NOT EXISTS Cliente (
     idCliente    BIGINT      NOT NULL AUTO_INCREMENT,
@@ -100,6 +107,7 @@ CREATE TABLE IF NOT EXISTS Produto (
     precoVenda                DOUBLE      NOT NULL,
     dataCadastro              DATE        NOT NULL,
     fkCategoria               BIGINT      NOT NULL,
+    fkTipoProduto             BIGINT      NOT NULL DEFAULT 1,
     status                    INT         NOT NULL DEFAULT 1,
     volume                    DOUBLE      NULL,
     medida                    VARCHAR(45) NULL,
@@ -110,6 +118,9 @@ CREATE TABLE IF NOT EXISTS Produto (
     CONSTRAINT fk_produto_categoria
         FOREIGN KEY (fkCategoria)
         REFERENCES Categoria (idCategoria),
+    CONSTRAINT fk_produto_tipo
+        FOREIGN KEY (fkTipoProduto)
+        REFERENCES TipoProduto (idTipoProduto),
     CONSTRAINT fk_produto_organizacao
         FOREIGN KEY (Organizacao_idOrganizacao)
         REFERENCES Organizacao (idOrganizacao)

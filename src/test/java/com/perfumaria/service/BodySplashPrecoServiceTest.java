@@ -6,6 +6,7 @@ import com.perfumaria.exception.RecursoNaoEncontradoException;
 import com.perfumaria.model.BodySplashPreco;
 import com.perfumaria.model.Categoria;
 import com.perfumaria.model.Produto;
+import com.perfumaria.model.TipoProduto;
 import com.perfumaria.model.Organizacao;
 import com.perfumaria.repository.BodySplashPrecoRepository;
 import com.perfumaria.repository.ProdutoRepository;
@@ -54,6 +55,9 @@ class BodySplashPrecoServiceTest {
         p.setIdProduto(id);
         p.setNome(nome);
         p.setStatus(1);
+        TipoProduto tipoProduto = new TipoProduto();
+        tipoProduto.setCodigo("BODY_SPLASH");
+        p.setTipoProduto(tipoProduto);
         Categoria categoria = new Categoria();
         categoria.setNome("Body Splash");
         p.setCategoria(categoria);

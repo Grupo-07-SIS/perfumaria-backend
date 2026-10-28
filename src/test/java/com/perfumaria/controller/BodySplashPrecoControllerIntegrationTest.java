@@ -7,9 +7,11 @@ import com.perfumaria.dto.bodysplashpreco.BodySplashPrecoRequestDTO;
 import com.perfumaria.model.Categoria;
 import com.perfumaria.model.Organizacao;
 import com.perfumaria.model.Produto;
+import com.perfumaria.model.TipoProduto;
 import com.perfumaria.repository.BodySplashPrecoRepository;
 import com.perfumaria.repository.CategoriaRepository;
 import com.perfumaria.repository.ProdutoRepository;
+import com.perfumaria.repository.TipoProdutoRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -56,6 +58,9 @@ class BodySplashPrecoControllerIntegrationTest {
 
     @Autowired
     private CategoriaRepository categoriaRepository;
+
+    @Autowired
+    private TipoProdutoRepository tipoProdutoRepository;
 
     @Autowired
     private BodySplashPrecoRepository bodySplashPrecoRepository;
@@ -124,7 +129,7 @@ class BodySplashPrecoControllerIntegrationTest {
     }
 
     private Long criarProdutoUnico(String nome) {
-        Categoria categoria = categoriaRepository.findByNomeIgnoreCase("Body Splash").orElseThrow();
+        Categoria categoria = categoriaRepository.findByNomeIgnoreCase("Amadeirados").orElseThrow();
         Organizacao org = new Organizacao();
         org.setIdOrganizacao(1L);
         Produto p = new Produto();
@@ -138,6 +143,7 @@ class BodySplashPrecoControllerIntegrationTest {
         p.setVolume(100.0);
         p.setMedida("ml");
         p.setCategoria(categoria);
+        p.setTipoProduto(tipoProdutoRepository.findByCodigoIgnoreCase("BODY_SPLASH").orElseThrow());
         p.setOrganizacao(org);
         return produtoRepository.save(p).getIdProduto();
     }

@@ -7,6 +7,7 @@ import com.perfumaria.exception.RecursoNaoEncontradoException;
 import com.perfumaria.model.DecantsPreco;
 import com.perfumaria.model.Categoria;
 import com.perfumaria.model.Produto;
+import com.perfumaria.model.TipoProduto;
 import com.perfumaria.model.Organizacao;
 import com.perfumaria.repository.DecantsPrecoRepository;
 import com.perfumaria.repository.ProdutoRepository;
@@ -175,6 +176,9 @@ class DecantsPrecoServiceTest {
         Categoria categoria = new Categoria();
         categoria.setNome("Perfume");
         produto.setCategoria(categoria);
+        TipoProduto tipoProduto = new TipoProduto();
+        tipoProduto.setCodigo("PERFUME");
+        produto.setTipoProduto(tipoProduto);
         return produto;
     }
 

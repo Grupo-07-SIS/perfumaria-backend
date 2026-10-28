@@ -7,11 +7,13 @@ import com.perfumaria.exception.RecursoNaoEncontradoException;
 import com.perfumaria.model.Categoria;
 import com.perfumaria.model.Organizacao;
 import com.perfumaria.model.Produto;
+import com.perfumaria.model.TipoProduto;
 import com.perfumaria.model.Usuario;
 import com.perfumaria.repository.CategoriaRepository;
 import com.perfumaria.repository.DecantsPrecoRepository;
 import com.perfumaria.repository.BodySplashPrecoRepository;
 import com.perfumaria.repository.ProdutoRepository;
+import com.perfumaria.repository.TipoProdutoRepository;
 import com.perfumaria.repository.UsuarioRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -54,6 +56,9 @@ class ProdutoServiceTest {
     private CategoriaRepository categoriaRepository;
 
     @Mock
+    private TipoProdutoRepository tipoProdutoRepository;
+
+    @Mock
     private UsuarioRepository usuarioRepository;
 
     @Mock
@@ -69,6 +74,11 @@ class ProdutoServiceTest {
     void configurarOrganizacaoAutenticada() {
         ReflectionTestUtils.setField(produtoService, "organizacaoAutenticadaService",
                 new OrganizacaoAutenticadaService(usuarioRepository));
+        TipoProduto perfume = new TipoProduto();
+        perfume.setIdTipoProduto(1L);
+        perfume.setCodigo("PERFUME");
+        perfume.setDescricao("Perfume");
+        lenient().when(tipoProdutoRepository.findByCodigoIgnoreCase("PERFUME")).thenReturn(Optional.of(perfume));
     }
 
     @AfterEach
@@ -95,7 +105,7 @@ class ProdutoServiceTest {
     private Categoria buildCategoria() {
         Categoria c = new Categoria();
         c.setIdCategoria(1L);
-        c.setNome("Perfume");
+        c.setNome("Amadeirados");
         return c;
     }
 
@@ -107,6 +117,10 @@ class ProdutoServiceTest {
         p.setDataCadastro(LocalDate.now());
         p.setStatus(1);
         p.setCategoria(buildCategoria());
+        TipoProduto tipoProduto = new TipoProduto();
+        tipoProduto.setIdTipoProduto(1L);
+        tipoProduto.setCodigo("PERFUME");
+        p.setTipoProduto(tipoProduto);
         p.setOrganizacao(buildOrganizacao());
         p.setPrecoPago(30.0);
         p.setPrecoVenda(50.0);

@@ -22,10 +22,12 @@ import com.perfumaria.mapper.ProdutoMapper;
 import com.perfumaria.model.Categoria;
 import com.perfumaria.model.Organizacao;
 import com.perfumaria.model.Produto;
+import com.perfumaria.model.TipoProduto;
 import com.perfumaria.repository.CategoriaRepository;
 import com.perfumaria.repository.DecantsPrecoRepository;
 import com.perfumaria.repository.BodySplashPrecoRepository;
 import com.perfumaria.repository.ProdutoRepository;
+import com.perfumaria.repository.TipoProdutoRepository;
 
 @Service
 public class ProdutoService {
@@ -43,6 +45,9 @@ public class ProdutoService {
 
     @Autowired
     private ProdutoRepository produtoRepository;
+
+    @Autowired
+    private TipoProdutoRepository tipoProdutoRepository;
 
     @Autowired
     private CategoriaRepository categoriaRepository;
@@ -75,6 +80,13 @@ public class ProdutoService {
     @Transactional(readOnly = true)
     public Page<ProdutoResponseDTO> listar(int page, int size, Integer status, String marca,
             String nome, Long categoriaId, String ordenacao, Integer estoqueMin, Integer estoqueMax) {
+        return listar(page, size, status, marca, nome, categoriaId, ordenacao, estoqueMin, estoqueMax, null);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<ProdutoResponseDTO> listar(int page, int size, Integer status, String marca,
+            String nome, Long categoriaId, String ordenacao, Integer estoqueMin, Integer estoqueMax,
+            String tipoProduto) {
         validarPaginacao(page, size);
         if ((estoqueMin != null && estoqueMin < 0) || (estoqueMax != null && estoqueMax < 0)
                 || (estoqueMin != null && estoqueMax != null && estoqueMin > estoqueMax)) {
@@ -101,6 +113,10 @@ public class ProdutoService {
         }
         if (categoriaId != null) {
             filtros = filtros.and((root, query, cb) -> cb.equal(root.get("categoria").get("idCategoria"), categoriaId));
+        }
+        if (tipoProduto != null) {
+            filtros = filtros.and((root, query, cb) ->
+                    cb.equal(cb.lower(root.get("tipoProduto").get("codigo")), tipoProduto.trim().toLowerCase()));
         }
         if (estoqueMin != null) {
             filtros = filtros.and((root, query, cb) -> cb.greaterThanOrEqualTo(root.get("estoqueAtual"), estoqueMin));
@@ -133,7 +149,8 @@ public class ProdutoService {
         Organizacao organizacao = organizacaoAutenticadaService.obter();
 
         Produto produto = ProdutoMapper.toEntity(request, categoria, organizacao);
-        
+        produto.setTipoProduto(resolverTipoProduto(request.getTipoProduto()));
+
         Produto salvo = produtoRepository.save(produto);
         return ProdutoMapper.toResponse(salvo);
     }
@@ -149,6 +166,9 @@ public class ProdutoService {
         }
 
         Categoria categoria = resolverCategoria(request.getFkCategoria());
+        TipoProduto tipoProduto = request.getTipoProduto() == null
+                ? produto.getTipoProduto()
+                : resolverTipoProduto(request.getTipoProduto());
 
         produto.setNome(request.getNome());
         produto.setMarca(request.getMarca());
@@ -159,9 +179,16 @@ public class ProdutoService {
         produto.setMedida(request.getMedida());
         produto.setEstoqueAtual(request.getEstoqueAtual() == null ? 0 : request.getEstoqueAtual());
         produto.setCategoria(categoria);
+        produto.setTipoProduto(tipoProduto);
 
         Produto salvo = produtoRepository.save(produto);
         return ProdutoMapper.toResponse(salvo);
+    }
+
+    private TipoProduto resolverTipoProduto(String codigo) {
+        String codigoResolvido = codigo == null || codigo.isBlank() ? "PERFUME" : codigo.trim();
+        return tipoProdutoRepository.findByCodigoIgnoreCase(codigoResolvido)
+                .orElseThrow(() -> new DadosInvalidosException("Tipo de produto invalido: " + codigoResolvido));
     }
 
     @Transactional

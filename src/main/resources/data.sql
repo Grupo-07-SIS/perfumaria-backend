@@ -53,10 +53,14 @@ FROM TipoUsuario tu
 JOIN Organizacao o ON o.nome = 'Perfumaria Central'
 WHERE tu.funcao = 'Funcionario';
 
-INSERT INTO Categoria (nome) VALUES ('Perfume');
-INSERT INTO Categoria (nome) VALUES ('Decant');
-INSERT INTO Categoria (nome) VALUES ('Creme');
-INSERT INTO Categoria (nome) VALUES ('Body Splash');
+INSERT INTO Categoria (nome) VALUES ('Amadeirados');
+INSERT INTO Categoria (nome) VALUES ('Ambarados');
+INSERT INTO Categoria (nome) VALUES ('Cítricos');
+INSERT INTO Categoria (nome) VALUES ('Florais');
+
+INSERT INTO TipoProduto (idTipoProduto, codigo, descricao) VALUES (1, 'PERFUME', 'Perfume');
+INSERT INTO TipoProduto (idTipoProduto, codigo, descricao) VALUES (2, 'BODY_SPLASH', 'Body Splash');
+INSERT INTO TipoProduto (idTipoProduto, codigo, descricao) VALUES (3, 'OUTRO', 'Outro');
 
 -- A organizacao deve ser informada ja no INSERT por ser NOT NULL no MySQL.
 INSERT INTO Cliente (nome, dataCadastro, telefone, email, status, fkOrganizacao)
@@ -94,124 +98,124 @@ SELECT 'Av. Paulista', '01310-100', '1000', 'Sala 5', 'Bela Vista', f.idForneced
 FROM Fornecedor f
 WHERE f.email = 'contato@natura.com';
 
-INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
-SELECT 'Sauvage', 'Dior', 350, 599.90, '2026-01-01', c.idCategoria, 1, 100, 'ML', 'MASCULINO', 12, o.idOrganizacao
+INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, fkTipoProduto, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
+SELECT 'Sauvage', 'Dior', 350, 599.90, '2026-01-01', c.idCategoria, 1, 1, 100, 'ML', 'MASCULINO', 12, o.idOrganizacao
 FROM Categoria c
 JOIN Organizacao o ON o.nome = 'Perfumaria Central'
-WHERE c.nome = 'Perfume';
+WHERE c.nome = 'Amadeirados';
 
-INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
-SELECT 'Bleu de Chanel', 'Chanel', 400, 699.90, '2026-01-02', c.idCategoria, 1, 100, 'ML', 'MASCULINO', 8, o.idOrganizacao
+INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, fkTipoProduto, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
+SELECT 'Bleu de Chanel', 'Chanel', 400, 699.90, '2026-01-02', c.idCategoria, 1, 1, 100, 'ML', 'MASCULINO', 8, o.idOrganizacao
 FROM Categoria c
 JOIN Organizacao o ON o.nome = 'Perfumaria Central'
-WHERE c.nome = 'Perfume';
+WHERE c.nome = 'Amadeirados';
 
-INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
-SELECT 'Le Male', 'Jean Paul Gaultier', 300, 499.90, '2026-01-03', c.idCategoria, 1, 100, 'ML', 'MASCULINO', 10, o.idOrganizacao
+INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, fkTipoProduto, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
+SELECT 'Le Male', 'Jean Paul Gaultier', 300, 499.90, '2026-01-03', c.idCategoria, 1, 1, 100, 'ML', 'MASCULINO', 10, o.idOrganizacao
 FROM Categoria c
 JOIN Organizacao o ON o.nome = 'Perfumaria Central'
-WHERE c.nome = 'Perfume';
+WHERE c.nome = 'Amadeirados';
 
-INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
-SELECT 'Sauvage', 'Dior', 180, 299.90, '2026-02-10', c.idCategoria, 1, 150, 'ML', 'MASCULINO', 18, o.idOrganizacao
+INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, fkTipoProduto, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
+SELECT 'Lavanda & Ylang', 'Essências do Vale', 45, 99.90, '2026-02-10', c.idCategoria, 2, 1, 150, 'ML', 'UNISSEX', 18, o.idOrganizacao
 FROM Categoria c
 JOIN Organizacao o ON o.nome = 'Perfumaria Central'
-WHERE c.nome = 'Body Splash';
+WHERE c.nome = 'Florais';
 
-INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
-SELECT 'Bleu de Chanel', 'Chanel', 200, 329.90, '2026-02-11', c.idCategoria, 1, 150, 'ML', 'MASCULINO', 16, o.idOrganizacao
+INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, fkTipoProduto, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
+SELECT 'Rosa & Baunilha', 'Jardim Suave', 50, 109.90, '2026-02-11', c.idCategoria, 2, 1, 150, 'ML', 'FEMININO', 16, o.idOrganizacao
 FROM Categoria c
 JOIN Organizacao o ON o.nome = 'Perfumaria Central'
-WHERE c.nome = 'Body Splash';
+WHERE c.nome = 'Florais';
 
-INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
-SELECT 'Le Male', 'Jean Paul Gaultier', 150, 249.90, '2026-02-12', c.idCategoria, 1, 150, 'ML', 'MASCULINO', 20, o.idOrganizacao
+INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, fkTipoProduto, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
+SELECT 'Flor de Laranjeira', 'Costa Essências', 35, 89.90, '2026-02-12', c.idCategoria, 2, 1, 150, 'ML', 'UNISSEX', 20, o.idOrganizacao
 FROM Categoria c
 JOIN Organizacao o ON o.nome = 'Perfumaria Central'
-WHERE c.nome = 'Body Splash';
+WHERE c.nome = 'Cítricos';
 
-INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
-SELECT 'Éclat de Cedro', 'Maison Aurora', 210, 379.90, '2026-09-01', c.idCategoria, 1, 100, 'ML', 'UNISSEX', 14, o.idOrganizacao
+INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, fkTipoProduto, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
+SELECT 'Éclat de Cedro', 'Maison Aurora', 210, 379.90, '2026-09-01', c.idCategoria, 1, 1, 100, 'ML', 'UNISSEX', 14, o.idOrganizacao
 FROM Categoria c
 JOIN Organizacao o ON o.nome = 'Perfumaria Central'
-WHERE c.nome = 'Perfume';
+WHERE c.nome = 'Amadeirados';
 
-INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
-SELECT 'Jardim de Íris', 'Ateliê Botânico', 170, 289.90, '2026-09-05', c.idCategoria, 1, 75, 'ML', 'FEMININO', 11, o.idOrganizacao
+INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, fkTipoProduto, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
+SELECT 'Jardim de Íris', 'Ateliê Botânico', 170, 289.90, '2026-09-05', c.idCategoria, 1, 1, 75, 'ML', 'FEMININO', 11, o.idOrganizacao
 FROM Categoria c
 JOIN Organizacao o ON o.nome = 'Perfumaria Central'
-WHERE c.nome = 'Perfume';
+WHERE c.nome = 'Florais';
 
-INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
-SELECT 'Maré Cítrica', 'Costa Essências', 180, 329.90, '2026-09-10', c.idCategoria, 1, 100, 'ML', 'UNISSEX', 13, o.idOrganizacao
+INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, fkTipoProduto, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
+SELECT 'Maré Cítrica', 'Costa Essências', 180, 329.90, '2026-09-10', c.idCategoria, 1, 1, 100, 'ML', 'UNISSEX', 13, o.idOrganizacao
 FROM Categoria c
 JOIN Organizacao o ON o.nome = 'Perfumaria Central'
-WHERE c.nome = 'Perfume';
+WHERE c.nome = 'Cítricos';
 
-INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
-SELECT 'Chá Branco', 'Nuvem Natural', 35, 89.90, '2026-09-12', c.idCategoria, 1, 200, 'ML', 'UNISSEX', 22, o.idOrganizacao
+INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, fkTipoProduto, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
+SELECT 'Chá Branco', 'Nuvem Natural', 35, 89.90, '2026-09-12', c.idCategoria, 2, 1, 200, 'ML', 'UNISSEX', 22, o.idOrganizacao
 FROM Categoria c
 JOIN Organizacao o ON o.nome = 'Perfumaria Central'
-WHERE c.nome = 'Body Splash';
+WHERE c.nome = 'Cítricos';
 
-INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
-SELECT 'Algodão e Baunilha', 'Jardim Suave', 50, 109.90, '2026-09-18', c.idCategoria, 1, 180, 'ML', 'FEMININO', 18, o.idOrganizacao
+INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, fkTipoProduto, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
+SELECT 'Algodão e Baunilha', 'Jardim Suave', 50, 109.90, '2026-09-18', c.idCategoria, 2, 1, 180, 'ML', 'FEMININO', 18, o.idOrganizacao
 FROM Categoria c
 JOIN Organizacao o ON o.nome = 'Perfumaria Central'
-WHERE c.nome = 'Body Splash';
+WHERE c.nome = 'Ambarados';
 
-INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
-SELECT 'Ombra de Mirra', 'Atelier Notturno', 520, 329.90, '2026-09-20', c.idCategoria, 1, 100, 'ML', 'UNISSEX', 3, o.idOrganizacao
+INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, fkTipoProduto, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
+SELECT 'Ombra de Mirra', 'Atelier Notturno', 520, 329.90, '2026-09-20', c.idCategoria, 1, 1, 100, 'ML', 'UNISSEX', 3, o.idOrganizacao
 FROM Categoria c
 JOIN Organizacao o ON o.nome = 'Perfumaria Central'
-WHERE c.nome = 'Perfume';
+WHERE c.nome = 'Ambarados';
 
-INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
-SELECT 'Brisa de Alecrim', 'Verde Horizonte', 90, 279.90, '2026-09-21', c.idCategoria, 1, 100, 'ML', 'UNISSEX', 16, o.idOrganizacao
+INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, fkTipoProduto, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
+SELECT 'Brisa de Alecrim', 'Verde Horizonte', 90, 279.90, '2026-09-21', c.idCategoria, 1, 1, 100, 'ML', 'UNISSEX', 16, o.idOrganizacao
 FROM Categoria c
 JOIN Organizacao o ON o.nome = 'Perfumaria Central'
-WHERE c.nome = 'Perfume';
+WHERE c.nome = 'Cítricos';
 
-INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
-SELECT 'Creme de Cacau Branco', 'Doce Botica', 18, 79.90, '2026-09-22', c.idCategoria, 1, 200, 'G', 'UNISSEX', 25, o.idOrganizacao
+INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, fkTipoProduto, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
+SELECT 'Creme de Cacau Branco', 'Doce Botica', 18, 79.90, '2026-09-22', c.idCategoria, 3, 1, 200, 'G', 'UNISSEX', 25, o.idOrganizacao
 FROM Categoria c
 JOIN Organizacao o ON o.nome = 'Perfumaria Central'
-WHERE c.nome = 'Creme';
+WHERE c.nome = 'Ambarados';
 
 INSERT INTO DecantsPreco (Produto_idProduto, status, preco2ml, preco3ml, preco5ml, preco10ml)
 SELECT p.idProduto, 1, 49.90, 69.90, 89.90, 119.90
 FROM Produto p
-JOIN Categoria c ON c.idCategoria = p.fkCategoria
-WHERE p.nome = 'Sauvage' AND c.nome = 'Perfume';
+JOIN TipoProduto t ON t.idTipoProduto = p.fkTipoProduto
+WHERE p.nome = 'Sauvage' AND t.codigo = 'PERFUME';
 
 INSERT INTO DecantsPreco (Produto_idProduto, status, preco2ml, preco3ml, preco5ml, preco10ml)
 SELECT p.idProduto, 1, 59.90, 79.90, 109.90, 149.90
 FROM Produto p
-JOIN Categoria c ON c.idCategoria = p.fkCategoria
-WHERE p.nome = 'Bleu de Chanel' AND c.nome = 'Perfume';
+JOIN TipoProduto t ON t.idTipoProduto = p.fkTipoProduto
+WHERE p.nome = 'Bleu de Chanel' AND t.codigo = 'PERFUME';
 
 INSERT INTO DecantsPreco (Produto_idProduto, status, preco2ml, preco3ml, preco5ml, preco10ml)
 SELECT p.idProduto, 1, 39.90, 59.90, 79.90, 99.90
 FROM Produto p
-JOIN Categoria c ON c.idCategoria = p.fkCategoria
-WHERE p.nome = 'Le Male' AND c.nome = 'Perfume';
+JOIN TipoProduto t ON t.idTipoProduto = p.fkTipoProduto
+WHERE p.nome = 'Le Male' AND t.codigo = 'PERFUME';
 
 INSERT INTO BodySplashPreco (Produto_idProduto, status, preco10ml, preco15ml, preco20ml, preco25ml, preco30ml)
 SELECT p.idProduto, 1, 69.90, 89.90, 119.90, 149.90, 179.90
 FROM Produto p
-JOIN Categoria c ON c.idCategoria = p.fkCategoria
-WHERE p.nome = 'Sauvage' AND c.nome = 'Body Splash';
+JOIN TipoProduto t ON t.idTipoProduto = p.fkTipoProduto
+WHERE p.nome = 'Lavanda & Ylang' AND t.codigo = 'BODY_SPLASH';
 
 INSERT INTO BodySplashPreco (Produto_idProduto, status, preco10ml, preco15ml, preco20ml, preco25ml, preco30ml)
 SELECT p.idProduto, 1, 79.90, 99.90, 129.90, 159.90, 189.90
 FROM Produto p
-JOIN Categoria c ON c.idCategoria = p.fkCategoria
-WHERE p.nome = 'Bleu de Chanel' AND c.nome = 'Body Splash';
+JOIN TipoProduto t ON t.idTipoProduto = p.fkTipoProduto
+WHERE p.nome = 'Rosa & Baunilha' AND t.codigo = 'BODY_SPLASH';
 
 INSERT INTO BodySplashPreco (Produto_idProduto, status, preco10ml, preco15ml, preco20ml, preco25ml, preco30ml)
 SELECT p.idProduto, 1, 49.90, 69.90, 89.90, 109.90, 139.90
 FROM Produto p
-JOIN Categoria c ON c.idCategoria = p.fkCategoria
-WHERE p.nome = 'Le Male' AND c.nome = 'Body Splash';
+JOIN TipoProduto t ON t.idTipoProduto = p.fkTipoProduto
+WHERE p.nome = 'Flor de Laranjeira' AND t.codigo = 'BODY_SPLASH';
 
 COMMIT;

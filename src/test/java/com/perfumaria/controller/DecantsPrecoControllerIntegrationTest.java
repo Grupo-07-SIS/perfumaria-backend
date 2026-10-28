@@ -7,6 +7,7 @@ import com.perfumaria.dto.decantspreco.DecantsPrecoRequestDTO;
 import com.perfumaria.model.Categoria;
 import com.perfumaria.model.Organizacao;
 import com.perfumaria.model.Produto;
+import com.perfumaria.repository.TipoProdutoRepository;
 import com.perfumaria.repository.CategoriaRepository;
 import com.perfumaria.repository.ProdutoRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,6 +50,9 @@ class DecantsPrecoControllerIntegrationTest {
 
     @Autowired
     private CategoriaRepository categoriaRepository;
+
+    @Autowired
+    private TipoProdutoRepository tipoProdutoRepository;
 
     private MockMvc mockMvc;
     private String authorization;
@@ -175,7 +179,7 @@ class DecantsPrecoControllerIntegrationTest {
         }
 
         private Long criarPerfume(String nome) {
-        Categoria categoria = categoriaRepository.findByNomeIgnoreCase("Perfume").orElseThrow();
+        Categoria categoria = categoriaRepository.findByNomeIgnoreCase("Amadeirados").orElseThrow();
         Organizacao organizacao = new Organizacao();
         organizacao.setIdOrganizacao(1L);
         Produto perfume = new Produto();
@@ -189,6 +193,7 @@ class DecantsPrecoControllerIntegrationTest {
         perfume.setVolume(100.0);
         perfume.setMedida("ml");
         perfume.setCategoria(categoria);
+        perfume.setTipoProduto(tipoProdutoRepository.findByCodigoIgnoreCase("PERFUME").orElseThrow());
         perfume.setOrganizacao(organizacao);
         return produtoRepository.save(perfume).getIdProduto();
     }

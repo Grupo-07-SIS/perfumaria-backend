@@ -31,6 +31,9 @@ public class ProdutoResponseDTO {
     @Schema(description = "Unidade de medida do volume", example = "ML")
     private Medida medida;
 
+    @Schema(description = "Tipo comercial do produto", example = "PERFUME")
+    private String tipoProduto;
+
     @Schema(description = "Quantidade atual em estoque", example = "10")
     private Integer estoqueAtual;
 
@@ -117,6 +120,14 @@ public class ProdutoResponseDTO {
 
     public void setMedida(Medida medida) {
         this.medida = medida;
+    }
+
+    public String getTipoProduto() {
+        return tipoProduto;
+    }
+
+    public void setTipoProduto(String tipoProduto) {
+        this.tipoProduto = tipoProduto;
     }
 
     public Integer getEstoqueAtual() {

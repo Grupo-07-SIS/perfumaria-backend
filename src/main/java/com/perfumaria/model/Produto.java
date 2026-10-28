@@ -40,6 +40,10 @@ public class Produto {
     @Column(length = 45)
     private Medida medida;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "fkTipoProduto", nullable = false)
+    private TipoProduto tipoProduto;
+
     @Column(nullable = false)
     @org.hibernate.annotations.ColumnDefault("0")
     private Integer estoqueAtual;
@@ -134,6 +138,14 @@ public class Produto {
 
     public void setMedida(String medida) {
         this.medida = medida == null ? null : Medida.valueOf(medida.trim().toUpperCase());
+    }
+
+    public TipoProduto getTipoProduto() {
+        return tipoProduto;
+    }
+
+    public void setTipoProduto(TipoProduto tipoProduto) {
+        this.tipoProduto = tipoProduto;
     }
 
     public Integer getEstoqueAtual() {

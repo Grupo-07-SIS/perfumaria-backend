@@ -114,11 +114,9 @@ public class DecantsPrecoService {
         if (!Integer.valueOf(1).equals(perfume.getStatus())) {
             throw new DadosInvalidosException("Produto inativo nao pode receber precos de decant. Cadastre um novo produto");
         }
-        if (perfume.getCategoria() == null || perfume.getCategoria().getNome() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Perfume sem categoria nao pode ter precificacao de decant");
-        }
-        if (!"Perfume".equalsIgnoreCase(perfume.getCategoria().getNome())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A precificacao de decant so pode ser vinculada a produtos da categoria Perfume");
+        if (perfume.getTipoProduto() == null
+                || !"PERFUME".equalsIgnoreCase(perfume.getTipoProduto().getCodigo())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A precificacao de decant so pode ser vinculada a produtos do tipo PERFUME");
         }
     }
 

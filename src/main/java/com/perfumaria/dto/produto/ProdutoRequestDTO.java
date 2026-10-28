@@ -47,6 +47,9 @@ public class ProdutoRequestDTO {
     @Schema(description = "ID da categoria", example = "1")
     private Long fkCategoria;
 
+    @Schema(description = "Tipo comercial do produto", example = "PERFUME")
+    private String tipoProduto;
+
     public String getNome() {
         return nome;
     }
@@ -117,5 +120,13 @@ public class ProdutoRequestDTO {
 
     public void setFkCategoria(Long fkCategoria) {
         this.fkCategoria = fkCategoria;
+    }
+
+    public String getTipoProduto() {
+        return tipoProduto;
+    }
+
+    public void setTipoProduto(String tipoProduto) {
+        this.tipoProduto = tipoProduto;
     }
 }

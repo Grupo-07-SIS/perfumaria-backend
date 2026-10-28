@@ -116,11 +116,9 @@ public class BodySplashPrecoService {
         if (!Integer.valueOf(1).equals(produto.getStatus())) {
             throw new DadosInvalidosException("Produto inativo nao pode receber precos de body splash. Cadastre um novo produto");
         }
-        if (produto.getCategoria() == null || produto.getCategoria().getNome() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Produto sem categoria nao pode ter precificacao de body splash");
-        }
-        if (!"Body Splash".equalsIgnoreCase(produto.getCategoria().getNome())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A precificacao de body splash so pode ser vinculada a produtos da categoria Body Splash");
+        if (produto.getTipoProduto() == null
+                || !"BODY_SPLASH".equalsIgnoreCase(produto.getTipoProduto().getCodigo())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A precificacao de body splash so pode ser vinculada a produtos do tipo BODY_SPLASH");
         }
     }
 
