@@ -27,6 +27,30 @@ public interface VendaRepository extends JpaRepository<Venda, Long>, JpaSpecific
     List<Venda> findByClienteNomeContainingIgnoreCaseAndOrganizacao_IdOrganizacao(String nomeCliente, Long organizacaoId);
 
     @Query("""
+        select distinct v.formaPagamento
+        from Venda v
+        where v.formaPagamento is not null
+          and (:organizacaoId is null or v.organizacao.idOrganizacao = :organizacaoId)
+        """)
+    List<String> buscarFormasPagamentoDistintas(@Param("organizacaoId") Long organizacaoId);
+
+    @Query("""
+        select coalesce(sum(case when v.status = com.perfumaria.model.StatusVenda.FINALIZADA then 1L else 0L end), 0L) as finalizadas,
+               coalesce(sum(case when v.status = com.perfumaria.model.StatusVenda.CANCELADA then 1L else 0L end), 0L) as canceladas,
+               coalesce(sum(case when v.status = com.perfumaria.model.StatusVenda.PENDENTE then 1L else 0L end), 0L) as pendentes,
+               coalesce(sum(case when v.status = com.perfumaria.model.StatusVenda.FINALIZADA
+                   then coalesce(v.valorTotal, 0.0)
+                       - case when v.tipoDesconto = com.perfumaria.model.TipoDesconto.PERCENTUAL
+                           then coalesce(v.valorTotal, 0.0) * coalesce(v.desconto, 0.0) / 100.0
+                           else coalesce(v.desconto, 0.0) end
+                       + coalesce(v.valorFrete, 0.0)
+                   else 0.0 end), 0.0) as faturamento
+        from Venda v
+        where (:organizacaoId is null or v.organizacao.idOrganizacao = :organizacaoId)
+        """)
+    VendaResumoProjection buscarResumo(@Param("organizacaoId") Long organizacaoId);
+
+    @Query("""
         select new com.perfumaria.dto.dashboard.VendasPorCanalResponse(
             coalesce(sum(case when v.tipoVenda = com.perfumaria.model.TipoVenda.PRESENCIAL then 1L else 0L end), 0L),
             coalesce(sum(case when v.tipoVenda = com.perfumaria.model.TipoVenda.ONLINE

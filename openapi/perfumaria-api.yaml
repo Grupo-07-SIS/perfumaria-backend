@@ -899,6 +899,22 @@ paths:
           in: query
           schema:
             type: string
+        - name: busca
+          in: query
+          description: Busca pelo nome do cliente ou pelo ID da venda (aceita "V-123").
+          schema:
+            type: string
+        - name: formaPagamento
+          in: query
+          description: Forma de pagamento; aceita código ou rótulo (PIX, CARTAO_CREDITO, "Cartão de crédito"...).
+          schema:
+            type: string
+        - name: excluirPendentes
+          in: query
+          description: Quando true, omite vendas PENDENTES.
+          schema:
+            type: boolean
+            default: false
       responses:
         '200':
           description: Página de vendas retornada com sucesso
@@ -906,6 +922,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/VendaPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
     post:
@@ -1070,11 +1088,31 @@ paths:
   /vendas/resumo:
     get:
       tags: [Vendas]
-      summary: Resumo geral de vendas (legado)
-      description: Rota preservada no runtime, ainda não implementada.
+      summary: Resumo geral de vendas
+      description: Retorna o resumo consolidado de vendas da organização autenticada (exclusivo para ADMIN).
       responses:
-        '501':
-          description: Funcionalidade ainda não implementada
+        '200':
+          description: Resumo geral de vendas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  totalVendas:
+                    type: integer
+                  vendasFinalizadas:
+                    type: integer
+                  vendasCanceladas:
+                    type: integer
+                  vendasPendentes:
+                    type: integer
+                  faturamentoTotal:
+                    type: number
+                    description: Soma do valor final (com desconto e frete) das vendas finalizadas.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /vendas/online:
     get:

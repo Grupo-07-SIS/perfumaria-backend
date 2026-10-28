@@ -2,9 +2,11 @@ package com.perfumaria.service;
 
 import com.perfumaria.dto.produto.ProdutoResponseDTO;
 import com.perfumaria.dto.venda.ItemVendaRequestDTO;
+import com.perfumaria.dto.venda.VendaFiltroDTO;
 import com.perfumaria.dto.venda.VendaPatchRequestDTO;
 import com.perfumaria.dto.venda.VendaRequestDTO;
 import com.perfumaria.dto.venda.VendaResponseDTO;
+import com.perfumaria.dto.venda.VendaResumoDTO;
 import com.perfumaria.exception.DadosInvalidosException;
 import com.perfumaria.exception.RecursoNaoEncontradoException;
 import com.perfumaria.mapper.VendaMapper;
@@ -26,6 +28,7 @@ import com.perfumaria.repository.DecantsPrecoRepository;
 import com.perfumaria.repository.ItensVendaRepository;
 import com.perfumaria.repository.ProdutoRepository;
 import com.perfumaria.repository.VendaRepository;
+import com.perfumaria.repository.VendaResumoProjection;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -35,11 +38,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.Normalizer;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
@@ -73,30 +79,59 @@ public class VendaService {
     public Page<VendaResponseDTO> listar(int page, int size, TipoVenda tipoVenda,
                                          Boolean vendaFinalizada, Boolean vendaCancelada,
                                          CanalVendaOnline canalVendaOnline, String nomeCliente) {
-        validarFiltros(page, size, vendaFinalizada, vendaCancelada);
+        return listar(page, size, new VendaFiltroDTO(tipoVenda, vendaFinalizada, vendaCancelada,
+                canalVendaOnline, nomeCliente, null, null, false));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<VendaResponseDTO> listar(int page, int size, VendaFiltroDTO filtro) {
+        validarFiltros(page, size, filtro.vendaFinalizada(), filtro.vendaCancelada());
 
         Specification<Venda> filtros = Specification.where(null);
         Organizacao organizacao = organizacaoAtual();
-        if (organizacao != null) {
+        Long organizacaoId = organizacao == null ? null : organizacao.getIdOrganizacao();
+        if (organizacaoId != null) {
             filtros = filtros.and((root, query, cb) -> cb.equal(root.get("organizacao").get("idOrganizacao"),
-                    organizacao.getIdOrganizacao()));
+                    organizacaoId));
         }
+        TipoVenda tipoVenda = filtro.tipoVenda();
         if (tipoVenda != null) {
             filtros = filtros.and((root, query, cb) -> cb.equal(root.get("tipoVenda"), tipoVenda));
         }
-        if (Boolean.TRUE.equals(vendaFinalizada)) {
+        if (Boolean.TRUE.equals(filtro.vendaFinalizada())) {
             filtros = filtros.and((root, query, cb) -> cb.equal(root.get("status"), StatusVenda.FINALIZADA));
         }
-        if (Boolean.TRUE.equals(vendaCancelada)) {
+        if (Boolean.TRUE.equals(filtro.vendaCancelada())) {
             filtros = filtros.and((root, query, cb) -> cb.equal(root.get("status"), StatusVenda.CANCELADA));
         }
+        if (filtro.excluirPendentes()) {
+            filtros = filtros.and((root, query, cb) -> cb.notEqual(root.get("status"), StatusVenda.PENDENTE));
+        }
+        CanalVendaOnline canalVendaOnline = filtro.canalVendaOnline();
         if (canalVendaOnline != null) {
             filtros = filtros.and((root, query, cb) -> cb.equal(root.get("canalVendaOnline"), canalVendaOnline));
         }
+        String nomeCliente = filtro.nomeCliente();
         if (nomeCliente != null && !nomeCliente.isBlank()) {
             String termo = "%" + nomeCliente.trim().toLowerCase() + "%";
             filtros = filtros.and((root, query, cb) ->
-                    cb.like(cb.lower(root.join("cliente").get("nome")), termo));
+                    cb.like(cb.lower(root.get("cliente").get("nome")), termo));
+        }
+        String busca = filtro.busca();
+        if (busca != null && !busca.isBlank()) {
+            String termo = "%" + busca.trim().toLowerCase() + "%";
+            Long idVenda = extrairIdVenda(busca);
+            filtros = filtros.and((root, query, cb) -> {
+                var porNome = cb.like(cb.lower(root.get("cliente").get("nome")), termo);
+                return idVenda == null ? porNome : cb.or(porNome, cb.equal(root.get("idVenda"), idVenda));
+            });
+        }
+        String formaPagamento = filtro.formaPagamento();
+        if (formaPagamento != null && !formaPagamento.isBlank()) {
+            List<String> valoresEquivalentes = formasPagamentoEquivalentes(organizacaoId, formaPagamento);
+            filtros = filtros.and((root, query, cb) -> valoresEquivalentes.isEmpty()
+                    ? cb.disjunction()
+                    : root.get("formaPagamento").in(valoresEquivalentes));
         }
 
         Page<Venda> vendas = vendaRepository.findAll(filtros,
@@ -104,6 +139,48 @@ public class VendaService {
         Map<Long, List<ItensVenda>> itensPorVenda = buscarItensDasVendas(vendas.getContent());
         return vendas.map(venda -> VendaMapper.toResponseComItens(venda,
             itensPorVenda.getOrDefault(venda.getIdVenda(), List.of())));
+    }
+
+    @Transactional(readOnly = true)
+    public VendaResumoDTO resumo() {
+        Organizacao organizacao = organizacaoAtual();
+        VendaResumoProjection projecao = vendaRepository.buscarResumo(
+                organizacao == null ? null : organizacao.getIdOrganizacao());
+        int finalizadas = projecao == null || projecao.getFinalizadas() == null ? 0 : projecao.getFinalizadas().intValue();
+        int canceladas = projecao == null || projecao.getCanceladas() == null ? 0 : projecao.getCanceladas().intValue();
+        int pendentes = projecao == null || projecao.getPendentes() == null ? 0 : projecao.getPendentes().intValue();
+        double faturamento = projecao == null || projecao.getFaturamento() == null ? 0.0 : projecao.getFaturamento();
+
+        VendaResumoDTO dto = new VendaResumoDTO();
+        dto.setVendasFinalizadas(finalizadas);
+        dto.setVendasCanceladas(canceladas);
+        dto.setVendasPendentes(pendentes);
+        dto.setTotalVendas(finalizadas + canceladas + pendentes);
+        dto.setFaturamentoTotal(BigDecimal.valueOf(faturamento).setScale(2, RoundingMode.HALF_UP).doubleValue());
+        return dto;
+    }
+
+    private List<String> formasPagamentoEquivalentes(Long organizacaoId, String formaPagamento) {
+        String codigo = normalizarFormaPagamento(formaPagamento);
+        return vendaRepository.buscarFormasPagamentoDistintas(organizacaoId).stream()
+                .filter(valor -> codigo.equals(normalizarFormaPagamento(valor)))
+                .toList();
+    }
+
+    // Mesma normalizacao usada no frontend: "Cartao de Credito", "Cartão de crédito" e "CARTAO_CREDITO" sao equivalentes.
+    static String normalizarFormaPagamento(String valor) {
+        if (valor == null) return "";
+        String semAcento = Normalizer.normalize(valor.trim(), Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        return semAcento.toUpperCase(Locale.ROOT)
+                .replaceAll("[^A-Z0-9]+", "_")
+                .replaceAll("^_|_$", "")
+                .replace("_DE_", "_");
+    }
+
+    private static Long extrairIdVenda(String busca) {
+        String valor = busca.trim().replaceFirst("(?i)^(v-?|#)", "");
+        if (!valor.matches("\\d{1,18}")) return null;
+        return Long.parseLong(valor);
     }
 
     @Transactional(readOnly = true)

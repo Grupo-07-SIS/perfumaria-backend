@@ -2,6 +2,7 @@ package com.perfumaria.controller;
 
 import com.perfumaria.dto.error.ErrorResponseDTO;
 import com.perfumaria.dto.produto.ProdutoResponseDTO;
+import com.perfumaria.dto.venda.VendaFiltroDTO;
 import com.perfumaria.dto.venda.VendaPatchRequestDTO;
 import com.perfumaria.dto.venda.FinalizarPedidoRequestDTO;
 import com.perfumaria.dto.venda.VendaRecenteDTO;
@@ -40,9 +41,10 @@ public class VendasController {
 
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
-    @Operation(summary = "Listar todas as vendas", description = "Retorna todas as vendas registradas no sistema com status, valores e dados do cliente. Sem itens e desconto.")
+    @Operation(summary = "Listar todas as vendas", description = "Retorna as vendas da organizacao de forma paginada, com filtros opcionais aplicados no banco de dados.")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Lista de vendas retornada com sucesso", content = @Content(array = @ArraySchema(schema = @Schema(implementation = VendaResponseDTO.class)))),
+            @ApiResponse(responseCode = "200", description = "Pagina de vendas retornada com sucesso", content = @Content(array = @ArraySchema(schema = @Schema(implementation = VendaResponseDTO.class)))),
+            @ApiResponse(responseCode = "400", description = "Paginacao ou filtros invalidos", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
     public ResponseEntity<Page<VendaResponseDTO>> listar(
@@ -52,9 +54,12 @@ public class VendasController {
             @RequestParam(required = false) Boolean vendaFinalizada,
             @RequestParam(required = false) Boolean vendaCancelada,
             @RequestParam(required = false) CanalVendaOnline canalVendaOnline,
-            @RequestParam(required = false) String nomeCliente) {
-        return ResponseEntity.ok(vendaService.listar(page, size, tipoVenda, vendaFinalizada,
-                vendaCancelada, canalVendaOnline, nomeCliente));
+            @RequestParam(required = false) String nomeCliente,
+            @RequestParam(required = false) @Parameter(description = "Busca pelo nome do cliente ou pelo ID da venda (aceita 'V-123')", example = "Maria") String busca,
+            @RequestParam(required = false) @Parameter(description = "Forma de pagamento; aceita codigo ou rotulo (PIX, CARTAO_CREDITO, 'Cartao de credito'...)", example = "PIX") String formaPagamento,
+            @RequestParam(defaultValue = "false") @Parameter(description = "Quando true, omite vendas PENDENTES") boolean excluirPendentes) {
+        return ResponseEntity.ok(vendaService.listar(page, size, new VendaFiltroDTO(tipoVenda, vendaFinalizada,
+                vendaCancelada, canalVendaOnline, nomeCliente, busca, formaPagamento, excluirPendentes)));
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'FUNCIONARIO')")
@@ -127,14 +132,15 @@ public class VendasController {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/resumo")
-    @Operation(summary = "Resumo geral de vendas", description = "Retorna o resumo consolidado de vendas: total, finalizadas, canceladas e faturamento total.")
+    @Operation(summary = "Resumo geral de vendas", description = "Retorna o resumo consolidado de vendas da organizacao: total, finalizadas, canceladas, pendentes e faturamento das finalizadas.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Resumo geral de vendas", content = @Content(schema = @Schema(implementation = VendaResumoDTO.class))),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
     public ResponseEntity<VendaResumoDTO> resumo() {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        return ResponseEntity.ok(vendaService.resumo());
     }
 
     @GetMapping("/online")

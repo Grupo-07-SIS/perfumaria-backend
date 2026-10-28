@@ -833,6 +833,74 @@ class VendasControllerIntegrationTest {
     }
 
     @Test
+    @Transactional
+    @DisplayName("deve paginar no banco omitindo pendentes e filtrando por busca e pagamento")
+    void deveFiltrarHistoricoNoServidor() throws Exception {
+        Long pix = criarVendaSimples("maria@email.com", TipoVenda.PRESENCIAL, null, StatusVenda.FINALIZADA, LocalDateTime.parse("2030-01-03T10:00:00"));
+        Long credito = criarVendaSimples("joao@email.com", TipoVenda.PRESENCIAL, null, StatusVenda.CANCELADA, LocalDateTime.parse("2030-01-02T10:00:00"));
+        Long creditoLegado = criarVendaSimples("joao@email.com", TipoVenda.PRESENCIAL, null, StatusVenda.FINALIZADA, LocalDateTime.parse("2030-01-01T10:00:00"));
+        Long pendente = criarVendaSimples("maria@email.com", TipoVenda.ONLINE, CanalVendaOnline.SITE, StatusVenda.PENDENTE, LocalDateTime.parse("2030-01-04T10:00:00"));
+        jdbcTemplate.update("UPDATE Venda SET tipo = 'Pix' WHERE idVenda IN (?, ?)", pix, pendente);
+        jdbcTemplate.update("UPDATE Venda SET tipo = 'CARTAO_CREDITO' WHERE idVenda = ?", credito);
+        jdbcTemplate.update("UPDATE Venda SET tipo = 'Cartao de Credito' WHERE idVenda = ?", creditoLegado);
+
+        mockMvc.perform(get("/vendas").param("excluirPendentes", "true").param("size", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.content.length()").value(2))
+                .andExpect(jsonPath("$.content[0].id").value(pix))
+                .andExpect(jsonPath("$.content[1].id").value(credito));
+
+        mockMvc.perform(get("/vendas").param("excluirPendentes", "true").param("formaPagamento", "Cartão de crédito"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.content[0].id").value(credito))
+                .andExpect(jsonPath("$.content[1].id").value(creditoLegado));
+
+        mockMvc.perform(get("/vendas").param("excluirPendentes", "true").param("formaPagamento", "DINHEIRO"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
+
+        mockMvc.perform(get("/vendas").param("excluirPendentes", "true").param("busca", "MARIA"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(pix));
+
+        mockMvc.perform(get("/vendas").param("busca", "V-" + creditoLegado))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(creditoLegado));
+    }
+
+    @Test
+    @Transactional
+    @DisplayName("deve resumir vendas da organizacao com faturamento das finalizadas")
+    void deveRetornarResumoDeVendas() throws Exception {
+        Long finalizada = criarVendaSimples("maria@email.com", TipoVenda.ONLINE, CanalVendaOnline.SITE, StatusVenda.FINALIZADA, LocalDateTime.now());
+        Long comDesconto = criarVendaSimples("maria@email.com", TipoVenda.PRESENCIAL, null, StatusVenda.FINALIZADA, LocalDateTime.now());
+        criarVendaSimples("maria@email.com", TipoVenda.PRESENCIAL, null, StatusVenda.CANCELADA, LocalDateTime.now());
+        criarVendaSimples("maria@email.com", TipoVenda.ONLINE, CanalVendaOnline.SITE, StatusVenda.PENDENTE, LocalDateTime.now());
+        jdbcTemplate.update("UPDATE Venda SET valorFrete = 15 WHERE idVenda = ?", finalizada);
+        jdbcTemplate.update("UPDATE Venda SET desconto = 10, tipoDesconto = 'PERCENTUAL' WHERE idVenda = ?", comDesconto);
+
+        mockMvc.perform(get("/vendas/resumo"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalVendas").value(4))
+                .andExpect(jsonPath("$.vendasFinalizadas").value(2))
+                .andExpect(jsonPath("$.vendasCanceladas").value(1))
+                .andExpect(jsonPath("$.vendasPendentes").value(1))
+                .andExpect(jsonPath("$.faturamentoTotal").value(closeTo(205.0, 0.001)));
+    }
+
+    @Test
+    @WithMockUser(username = "funcionario@perfumaria.com", roles = "FUNCIONARIO")
+    @DisplayName("funcionario nao acessa o resumo financeiro de vendas")
+    void funcionarioNaoAcessaResumo() throws Exception {
+        mockMvc.perform(get("/vendas/resumo")).andExpect(status().isForbidden());
+    }
+
+    @Test
     void bancoIniciaSemHistoricoDeVendas() throws Exception {
         assertEquals(0, jdbcTemplate.queryForObject(
                 "select count(*) from Venda", Integer.class));
