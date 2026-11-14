@@ -1,10 +1,6 @@
 package com.perfumaria.config;
 
 import com.perfumaria.service.AuthLoaderService;
-import io.jsonwebtoken.ExpiredJwtException;
-import io.jsonwebtoken.MalformedJwtException;
-import io.jsonwebtoken.UnsupportedJwtException;
-import io.jsonwebtoken.security.SecurityException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
@@ -61,36 +57,31 @@ public class AutenticacaoFilter extends OncePerRequestFilter {
     }
 
     @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String path = request.getServletPath();
+        if (path.isEmpty()) path = request.getRequestURI().substring(request.getContextPath().length());
+        return ("GET".equals(request.getMethod()) && path.equals("/auth/csrf"))
+            || ("POST".equals(request.getMethod()) && java.util.Set.of("/auth/login", "/auth/logout",
+                "/auth/recuperacao-senha/iniciar", "/auth/recuperacao-senha/verificar", "/auth/recuperacao-senha/redefinir").contains(path));
+    }
+
+    @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
 
-        String username = null;
         String jwtToken = extrairToken(request);
 
         if (jwtToken != null) {
             try {
-                username = jwtTokenManager.getUsernameFromToken(jwtToken);
-
-            } catch (ExpiredJwtException e) {
-                LOGGER.warn("[AUTENTICACAO] Token expirado para o usuário '{}': {}",
-                        e.getClaims().getSubject(), e.getMessage());
-
-            } catch (MalformedJwtException e) {
-                LOGGER.warn("[AUTENTICACAO] Token com formato inválido: {}", e.getMessage());
-
-            } catch (UnsupportedJwtException e) {
-                LOGGER.warn("[AUTENTICACAO] Token com algoritmo não suportado: {}", e.getMessage());
-
-            } catch (SecurityException e) {
-                LOGGER.warn("[AUTENTICACAO] Assinatura do token inválida (possível adulteração): {}", e.getMessage());
-
-            } catch (IllegalArgumentException e) {
-                LOGGER.warn("[AUTENTICACAO] Token ausente ou vazio: {}", e.getMessage());
+                String username = jwtTokenManager.getUsernameFromToken(jwtToken);
+                if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+                    registrarAutenticacaoNoContexto(request, username, jwtToken);
+                }
+            } catch (io.jsonwebtoken.JwtException | IllegalArgumentException
+                    | org.springframework.security.core.AuthenticationException e) {
+                // Não registrar mensagens da biblioteca: podem incluir claims/tokens.
+                LOGGER.debug("[AUTENTICACAO] Credencial rejeitada");
             }
-        }
-
-        if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            registrarAutenticacaoNoContexto(request, username, jwtToken);
         }
 
         filterChain.doFilter(request, response);

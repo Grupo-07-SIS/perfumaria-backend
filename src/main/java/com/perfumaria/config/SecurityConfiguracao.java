@@ -12,7 +12,6 @@ import org.springframework.security.config.annotation.authentication.builders.Au
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configurers.CsrfConfigurer;
 import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -57,6 +56,15 @@ public class SecurityConfiguracao {
     @Autowired
     private AutenticacaoEntryPoint autenticacaoJwtEntryPoint;
 
+        @Autowired
+        private SegurancaErrorResponse errors;
+
+        @org.springframework.beans.factory.annotation.Value("${cookie.secure:true}")
+        private boolean cookieSecure;
+
+        @org.springframework.beans.factory.annotation.Value("${cors.allowed-origins:http://localhost:5173,http://localhost:3000}")
+        private String corsOrigins;
+
     /**
      * URLs que não exigem autenticação (acesso público).
      *
@@ -78,9 +86,6 @@ public class SecurityConfiguracao {
             "/webjars/**",
             "/v3/api-docs/**",
             "/actuator/*",
-            "/usuarios/login/**",
-            "/usuarios/logout/**",
-            "/auth/**",
             "/h2-console/**",
             "/h2-console/*/**",
             "/error/**",
@@ -107,22 +112,26 @@ public class SecurityConfiguracao {
                 // Habilita CORS com a configuração definida em corsConfigurationSource()
                 .cors(Customizer.withDefaults())
 
-                // Desabilita CSRF (Cross-Site Request Forgery):
-                // APIs REST stateless com JWT não precisam de proteção CSRF porque:
-                // 1. Não usam cookies para autenticação (usam header Authorization)
-                // 2. Browsers não enviam headers customizados em requisições cross-origin automaticamente
-                // ATENÇÃO: se usar cookies para armazenar o token, habilite o CSRF novamente!
-                .csrf(CsrfConfigurer<HttpSecurity>::disable)
+                // Proteção seletiva da nova operação; demais escritas por cookie são dívida legada.
+                .csrf(csrf -> csrf
+                        .csrfTokenRepository(csrfRepository())
+                        .csrfTokenRequestHandler(new org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler())
+                        .requireCsrfProtectionMatcher(request -> "PUT".equals(request.getMethod())
+                                && request.getRequestURI().equals(request.getContextPath() + "/usuarios/me/perguntas-seguranca")))
 
                 // Define quais URLs são públicas e quais exigem autenticação
                 .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers(HttpMethod.GET, "/auth/csrf").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/logout",
+                                "/auth/recuperacao-senha/iniciar", "/auth/recuperacao-senha/verificar", "/auth/recuperacao-senha/redefinir").permitAll()
                         .requestMatchers(URLS_PERMITIDAS).permitAll()  // rotas públicas
                         .anyRequest().authenticated()                  // todas as outras exigem token
                 )
 
                 // Configura o handler para erros de autenticação (token ausente/inválido → 401/403)
                 .exceptionHandling(handling -> handling
-                        .authenticationEntryPoint(autenticacaoJwtEntryPoint))
+                        .authenticationEntryPoint(autenticacaoJwtEntryPoint)
+                        .accessDeniedHandler((request, response, exception) -> errors.write(request, response, 403, "Operação não autorizada ou CSRF inválido.")))
 
                 // Define política de sessão: STATELESS
                 // O servidor NÃO cria nem armazena sessões HTTP.
@@ -190,6 +199,41 @@ public class SecurityConfiguracao {
         return new BCryptPasswordEncoder();
     }
 
+        @Bean
+        public org.springframework.security.web.csrf.CookieCsrfTokenRepository csrfRepository() {
+                var repository = new org.springframework.security.web.csrf.CookieCsrfTokenRepository();
+                repository.setHeaderName("X-CSRF-TOKEN");
+                repository.setCookieCustomizer(cookie -> cookie.sameSite("Lax").httpOnly(true)
+                        .secure(cookieSecure));
+                return repository;
+        }
+
+        @Bean
+        public org.springframework.web.filter.CorsFilter corsFilter() {
+                var filter = new org.springframework.web.filter.CorsFilter(corsConfigurationSource());
+                filter.setCorsProcessor(new org.springframework.web.cors.DefaultCorsProcessor() {
+                        @Override
+                        protected void rejectRequest(org.springframework.http.server.ServerHttpResponse response) {
+                                response.setStatusCode(org.springframework.http.HttpStatus.FORBIDDEN);
+                        }
+                        @Override
+                        public boolean processRequest(CorsConfiguration config, jakarta.servlet.http.HttpServletRequest request,
+                                        jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
+                                boolean permitido = super.processRequest(config, request, response);
+                                if (!permitido) errors.write(request, response, 403, "Origem ou operação não autorizada.");
+                                return permitido;
+                        }
+                });
+                return filter;
+        }
+
+        @Bean
+        public org.springframework.boot.web.servlet.FilterRegistrationBean<org.springframework.web.filter.CorsFilter> corsRegistration() {
+                var registration = new org.springframework.boot.web.servlet.FilterRegistrationBean<>(corsFilter());
+                registration.setEnabled(false); // CORS somente dentro da cadeia de segurança.
+                return registration;
+        }
+
     /**
      * Configura a política de CORS (Cross-Origin Resource Sharing).
      *
@@ -208,10 +252,11 @@ public class SecurityConfiguracao {
 
         // Origens permitidas — deve ser explícita quando allowCredentials=true
         // Em produção: List.of("https://meuapp.com.br")
-        configuracao.setAllowedOrigins(List.of(
-                "http://localhost:5173",  // Vite dev server
-                "http://localhost:3000"   // Create React App (alternativa)
-        ));
+        var origins = Arrays.stream(corsOrigins.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
+        if (origins.isEmpty() || origins.stream().anyMatch(s -> s.contains("*"))) {
+            throw new IllegalArgumentException("CORS exige origens explícitas");
+        }
+        configuracao.setAllowedOrigins(origins);
 
         // Necessário para que o browser envie/receba cookies nas requisições cross-origin
         configuracao.setAllowCredentials(true);
@@ -231,7 +276,7 @@ public class SecurityConfiguracao {
         configuracao.setAllowedHeaders(List.of("*"));
 
         // Expõe o header Content-Disposition para download de arquivos
-        configuracao.setExposedHeaders(List.of(HttpHeaders.CONTENT_DISPOSITION));
+        configuracao.setExposedHeaders(List.of(HttpHeaders.CONTENT_DISPOSITION, "Retry-After"));
 
         UrlBasedCorsConfigurationSource origem = new UrlBasedCorsConfigurationSource();
         origem.registerCorsConfiguration("/**", configuracao);

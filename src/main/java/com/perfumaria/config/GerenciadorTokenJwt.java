@@ -88,6 +88,7 @@ public class GerenciadorTokenJwt {
         return Jwts.builder()
                 .subject(authentication.getName())           // claim "sub": quem é o usuário
                 .claim("authorities", authorities)           // claim customizado: perfis do usuário
+                .claim("versaoAutenticacao", authentication.getPrincipal() instanceof com.perfumaria.dto.auth.UsuarioResumoDTO u ? u.getVersaoAutenticacao() : 0)
                 .issuedAt(new Date(System.currentTimeMillis()))                             // claim "iat"
                 .expiration(new Date(System.currentTimeMillis() + jwtTokenValidity * 1_000)) // claim "exp"
                 .signWith(parseSecret())                     // assina com HMAC-SHA256
@@ -133,7 +134,21 @@ public class GerenciadorTokenJwt {
      */
     public boolean validateToken(String token, UserDetails userDetails) {
         String username = getUsernameFromToken(token);
-        return username.equals(userDetails.getUsername()) && !isTokenExpired(token);
+        Claims claims = getAllClaimsFromToken(token);
+        Object versao = claims.get("versaoAutenticacao");
+        int atual = userDetails instanceof com.perfumaria.dto.auth.UsuarioResumoDTO u ? u.getVersaoAutenticacao() : 0;
+        boolean versaoValida = versao == null ? atual == 0
+                : versao instanceof Number numero && numero.longValue() == atual && numero.doubleValue() == atual;
+        return userDetails.isEnabled() && versaoValida && username.equals(userDetails.getUsername()) && !isTokenExpired(token);
+    }
+
+    /** Derivação separada por domínio; não reutiliza tokens/chaves de hash das respostas. */
+    public byte[] derivarChaveRecuperacao() {
+        try {
+            javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+            mac.init(parseSecret());
+            return mac.doFinal("perfumaria/recuperacao/limites/v1".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (java.security.GeneralSecurityException e) { throw new IllegalStateException("HMAC indisponível", e); }
     }
 
     /**

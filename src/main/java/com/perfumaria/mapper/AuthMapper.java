@@ -12,6 +12,8 @@ public class AuthMapper {
         dto.setNome(usuario.getNome());
         dto.setEmail(usuario.getEmail());
         dto.setSenha(usuario.getSenha());
+        dto.setStatus(usuario.getStatus());
+        dto.setVersaoAutenticacao(usuario.getVersaoAutenticacao());
         dto.setTipoUsuario(usuario.getTipoUsuario() != null
                 ? usuario.getTipoUsuario().getFuncao()
                 : null);

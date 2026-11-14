@@ -28,6 +28,17 @@ public class UsuarioResumoDTO implements UserDetails {
     @JsonIgnore
     @Schema(hidden = true)
     private String senha;
+    @JsonIgnore
+    private Integer status = 1;
+    @JsonIgnore
+    private int versaoAutenticacao;
+
+    @JsonIgnore
+    public Integer getStatus() { return status; }
+    public void setStatus(Integer status) { this.status = status; }
+    @JsonIgnore
+    public int getVersaoAutenticacao() { return versaoAutenticacao; }
+    public void setVersaoAutenticacao(int versao) { this.versaoAutenticacao = versao; }
 
     public UUID getId() {
         return id;
@@ -108,6 +119,6 @@ public class UsuarioResumoDTO implements UserDetails {
     @JsonIgnore
     @Override
     public boolean isEnabled() {
-        return true;
+        return Integer.valueOf(1).equals(status);
     }
 }

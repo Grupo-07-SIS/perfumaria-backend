@@ -9,11 +9,23 @@ public class Usuario {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.CHAR)
     private UUID idUsuario;
     private String nome;
     private String email;
     private String senha;
     private Integer status;
+    private int versaoAutenticacao;
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @OneToMany(mappedBy = "usuario")
+    private java.util.List<PerguntaSegurancaUsuario> perguntasSeguranca = new java.util.ArrayList<>();
+
+    public int getVersaoAutenticacao() { return versaoAutenticacao; }
+    public void setVersaoAutenticacao(int versao) { this.versaoAutenticacao = versao; }
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public java.util.List<PerguntaSegurancaUsuario> getPerguntasSeguranca() { return perguntasSeguranca; }
 
     @ManyToOne
     @JoinColumn(name = "fkTipoUsuario")
