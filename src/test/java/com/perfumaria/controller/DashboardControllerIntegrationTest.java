@@ -19,7 +19,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
+// Isolar os dados seed das escritas feitas pelos demais testes de integração.
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:dashboard-test;DB_CLOSE_DELAY=-1")
 @ActiveProfiles("test")
 @WithMockUser(username = "admin@perfumaria.com", roles = "ADMIN")
 class DashboardControllerIntegrationTest {
