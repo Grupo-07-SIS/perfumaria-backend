@@ -16,6 +16,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -27,7 +28,7 @@ public class DecantsPrecoController {
         private DecantsPrecoService decantsPrecoService;
 
     @GetMapping
-    @Operation(summary = "Listar todos os preços de decants", description = "Retorna a tabela completa de precos de decants para todos os produtos.")
+    @Operation(summary = "Listar precos ativos de decants", description = "Retorna apenas precos ativos vinculados a perfumes ativos, com filtros aplicados antes da paginacao.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Pagina de precos de decants retornada com sucesso"),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
@@ -35,12 +36,13 @@ public class DecantsPrecoController {
         public ResponseEntity<Page<DecantsPrecoResponseDTO>> listar(
                         @RequestParam(defaultValue = "0") int page,
                         @RequestParam(defaultValue = "20") int size,
-                        @RequestParam(required = false) Long perfumeId) {
-                return ResponseEntity.ok(decantsPrecoService.listar(page, size, perfumeId));
+                        @RequestParam(required = false) Long perfumeId,
+                        @RequestParam(required = false) String busca) {
+                return ResponseEntity.ok(decantsPrecoService.listar(page, size, perfumeId, busca));
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Buscar preço de decant por ID", description = "Busca o registro de preco de decant pelo seu identificador unico.")
+    @Operation(summary = "Buscar preço de decant por ID", description = "Busca um preco ativo vinculado a um perfume ativo. Registros inativos retornam 404.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Preco de decant encontrado", content = @Content(schema = @Schema(implementation = DecantsPrecoResponseDTO.class))),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
@@ -59,10 +61,12 @@ public class DecantsPrecoController {
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
             @ApiResponse(responseCode = "409", description = "Produto ja possui preco de decant", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
-        public ResponseEntity<DecantsPrecoResponseDTO> criar(@Valid @RequestBody DecantsPrecoRequestDTO request) {
-                return ResponseEntity.status(HttpStatus.CREATED).body(decantsPrecoService.criar(request));
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<DecantsPrecoResponseDTO> criar(@Valid @RequestBody DecantsPrecoRequestDTO request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(decantsPrecoService.criar(request));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
     @Operation(summary = "Atualizar preço de decant", description = "Atualiza os precos de decant de um registro existente.")
     @ApiResponses({
@@ -74,12 +78,13 @@ public class DecantsPrecoController {
     })
     public ResponseEntity<DecantsPrecoResponseDTO> atualizar(
             @PathVariable @Parameter(description = "ID do registro de preco", example = "1") Long id,
-                        @Valid @RequestBody DecantsPrecoRequestDTO request) {
-                return ResponseEntity.ok(decantsPrecoService.atualizar(id, request));
+            @Valid @RequestBody DecantsPrecoRequestDTO request) {
+        return ResponseEntity.ok(decantsPrecoService.atualizar(id, request));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
-    @Operation(summary = "Remover preço de decant", description = "Remove um registro de preco de decant pelo seu ID.")
+    @Operation(summary = "Inativar preco de decant", description = "Inativa definitivamente o registro, preservando precos e vinculo com o perfume. Nao permite reativacao nem reutilizacao em outro produto.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Preco de decant removido com sucesso"),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),

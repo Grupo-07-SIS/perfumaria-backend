@@ -5,6 +5,16 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(description = "Resposta padrao de erro")
 public class ErrorResponseDTO {
 
+    private java.util.Map<String, String> fields;
+
+    public java.util.Map<String, String> getFields() {
+        return fields;
+    }
+
+    public void setFields(java.util.Map<String, String> fields) {
+        this.fields = fields;
+    }
+
     @Schema(description = "Data e hora do erro", example = "2026-04-08T10:30:00")
     private String timestamp;
 

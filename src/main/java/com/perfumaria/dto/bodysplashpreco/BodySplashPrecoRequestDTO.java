@@ -2,6 +2,8 @@ package com.perfumaria.dto.bodysplashpreco;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.PositiveOrZero;
 
 import java.math.BigDecimal;
 
@@ -13,18 +15,23 @@ public class BodySplashPrecoRequestDTO {
     private Long produtoId;
 
     @Schema(description = "Preço do body splash de 10ml", example = "20.00")
+    @PositiveOrZero @Digits(integer = 8, fraction = 2)
     private BigDecimal preco10ml;
 
     @Schema(description = "Preço do body splash de 15ml", example = "30.00")
+    @PositiveOrZero @Digits(integer = 8, fraction = 2)
     private BigDecimal preco15ml;
 
     @Schema(description = "Preço do body splash de 20ml", example = "40.00")
+    @PositiveOrZero @Digits(integer = 8, fraction = 2)
     private BigDecimal preco20ml;
 
     @Schema(description = "Preço do body splash de 25ml", example = "50.00")
+    @PositiveOrZero @Digits(integer = 8, fraction = 2)
     private BigDecimal preco25ml;
 
     @Schema(description = "Preço do body splash de 30ml", example = "60.00")
+    @PositiveOrZero @Digits(integer = 8, fraction = 2)
     private BigDecimal preco30ml;
 
     public Long getProdutoId() {

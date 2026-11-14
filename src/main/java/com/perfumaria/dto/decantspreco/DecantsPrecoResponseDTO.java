@@ -10,6 +10,17 @@ public class DecantsPrecoResponseDTO {
     @Schema(description = "ID do registro", example = "1")
     private Long id;
 
+    @Schema(description = "Status (1=ativo, 0=inativo definitivamente)", example = "1")
+    private Integer status;
+
+    public Integer getStatus() {
+        return status;
+    }
+
+    public void setStatus(Integer status) {
+        this.status = status;
+    }
+
     @Schema(description = "ID do perfume", example = "1")
     private Long perfumeId;
 

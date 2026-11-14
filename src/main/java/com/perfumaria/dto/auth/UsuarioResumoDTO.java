@@ -1,14 +1,16 @@
 package com.perfumaria.dto.auth;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-import io.swagger.v3.oas.annotations.media.Schema;
+import java.util.Collection;
+import java.util.List;
+import java.util.UUID;
+
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
-import java.util.Collection;
-import java.util.List;
-import java.util.UUID;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import io.swagger.v3.oas.annotations.media.Schema;
 
 @Schema(description = "Resumo do usuário autenticado")
 public class UsuarioResumoDTO implements UserDetails {
@@ -26,6 +28,15 @@ public class UsuarioResumoDTO implements UserDetails {
     private String tipoUsuario;
 
     @JsonIgnore
+    private boolean enabled;
+
+    @Schema(description = "ID da organização do usuário autenticado", example = "1", nullable = true)
+    private Long idOrganizacao;
+
+    @Schema(description = "Indica se o usuario e dono da organizacao")
+    private boolean donoOrganizacao;
+
+    @JsonIgnore
     @Schema(hidden = true)
     private String senha;
     @JsonIgnore
@@ -35,7 +46,7 @@ public class UsuarioResumoDTO implements UserDetails {
 
     @JsonIgnore
     public Integer getStatus() { return status; }
-    public void setStatus(Integer status) { this.status = status; }
+    public void setStatus(Integer status) { this.status = status; this.enabled = Integer.valueOf(1).equals(status); }
     @JsonIgnore
     public int getVersaoAutenticacao() { return versaoAutenticacao; }
     public void setVersaoAutenticacao(int versao) { this.versaoAutenticacao = versao; }
@@ -72,12 +83,28 @@ public class UsuarioResumoDTO implements UserDetails {
         this.tipoUsuario = tipoUsuario;
     }
 
+    public Long getIdOrganizacao() {
+        return idOrganizacao;
+    }
+
+    public void setIdOrganizacao(Long idOrganizacao) {
+        this.idOrganizacao = idOrganizacao;
+    }
+
+    public boolean isDonoOrganizacao() { return donoOrganizacao; }
+
+    public void setDonoOrganizacao(boolean donoOrganizacao) { this.donoOrganizacao = donoOrganizacao; }
+
     public String getSenha() {
         return senha;
     }
 
     public void setSenha(String senha) {
         this.senha = senha;
+    }
+
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
     }
 
     @JsonIgnore
@@ -119,6 +146,6 @@ public class UsuarioResumoDTO implements UserDetails {
     @JsonIgnore
     @Override
     public boolean isEnabled() {
-        return Integer.valueOf(1).equals(status);
+        return enabled;
     }
 }

@@ -8,25 +8,21 @@ public class DashboardKpisDTO {
     private VendasPeriodoDTO vendasPeriodo;
     private IndicadorComparativoDTO faturamentoPeriodo;
     private IndicadorComparativoDTO margemLucro;
-    private Long clientesCadastrados;
     private Long produtosCriticos;
 
     public DashboardKpisDTO(VendasPeriodoDTO vendasPeriodo,
                             IndicadorComparativoDTO faturamentoPeriodo,
                             IndicadorComparativoDTO margemLucro,
-                            Long clientesCadastrados,
                             Long produtosCriticos) {
         this.vendasPeriodo = vendasPeriodo;
         this.faturamentoPeriodo = faturamentoPeriodo;
         this.margemLucro = margemLucro;
-        this.clientesCadastrados = clientesCadastrados;
         this.produtosCriticos = produtosCriticos;
     }
 
     public VendasPeriodoDTO getVendasPeriodo() { return vendasPeriodo; }
     public IndicadorComparativoDTO getFaturamentoPeriodo() { return faturamentoPeriodo; }
     public IndicadorComparativoDTO getMargemLucro() { return margemLucro; }
-    public Long getClientesCadastrados() { return clientesCadastrados; }
     public Long getProdutosCriticos() { return produtosCriticos; }
 
     public static class VendasPeriodoDTO {

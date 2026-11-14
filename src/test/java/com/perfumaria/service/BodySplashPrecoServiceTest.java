@@ -4,7 +4,10 @@ import com.perfumaria.dto.bodysplashpreco.BodySplashPrecoRequestDTO;
 import com.perfumaria.dto.bodysplashpreco.BodySplashPrecoResponseDTO;
 import com.perfumaria.exception.RecursoNaoEncontradoException;
 import com.perfumaria.model.BodySplashPreco;
+import com.perfumaria.model.Categoria;
 import com.perfumaria.model.Produto;
+import com.perfumaria.model.TipoProduto;
+import com.perfumaria.model.Organizacao;
 import com.perfumaria.repository.BodySplashPrecoRepository;
 import com.perfumaria.repository.ProdutoRepository;
 import org.junit.jupiter.api.DisplayName;
@@ -28,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.lenient;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("BodySplashPrecoService - Testes Unitários")
@@ -39,6 +43,9 @@ class BodySplashPrecoServiceTest {
     @Mock
     private ProdutoRepository produtoRepository;
 
+    @Mock
+    private OrganizacaoAutenticadaService organizacaoAutenticadaService;
+
     @InjectMocks
     private BodySplashPrecoService bodySplashPrecoService;
 
@@ -47,6 +54,13 @@ class BodySplashPrecoServiceTest {
         Produto p = new Produto();
         p.setIdProduto(id);
         p.setNome(nome);
+        p.setStatus(1);
+        TipoProduto tipoProduto = new TipoProduto();
+        tipoProduto.setCodigo("BODY_SPLASH");
+        p.setTipoProduto(tipoProduto);
+        Categoria categoria = new Categoria();
+        categoria.setNome("Body Splash");
+        p.setCategoria(categoria);
         return p;
     }
 
@@ -85,7 +99,7 @@ class BodySplashPrecoServiceTest {
         void deveRetornarLista() {
             Produto p1 = buildProduto(1L, "Body Splash Sauvage");
             Produto p2 = buildProduto(2L, "Body Splash Bleu");
-                when(bodySplashPrecoRepository.findAll(any(Pageable.class)))
+                when(bodySplashPrecoRepository.buscarAtivos(eq(null), eq(null), any(Pageable.class)))
                     .thenReturn(new PageImpl<>(List.of(buildEntity(1L, p1), buildEntity(2L, p2))));
 
                 Page<BodySplashPrecoResponseDTO> resultado = bodySplashPrecoService.listar(0, 20, null);
@@ -101,7 +115,7 @@ class BodySplashPrecoServiceTest {
             @DisplayName("deve filtrar por produto")
             void deveFiltrarPorProduto() {
                 Produto produto = buildProduto(1L, "Body Splash Sauvage");
-                when(bodySplashPrecoRepository.findByProduto_IdProduto(eq(1L), any(Pageable.class)))
+                when(bodySplashPrecoRepository.buscarAtivos(eq(1L), eq(null), any(Pageable.class)))
                     .thenReturn(new PageImpl<>(List.of(buildEntity(1L, produto))));
 
                 Page<BodySplashPrecoResponseDTO> resultado = bodySplashPrecoService.listar(0, 20, 1L);
@@ -156,6 +170,58 @@ class BodySplashPrecoServiceTest {
     @Nested
     @DisplayName("criar()")
     class Criar {
+
+        @Test
+        @DisplayName("não deve criar preço para produto de outra organização")
+        void naoDeveCriarParaOutraOrganizacao() {
+            Organizacao daSessao = new Organizacao();
+            daSessao.setIdOrganizacao(1L);
+            Organizacao deOutro = new Organizacao();
+            deOutro.setIdOrganizacao(2L);
+            Produto produto = buildProduto(1L, "Body Splash");
+            produto.setOrganizacao(deOutro);
+            when(organizacaoAutenticadaService.obterSeAutenticado()).thenReturn(java.util.Optional.of(daSessao));
+            when(produtoRepository.findById(1L)).thenReturn(java.util.Optional.of(produto));
+
+            assertThrows(RecursoNaoEncontradoException.class,
+                    () -> bodySplashPrecoService.criar(buildRequest(1L)));
+            verify(bodySplashPrecoRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("não deve persistir preço fracionado negativo")
+        void naoDeveCriarPrecoNegativo() {
+            BodySplashPrecoRequestDTO request = buildRequest(1L);
+            request.setPreco10ml(new BigDecimal("-0.01"));
+
+            assertThrows(com.perfumaria.exception.DadosInvalidosException.class,
+                    () -> bodySplashPrecoService.criar(request));
+            verifyNoInteractions(bodySplashPrecoRepository, produtoRepository);
+        }
+
+        @Test
+        @DisplayName("não deve ler, atualizar ou remover preço de outra organização")
+        void naoDeveAcessarPrecoDeOutraOrganizacao() {
+            Organizacao daSessao = new Organizacao();
+            daSessao.setIdOrganizacao(1L);
+            Organizacao deOutro = new Organizacao();
+            deOutro.setIdOrganizacao(2L);
+            Produto produto = buildProduto(1L, "Body Splash");
+            produto.setOrganizacao(deOutro);
+            BodySplashPreco entity = buildEntity(10L, produto);
+            when(organizacaoAutenticadaService.obterSeAutenticado()).thenReturn(java.util.Optional.of(daSessao));
+            when(bodySplashPrecoRepository.findById(10L)).thenReturn(java.util.Optional.of(entity));
+
+            assertAll(
+                    () -> assertThrows(RecursoNaoEncontradoException.class,
+                            () -> bodySplashPrecoService.buscarPorId(10L)),
+                    () -> assertThrows(RecursoNaoEncontradoException.class,
+                            () -> bodySplashPrecoService.atualizar(10L, buildRequest(1L))),
+                    () -> assertThrows(RecursoNaoEncontradoException.class,
+                            () -> bodySplashPrecoService.remover(10L))
+            );
+            verify(bodySplashPrecoRepository, never()).save(any());
+        }
 
         @Test
         @DisplayName("deve criar preço com sucesso")
@@ -285,17 +351,20 @@ class BodySplashPrecoServiceTest {
         @Test
         @DisplayName("deve remover registro existente")
         void deveRemover() {
-            when(bodySplashPrecoRepository.existsById(1L)).thenReturn(true);
+            BodySplashPreco entity = buildEntity(1L, buildProduto(1L, "Body Splash"));
+            when(bodySplashPrecoRepository.findById(1L)).thenReturn(Optional.of(entity));
 
             bodySplashPrecoService.remover(1L);
 
-            verify(bodySplashPrecoRepository).deleteById(1L);
+            assertEquals(0, entity.getStatus());
+            verify(bodySplashPrecoRepository).save(entity);
+            verify(bodySplashPrecoRepository, never()).deleteById(anyLong());
         }
 
         @Test
         @DisplayName("deve lançar 404 quando registro não encontrado")
         void deveLancar404() {
-            when(bodySplashPrecoRepository.existsById(99L)).thenReturn(false);
+            when(bodySplashPrecoRepository.findById(99L)).thenReturn(Optional.empty());
 
             assertThrows(RecursoNaoEncontradoException.class,
                     () -> bodySplashPrecoService.remover(99L));

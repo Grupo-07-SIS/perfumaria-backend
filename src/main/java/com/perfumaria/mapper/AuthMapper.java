@@ -14,9 +14,15 @@ public class AuthMapper {
         dto.setSenha(usuario.getSenha());
         dto.setStatus(usuario.getStatus());
         dto.setVersaoAutenticacao(usuario.getVersaoAutenticacao());
+        dto.setEnabled(Integer.valueOf(1).equals(usuario.getStatus()));
         dto.setTipoUsuario(usuario.getTipoUsuario() != null
                 ? usuario.getTipoUsuario().getFuncao()
                 : null);
+        dto.setIdOrganizacao(usuario.getOrganizacao() != null
+            ? usuario.getOrganizacao().getIdOrganizacao()
+            : null);
+        dto.setDonoOrganizacao(usuario.getOrganizacao() != null && usuario.getOrganizacao().getDono() != null
+            && usuario.getIdUsuario().equals(usuario.getOrganizacao().getDono().getIdUsuario()));
         return dto;
     }
 

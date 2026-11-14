@@ -5,6 +5,9 @@ import com.perfumaria.dto.dashboard.EstoqueCriticoResponse;
 import com.perfumaria.dto.dashboard.DistribuicaoCategoriasResponse;
 import com.perfumaria.dto.dashboard.TopProdutosResponse;
 import com.perfumaria.dto.dashboard.VendasRecentesResponse;
+import com.perfumaria.dto.dashboard.VendasPorCanalResponse;
+import com.perfumaria.dto.dashboard.SerieTemporalResponseDTO;
+import com.perfumaria.dto.dashboard.AgrupamentoTemporal;
 import com.perfumaria.dto.error.ErrorResponseDTO;
 import com.perfumaria.service.DashboardService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -53,6 +56,14 @@ public class DashboardController {
         return ResponseEntity.ok(dashboardService.buscarKpis(dataInicio, dataFim));
     }
 
+    @GetMapping("/vendas-por-canal")
+    @Operation(summary = "Vendas finalizadas por canal", description = "Conta vendas presenciais, WhatsApp e Site da organizacao autenticada no periodo inclusivo informado.")
+    public ResponseEntity<VendasPorCanalResponse> buscarVendasPorCanal(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim) {
+        return ResponseEntity.ok(dashboardService.buscarVendasPorCanal(dataInicio, dataFim));
+    }
+
     @GetMapping("/estoque-critico")
     @Operation(summary = "Produtos com estoque crítico", description = "Retorna os quatro produtos mais críticos, priorizando os esgotados.")
     public ResponseEntity<EstoqueCriticoResponse> buscarEstoqueCritico() {
@@ -79,5 +90,21 @@ public class DashboardController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim) {
         return ResponseEntity.ok(dashboardService.buscarTopProdutos(dataInicio, dataFim));
+    }
+
+    @GetMapping("/series-temporais")
+    @Operation(summary = "Séries temporais do dashboard",
+            description = "Agrega vendas por hora, dia ou mês no fuso local America/Sao_Paulo. Intervalo inclusivo.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Série agregada com buckets vazios preenchidos"),
+            @ApiResponse(responseCode = "400", description = "Datas ausentes/invertidas ou agrupamento inválido"),
+            @ApiResponse(responseCode = "401", description = "Não autenticado"),
+            @ApiResponse(responseCode = "403", description = "Acesso restrito a administradores")
+    })
+    public ResponseEntity<SerieTemporalResponseDTO> buscarSerieTemporal(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim,
+            @RequestParam AgrupamentoTemporal agrupamento) {
+        return ResponseEntity.ok(dashboardService.buscarSerieTemporal(dataInicio, dataFim, agrupamento));
     }
 }

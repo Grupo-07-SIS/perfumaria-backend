@@ -9,7 +9,7 @@ public class VendaRecenteDTO {
     private String nome;
 
     @Schema(description = "Data e hora da venda (ISO-8601)", example = "2026-05-26T14:30:00")
-    private String dataHora;
+    private String dataHoraVenda;
 
     @Schema(description = "Meio de pagamento", example = "PIX")
     private String meioPagamento;
@@ -23,8 +23,8 @@ public class VendaRecenteDTO {
     public String getNome() { return nome; }
     public void setNome(String nome) { this.nome = nome; }
 
-    public String getDataHora() { return dataHora; }
-    public void setDataHora(String dataHora) { this.dataHora = dataHora; }
+    public String getDataHoraVenda() { return dataHoraVenda; }
+    public void setDataHoraVenda(String dataHoraVenda) { this.dataHoraVenda = dataHoraVenda; }
 
     public String getMeioPagamento() { return meioPagamento; }
     public void setMeioPagamento(String meioPagamento) { this.meioPagamento = meioPagamento; }

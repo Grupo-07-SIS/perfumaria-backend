@@ -17,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.doReturn;
 
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:seguranca-persistencia;DB_CLOSE_DELAY=-1")
+@org.springframework.test.context.ActiveProfiles("test")
 class SegurancaPersistenciaIntegrationTest {
     @Autowired PerguntasSegurancaService service;
     @Autowired RecuperacaoSenhaService recovery;

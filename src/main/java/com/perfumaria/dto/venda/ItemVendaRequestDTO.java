@@ -13,7 +13,7 @@ public class ItemVendaRequestDTO {
 
     @NotNull
     @Min(1)
-    @Schema(description = "Quantidade vendida", example = "2")
+    @Schema(description = "Quantidade vendida", example = "1")
     private Integer quantidade;
 
     public Long getProdutoId() {

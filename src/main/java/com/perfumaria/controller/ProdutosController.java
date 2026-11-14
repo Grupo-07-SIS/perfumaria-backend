@@ -3,6 +3,7 @@ package com.perfumaria.controller;
 import com.perfumaria.dto.error.ErrorResponseDTO;
 import com.perfumaria.dto.produto.ProdutoRequestDTO;
 import com.perfumaria.dto.produto.ProdutoResponseDTO;
+import com.perfumaria.dto.produto.ProdutoSelectDTO;
 import com.perfumaria.service.ProdutoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -30,7 +31,7 @@ public class ProdutosController {
     private ProdutoService produtoService;
 
     @GetMapping
-    @Operation(summary = "Listar todos os produtos", description = "Retorna a lista completa de produtos cadastrados, com dados de categoria e organizacao.")
+    @Operation(summary = "Listar produtos", description = "Retorna produtos ativos por padrao. Use status=0 para consultar os produtos inativados definitivamente.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Lista de produtos retornada com sucesso", content = @Content(array = @ArraySchema(schema = @Schema(implementation = ProdutoResponseDTO.class)))),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
@@ -42,12 +43,15 @@ public class ProdutosController {
                         @RequestParam(required = false) String marca,
                         @RequestParam(required = false) String nome,
                         @RequestParam(required = false) Long categoriaId,
+                        @RequestParam(required = false) Integer estoqueMin,
+                        @RequestParam(required = false) Integer estoqueMax,
+                        @RequestParam(required = false) String tipoProduto,
                         @RequestParam(defaultValue = "nome,asc") String ordenacao) {
                 return ResponseEntity.ok(produtoService.listar(page, size, status, marca, nome, categoriaId,
-                                ordenacao));
+                                ordenacao, estoqueMin, estoqueMax, tipoProduto));
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/id/{id}")
     @Operation(summary = "Buscar produto por ID", description = "Busca um produto especifico pelo seu identificador unico.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Produto encontrado", content = @Content(schema = @Schema(implementation = ProdutoResponseDTO.class))),
@@ -72,7 +76,7 @@ public class ProdutosController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Atualizar produto", description = "Atualiza os dados de um produto existente.")
+    @Operation(summary = "Atualizar produto", description = "Atualiza os dados de um produto ativo. Produtos inativados definitivamente nao podem ser alterados nem reativados.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Produto atualizado com sucesso", content = @Content(schema = @Schema(implementation = ProdutoResponseDTO.class))),
             @ApiResponse(responseCode = "400", description = "Dados invalidos", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
@@ -86,7 +90,7 @@ public class ProdutosController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Remover produto", description = "Remove um produto do sistema pelo seu ID.")
+    @Operation(summary = "Inativar produto", description = "Inativa definitivamente o produto e seus precos fracionados, preservando vinculos e historico de vendas. Nao permite reativacao; cadastre um novo produto para novos vinculos.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Produto removido com sucesso"),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
@@ -107,5 +111,24 @@ public class ProdutosController {
     public ResponseEntity<List<ProdutoResponseDTO>> buscarPorNome(
             @RequestParam @Parameter(description = "Termo de busca pelo nome do produto", example = "Sauvage") String nome) {
         return ResponseEntity.ok(produtoService.buscarPorNome(nome));
+    }
+
+    @GetMapping("/categoria/{nomeCategoria}")
+    @Operation(summary = "Buscar produtos por categoria", description = "Retorna os produtos da categoria informada, com apenas id e nome para uso em selects.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Produtos encontrados", content = @Content(array = @ArraySchema(schema = @Schema(implementation = ProdutoSelectDTO.class)))),
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Categoria nao encontrada", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    public ResponseEntity<List<ProdutoSelectDTO>> buscarPorCategoriaNome(
+            @PathVariable @Parameter(description = "Nome da categoria", example = "Perfume") String nomeCategoria) {
+        return ResponseEntity.ok(produtoService.buscarPorCategoriaNome(nomeCategoria));
+    }
+
+    @GetMapping("/{nomeCategoria}")
+    @Operation(summary = "Buscar produtos por categoria pelo nome em URL", description = "Alias para /produtos/categoria/{nomeCategoria}. Ex.: /produtos/Perfume e /produtos/Body%20Splash.")
+    public ResponseEntity<List<ProdutoSelectDTO>> buscarPorCategoriaNomeAlias(
+            @PathVariable @Parameter(description = "Nome da categoria", example = "Perfume") String nomeCategoria) {
+        return ResponseEntity.ok(produtoService.buscarPorCategoriaNome(nomeCategoria));
     }
 }

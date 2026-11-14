@@ -5,12 +5,18 @@ import com.perfumaria.dto.fornecedor.FornecedorRequestDTO;
 import com.perfumaria.dto.fornecedor.FornecedorResponseDTO;
 import com.perfumaria.exception.DadosInvalidosException;
 import com.perfumaria.exception.EmailDuplicadoException;
+import com.perfumaria.exception.TelefoneDuplicadoException;
 import com.perfumaria.exception.RecursoNaoEncontradoException;
 import com.perfumaria.model.Endereco;
 import com.perfumaria.model.Fornecedor;
 import com.perfumaria.model.Organizacao;
+import com.perfumaria.model.Usuario;
 import com.perfumaria.repository.FornecedorRepository;
 import com.perfumaria.repository.OrganizacaoRepository;
+import com.perfumaria.repository.UsuarioRepository;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -19,12 +25,15 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -53,8 +62,22 @@ class FornecedorServiceTest {
     @Mock
     private OrganizacaoRepository organizacaoRepository;
 
+    @Mock
+    private UsuarioRepository usuarioRepository;
+
     @InjectMocks
     private FornecedorService fornecedorService;
+
+    @BeforeEach
+    void configurarOrganizacaoAutenticada() {
+        ReflectionTestUtils.setField(fornecedorService, "organizacaoAutenticadaService",
+                new OrganizacaoAutenticadaService(usuarioRepository));
+    }
+
+    @AfterEach
+    void limparContextoDeSeguranca() {
+        SecurityContextHolder.clearContext();
+    }
 
     // ---------- Helpers ----------
     private Organizacao buildOrganizacao(Long id) {
@@ -124,6 +147,26 @@ class FornecedorServiceTest {
                     () -> assertEquals(1L, resultado.get(0).getFkOrganizacao())
             );
             verify(fornecedorRepository).findAll();
+        }
+
+        @Test
+        @DisplayName("lista somente fornecedores da organização autenticada")
+        void filtraFornecedoresPorOrganizacao() {
+            Fornecedor daOrganizacao = buildFornecedor(1L, "Natura", "natura@email.com");
+            Fornecedor deOutraOrganizacao = buildFornecedor(2L, "Concorrente", "outro@email.com");
+            deOutraOrganizacao.setOrganizacao(buildOrganizacao(2L));
+            Usuario autenticado = new Usuario();
+            autenticado.setEmail("admin@test.com");
+            autenticado.setOrganizacao(buildOrganizacao(1L));
+            SecurityContextHolder.getContext().setAuthentication(
+                    new UsernamePasswordAuthenticationToken("admin@test.com", null, Collections.emptyList()));
+            when(usuarioRepository.findByEmail("admin@test.com")).thenReturn(Optional.of(autenticado));
+            when(fornecedorRepository.findAll()).thenReturn(List.of(daOrganizacao, deOutraOrganizacao));
+
+            List<FornecedorResponseDTO> resultado = fornecedorService.listar(null);
+
+            assertEquals(1, resultado.size());
+            assertEquals("Natura", resultado.get(0).getNome());
         }
 
         @Test
@@ -197,6 +240,17 @@ class FornecedorServiceTest {
             // Act + Assert
             assertThrows(RecursoNaoEncontradoException.class, () -> fornecedorService.buscarPorId(999L));
         }
+
+        @Test
+        @DisplayName("deve ocultar fornecedor de outra organização")
+        void deveOcultarOutraOrganizacao() {
+            Fornecedor deOutraOrganizacao = buildFornecedor(12L, "Outro", "outro@email.com");
+            deOutraOrganizacao.setOrganizacao(buildOrganizacao(2L));
+            autenticarUsuario("admin@perfumaria.com", buildOrganizacao(1L));
+            when(fornecedorRepository.findById(12L)).thenReturn(Optional.of(deOutraOrganizacao));
+
+            assertThrows(RecursoNaoEncontradoException.class, () -> fornecedorService.buscarPorId(12L));
+        }
     }
 
     // ============================================================
@@ -205,6 +259,16 @@ class FornecedorServiceTest {
     @Nested
     @DisplayName("criar()")
     class Criar {
+
+        @Test
+        void rejeitaTelefoneDuplicadoNormalizado() {
+            FornecedorRequestDTO request = buildRequest("Natura", " CONTATO@NATURA.COM ", 1L);
+            request.setTelefone("(11) 98765-4321");
+            when(fornecedorRepository.existsByTelefone("11987654321")).thenReturn(true);
+            assertEquals("contato@natura.com", request.getEmail());
+            assertThrows(TelefoneDuplicadoException.class, () -> fornecedorService.criar(request));
+            verify(fornecedorRepository, never()).save(any());
+        }
 
         @Test
         @DisplayName("deve criar fornecedor com dados válidos")
@@ -235,6 +299,23 @@ class FornecedorServiceTest {
                     () -> assertNotNull(salvo.getOrganizacao())
             );
             assertEquals(42L, resp.getId());
+        }
+
+        @Test
+        @DisplayName("deve ignorar fkOrganizacao do frontend e usar organização do usuário autenticado")
+        void deveIgnorarOrganizacaoDoFrontend() {
+            Organizacao organizacaoAutenticada = buildOrganizacao(7L);
+            autenticarUsuario("admin@perfumaria.com", organizacaoAutenticada);
+            FornecedorRequestDTO req = buildRequest("Natura", "contato@natura.com", 999L);
+            when(fornecedorRepository.save(any(Fornecedor.class))).thenAnswer(inv -> inv.getArgument(0));
+
+            assertDoesNotThrow(() -> fornecedorService.criar(req));
+
+            ArgumentCaptor<Fornecedor> captor = ArgumentCaptor.forClass(Fornecedor.class);
+            verify(fornecedorRepository).save(captor.capture());
+            assertSame(organizacaoAutenticada, captor.getValue().getOrganizacao());
+            verify(usuarioRepository).findByEmail("admin@perfumaria.com");
+            verify(organizacaoRepository, never()).findById(any());
         }
 
         @Test
@@ -287,6 +368,15 @@ class FornecedorServiceTest {
     class Atualizar {
 
         @Test
+        void rejeitaTelefoneDeOutroFornecedor() {
+            when(fornecedorRepository.findById(5L)).thenReturn(Optional.of(buildFornecedor(5L, "Natura", "contato@natura.com")));
+            when(fornecedorRepository.existsByTelefoneAndIdFornecedorNot("11987654321", 5L)).thenReturn(true);
+            assertThrows(TelefoneDuplicadoException.class,
+                    () -> fornecedorService.atualizar(5L, buildRequest("Natura", "contato@natura.com", 1L)));
+            verify(fornecedorRepository, never()).save(any());
+        }
+
+        @Test
         @DisplayName("deve atualizar fornecedor existente com dados válidos")
         void deveAtualizarFornecedorValido() {
             // Arrange
@@ -308,6 +398,37 @@ class FornecedorServiceTest {
                     () -> assertEquals("12345678000195", existente.getCnpj()),
                     () -> assertEquals("novo@natura.com", existente.getEmail())
             );
+        }
+
+        @Test
+        @DisplayName("não deve atualizar fornecedor de outra organização")
+        void naoDeveAtualizarOutraOrganizacao() {
+            Fornecedor deOutraOrganizacao = buildFornecedor(12L, "Outro", "outro@email.com");
+            deOutraOrganizacao.setOrganizacao(buildOrganizacao(2L));
+            autenticarUsuario("admin@perfumaria.com", buildOrganizacao(1L));
+            when(fornecedorRepository.findById(12L)).thenReturn(Optional.of(deOutraOrganizacao));
+
+            assertThrows(RecursoNaoEncontradoException.class,
+                    () -> fornecedorService.atualizar(12L, buildRequest("Alterado", "novo@email.com", 1L)));
+            verify(fornecedorRepository, never()).save(any(Fornecedor.class));
+        }
+
+        @Test
+        @DisplayName("deve manter organização do usuário autenticado quando update omite fkOrganizacao")
+        void deveUsarOrganizacaoDoUsuarioAutenticado() {
+            Organizacao organizacaoAutenticada = buildOrganizacao(7L);
+            autenticarUsuario("admin@perfumaria.com", organizacaoAutenticada);
+            Fornecedor existente = buildFornecedor(5L, "Natura", "contato@natura.com");
+            existente.setOrganizacao(organizacaoAutenticada);
+            when(fornecedorRepository.findById(5L)).thenReturn(Optional.of(existente));
+            when(fornecedorRepository.save(any(Fornecedor.class))).thenAnswer(inv -> inv.getArgument(0));
+            FornecedorRequestDTO req = buildRequest("Natura Atualizada", "contato@natura.com", null);
+
+            assertDoesNotThrow(() -> fornecedorService.atualizar(5L, req));
+
+            assertSame(organizacaoAutenticada, existente.getOrganizacao());
+            verify(usuarioRepository).findByEmail("admin@perfumaria.com");
+            verify(organizacaoRepository, never()).findById(any());
         }
 
         @Test
@@ -403,6 +524,15 @@ class FornecedorServiceTest {
         }
     }
 
+    private void autenticarUsuario(String email, Organizacao organizacao) {
+        Usuario usuario = new Usuario();
+        usuario.setEmail(email);
+        usuario.setOrganizacao(organizacao);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(email, null, Collections.emptyList()));
+        when(usuarioRepository.findByEmail(email)).thenReturn(Optional.of(usuario));
+    }
+
     // ============================================================
     // remover()
     // ============================================================
@@ -414,24 +544,36 @@ class FornecedorServiceTest {
         @DisplayName("deve excluir fornecedor existente (deleção física)")
         void deveExcluirFornecedorExistente() {
             // Arrange
-            when(fornecedorRepository.existsById(7L)).thenReturn(true);
+            when(fornecedorRepository.findById(7L)).thenReturn(Optional.of(buildFornecedor(7L, "Natura", "natura@email.com")));
 
             // Act
             fornecedorService.remover(7L);
 
             // Assert
-            verify(fornecedorRepository, times(1)).deleteById(7L);
+            verify(fornecedorRepository, times(1)).delete(any(Fornecedor.class));
         }
 
         @Test
         @DisplayName("deve lançar RecursoNaoEncontradoException quando fornecedor não existe")
         void deveLancarQuandoFornecedorNaoExiste() {
             // Arrange
-            when(fornecedorRepository.existsById(999L)).thenReturn(false);
+            when(fornecedorRepository.findById(999L)).thenReturn(Optional.empty());
 
             // Act + Assert
             assertThrows(RecursoNaoEncontradoException.class, () -> fornecedorService.remover(999L));
             verify(fornecedorRepository, never()).deleteById(any(Long.class));
+        }
+
+        @Test
+        @DisplayName("não deve remover fornecedor de outra organização")
+        void naoDeveRemoverOutraOrganizacao() {
+            Fornecedor deOutraOrganizacao = buildFornecedor(12L, "Outro", "outro@email.com");
+            deOutraOrganizacao.setOrganizacao(buildOrganizacao(2L));
+            autenticarUsuario("admin@perfumaria.com", buildOrganizacao(1L));
+            when(fornecedorRepository.findById(12L)).thenReturn(Optional.of(deOutraOrganizacao));
+
+            assertThrows(RecursoNaoEncontradoException.class, () -> fornecedorService.remover(12L));
+            verify(fornecedorRepository, never()).delete(any(Fornecedor.class));
         }
     }
 }

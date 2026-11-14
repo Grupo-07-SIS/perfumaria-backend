@@ -10,11 +10,12 @@ public class PerguntaSegurancaUsuario {
     private Long idPerguntaSeguranca;
     @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "fkUsuario", nullable = false)
     @JsonIgnore private Usuario usuario;
+    @Column(nullable = false) @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.SMALLINT)
     private int ordem;
-    private String pergunta;
-    @JsonIgnore private String respostaHash;
-    private Instant criadoEm;
-    private Instant atualizadoEm;
+    @Column(nullable = false, length = 255) private String pergunta;
+    @JsonIgnore @Column(nullable = false, length = 255) private String respostaHash;
+    @Column(nullable = false) private Instant criadoEm;
+    @Column(nullable = false) private Instant atualizadoEm;
 
     protected PerguntaSegurancaUsuario() { }
     public PerguntaSegurancaUsuario(Usuario usuario, int ordem, String pergunta, String hash, Instant agora) {

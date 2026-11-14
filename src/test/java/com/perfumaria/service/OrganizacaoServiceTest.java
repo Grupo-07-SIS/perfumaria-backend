@@ -5,7 +5,14 @@ import com.perfumaria.dto.organizacao.OrganizacaoResponseDTO;
 import com.perfumaria.exception.DadosInvalidosException;
 import com.perfumaria.exception.RecursoNaoEncontradoException;
 import com.perfumaria.model.Organizacao;
+import com.perfumaria.model.TipoUsuario;
+import com.perfumaria.model.Usuario;
 import com.perfumaria.repository.OrganizacaoRepository;
+import com.perfumaria.repository.UsuarioRepository;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -40,8 +47,16 @@ class OrganizacaoServiceTest {
     @Mock
     private OrganizacaoRepository organizacaoRepository;
 
+    @Mock
+    private UsuarioRepository usuarioRepository;
+
     @InjectMocks
     private OrganizacaoService organizacaoService;
+
+    @AfterEach
+    void limparContextoSeguranca() {
+        SecurityContextHolder.clearContext();
+    }
 
     // ---------- Helpers ----------
     private Organizacao buildOrganizacao(Long id, String nome, Integer limite) {
@@ -57,6 +72,18 @@ class OrganizacaoServiceTest {
         req.setNome("Perfumaria Central");
         req.setLimite(limite);
         return req;
+    }
+
+    private Usuario buildUsuarioComOrganizacao(Long orgId, String email) {
+        Usuario usuario = new Usuario();
+        usuario.setEmail(email);
+        TipoUsuario tipoUsuario = new TipoUsuario();
+        tipoUsuario.setFuncao("ADMIN");
+        usuario.setTipoUsuario(tipoUsuario);
+        Organizacao org = new Organizacao();
+        org.setIdOrganizacao(orgId);
+        usuario.setOrganizacao(org);
+        return usuario;
     }
 
     // ============================================================
@@ -95,6 +122,19 @@ class OrganizacaoServiceTest {
             // Act + Assert
             assertThrows(RecursoNaoEncontradoException.class,
                     () -> organizacaoService.buscarPorId(999L));
+        }
+
+        @Test
+        @DisplayName("deve negar acesso quando usuario autenticado tenta consultar outra organização")
+        void deveNegarAcessoAOutraOrganizacao() {
+            Organizacao orgA = buildOrganizacao(1L, "A", 100);
+            Organizacao orgB = buildOrganizacao(2L, "B", 100);
+            SecurityContextHolder.getContext().setAuthentication(
+                    new UsernamePasswordAuthenticationToken("admin@a.com", null));
+            when(organizacaoRepository.findById(2L)).thenReturn(Optional.of(orgB));
+            when(usuarioRepository.findByEmail("admin@a.com")).thenReturn(Optional.of(buildUsuarioComOrganizacao(1L, "admin@a.com")));
+
+            assertThrows(AccessDeniedException.class, () -> organizacaoService.buscarPorId(2L));
         }
     }
 

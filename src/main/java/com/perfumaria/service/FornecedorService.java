@@ -1,6 +1,7 @@
 package com.perfumaria.service;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -10,6 +11,7 @@ import com.perfumaria.dto.fornecedor.FornecedorRequestDTO;
 import com.perfumaria.dto.fornecedor.FornecedorResponseDTO;
 import com.perfumaria.exception.DadosInvalidosException;
 import com.perfumaria.exception.EmailDuplicadoException;
+import com.perfumaria.exception.TelefoneDuplicadoException;
 import com.perfumaria.exception.RecursoNaoEncontradoException;
 import com.perfumaria.mapper.EnderecoMapper;
 import com.perfumaria.mapper.FornecedorMapper;
@@ -27,13 +29,28 @@ public class FornecedorService {
     @Autowired
     private OrganizacaoRepository organizacaoRepository;
 
+    @Autowired
+    private OrganizacaoAutenticadaService organizacaoAutenticadaService;
+
     @Transactional(readOnly = true)
     public List<FornecedorResponseDTO> listar(String nome) {
-        List<Fornecedor> fornecedores = nome == null || nome.isBlank()
-                ? fornecedorRepository.findAll()
-                : fornecedorRepository.findAllByNomeContainingIgnoreCase(nome.trim());
+        return listar(nome, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<FornecedorResponseDTO> listar(String nome, String busca) {
+        Organizacao organizacao = organizacaoAtual().orElse(null);
+        List<Fornecedor> fornecedores;
+        if (busca != null && !busca.isBlank()) {
+            fornecedores = fornecedorRepository.buscar(busca.trim());
+        } else if (nome != null && !nome.isBlank()) {
+            fornecedores = fornecedorRepository.findAllByNomeContainingIgnoreCase(nome.trim());
+        } else {
+            fornecedores = fornecedorRepository.findAll();
+        }
 
         return fornecedores.stream()
+                .filter(fornecedor -> pertenceAOrganizacao(fornecedor, organizacao))
                 .map(FornecedorMapper::toResponse)
                 .toList();
     }
@@ -42,6 +59,7 @@ public class FornecedorService {
     public FornecedorResponseDTO buscarPorId(Long id) {
         Fornecedor fornecedor = fornecedorRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Fornecedor nao encontrado"));
+        validarOrganizacao(fornecedor, organizacaoAtual().orElse(null));
         return FornecedorMapper.toResponse(fornecedor);
     }
 
@@ -53,6 +71,9 @@ public class FornecedorService {
         if (request.getEmail() != null && fornecedorRepository.existsByEmail(request.getEmail())) {
             throw new EmailDuplicadoException("Email do fornecedor ja cadastrado");
         }
+        if (request.getTelefone() != null && fornecedorRepository.existsByTelefone(request.getTelefone())) {
+            throw new TelefoneDuplicadoException("Telefone do fornecedor ja cadastrado");
+        }
 
         Organizacao organizacao = resolverOrganizacao(request.getFkOrganizacao());
 
@@ -63,8 +84,10 @@ public class FornecedorService {
 
     @Transactional
     public FornecedorResponseDTO atualizar(Long id, FornecedorRequestDTO request) {
+        Optional<Organizacao> organizacaoAutenticada = organizacaoAtual();
         Fornecedor fornecedor = fornecedorRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Fornecedor nao encontrado"));
+        validarOrganizacao(fornecedor, organizacaoAutenticada.orElse(null));
 
         if (request.getEmail() != null
                 && fornecedorRepository.existsByEmailAndIdFornecedorNot(request.getEmail(), id)) {
@@ -73,8 +96,12 @@ public class FornecedorService {
         if (fornecedorRepository.existsByCnpjAndIdFornecedorNot(request.getCnpj(), id)) {
             throw new DadosInvalidosException("CNPJ do fornecedor ja cadastrado");
         }
+        if (request.getTelefone() != null
+                && fornecedorRepository.existsByTelefoneAndIdFornecedorNot(request.getTelefone(), id)) {
+            throw new TelefoneDuplicadoException("Telefone do fornecedor ja cadastrado");
+        }
 
-        Organizacao organizacao = resolverOrganizacao(request.getFkOrganizacao());
+        Organizacao organizacao = resolverOrganizacao(request.getFkOrganizacao(), organizacaoAutenticada);
 
         fornecedor.setNome(request.getNome());
         fornecedor.setCnpj(request.getCnpj());
@@ -96,14 +123,36 @@ public class FornecedorService {
 
     @Transactional
     public void remover(Long id) {
-        if (!fornecedorRepository.existsById(id)) {
-            throw new RecursoNaoEncontradoException("Fornecedor nao encontrado");
-        }
-        fornecedorRepository.deleteById(id);
+        Fornecedor fornecedor = fornecedorRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Fornecedor nao encontrado"));
+        validarOrganizacao(fornecedor, organizacaoAtual().orElse(null));
+        fornecedorRepository.delete(fornecedor);
     }
 
     private Organizacao resolverOrganizacao(Long idOrganizacao) {
+        return resolverOrganizacao(idOrganizacao, organizacaoAtual());
+    }
+
+    private Organizacao resolverOrganizacao(Long idOrganizacao, Optional<Organizacao> autenticada) {
+        if (autenticada.isPresent()) return autenticada.get();
+        if (idOrganizacao == null) {
+            throw new DadosInvalidosException("Organizacao nao informada");
+        }
         return organizacaoRepository.findById(idOrganizacao)
                 .orElseThrow(() -> new DadosInvalidosException("Organizacao informada nao existe"));
+    }
+
+    private Optional<Organizacao> organizacaoAtual() {
+        return organizacaoAutenticadaService.obterSeAutenticado();
+    }
+
+    private boolean pertenceAOrganizacao(Fornecedor fornecedor, Organizacao organizacao) {
+        return OrganizacaoAutenticadaService.pertence(fornecedor.getOrganizacao(), organizacao);
+    }
+
+    private void validarOrganizacao(Fornecedor fornecedor, Organizacao organizacao) {
+        if (!pertenceAOrganizacao(fornecedor, organizacao)) {
+            throw new RecursoNaoEncontradoException("Fornecedor nao encontrado");
+        }
     }
 }

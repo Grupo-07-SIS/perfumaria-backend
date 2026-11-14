@@ -9,12 +9,18 @@ public class Usuario {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.CHAR)
     private UUID idUsuario;
+    @Column(nullable = false, length = 45)
     private String nome;
+    @Column(nullable = false, unique = true, length = 45)
     private String email;
+    @Column(nullable = false, length = 60)
     private String senha;
+    @Column(nullable = false)
+    @org.hibernate.annotations.ColumnDefault("1")
     private Integer status;
+    @Column(nullable = false)
+    @org.hibernate.annotations.ColumnDefault("0")
     private int versaoAutenticacao;
 
     @com.fasterxml.jackson.annotation.JsonIgnore
@@ -28,11 +34,11 @@ public class Usuario {
     public java.util.List<PerguntaSegurancaUsuario> getPerguntasSeguranca() { return perguntasSeguranca; }
 
     @ManyToOne
-    @JoinColumn(name = "fkTipoUsuario")
+    @JoinColumn(name = "fkTipoUsuario", nullable = false)
     private TipoUsuario tipoUsuario;
 
     @ManyToOne
-    @JoinColumn(name = "fkOrganizacao")
+    @JoinColumn(name = "fkOrganizacao", nullable = false)
     private Organizacao organizacao;
 
     public UUID getIdUsuario() {

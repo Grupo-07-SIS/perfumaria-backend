@@ -10,6 +10,17 @@ public class BodySplashPrecoResponseDTO {
     @Schema(description = "ID do registro", example = "1")
     private Long id;
 
+    @Schema(description = "Status (1=ativo, 0=inativo definitivamente)", example = "1")
+    private Integer status;
+
+    public Integer getStatus() {
+        return status;
+    }
+
+    public void setStatus(Integer status) {
+        this.status = status;
+    }
+
     @Schema(description = "Nome do produto", example = "Body Splash Sauvage")
     private String produtoNome;
 

@@ -4,6 +4,7 @@ import java.time.LocalDate;
 
 import com.perfumaria.dto.produto.ProdutoRequestDTO;
 import com.perfumaria.dto.produto.ProdutoResponseDTO;
+import com.perfumaria.dto.produto.ProdutoSelectDTO;
 import com.perfumaria.model.Categoria;
 import com.perfumaria.model.Organizacao;
 import com.perfumaria.model.Produto;
@@ -41,6 +42,7 @@ public class ProdutoMapper {
         dto.setVolume(produto.getVolume());
         dto.setGenero(produto.getGenero());
         dto.setMedida(produto.getMedida());
+        dto.setTipoProduto(produto.getTipoProduto() == null ? null : produto.getTipoProduto().getCodigo());
         dto.setEstoqueAtual(produto.getEstoqueAtual());
         dto.setStatus(produto.getStatus());
         dto.setDataCadastro(produto.getDataCadastro().toString());
@@ -49,6 +51,15 @@ public class ProdutoMapper {
         dto.setFkOrganizacao(produto.getOrganizacao().getIdOrganizacao());
         dto.setOrganizacaoNome(produto.getOrganizacao().getNome());
         dto.setMargem(calcularMargem(produto.getPrecoVenda(), produto.getPrecoPago()));
+        return dto;
+    }
+
+    public static ProdutoSelectDTO toSelectDTO(Produto produto) {
+        if (produto == null) return null;
+
+        ProdutoSelectDTO dto = new ProdutoSelectDTO();
+        dto.setId(produto.getIdProduto());
+        dto.setNome(produto.getNome());
         return dto;
     }
 

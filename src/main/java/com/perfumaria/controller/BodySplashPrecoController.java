@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -27,7 +28,7 @@ public class BodySplashPrecoController {
     private BodySplashPrecoService bodySplashPrecoService;
 
     @GetMapping
-    @Operation(summary = "Listar todos os preços de body splash", description = "Retorna a tabela completa de precos de body splash para todos os produtos.")
+    @Operation(summary = "Listar precos ativos de body splash", description = "Retorna apenas precos ativos vinculados a produtos ativos, com filtros aplicados antes da paginacao.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Pagina de precos de body splash retornada com sucesso"),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
@@ -35,12 +36,13 @@ public class BodySplashPrecoController {
         public ResponseEntity<Page<BodySplashPrecoResponseDTO>> listar(
                         @RequestParam(defaultValue = "0") int page,
                         @RequestParam(defaultValue = "20") int size,
-                        @RequestParam(required = false) Long produtoId) {
-                return ResponseEntity.ok(bodySplashPrecoService.listar(page, size, produtoId));
+                        @RequestParam(required = false) Long produtoId,
+                        @RequestParam(required = false) String busca) {
+                return ResponseEntity.ok(bodySplashPrecoService.listar(page, size, produtoId, busca));
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Buscar preço de body splash por ID", description = "Busca o registro de preco de body splash pelo seu identificador unico.")
+    @Operation(summary = "Buscar preço de body splash por ID", description = "Busca um preco ativo vinculado a um produto ativo. Registros inativos retornam 404.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Preco de body splash encontrado", content = @Content(schema = @Schema(implementation = BodySplashPrecoResponseDTO.class))),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
@@ -51,6 +53,7 @@ public class BodySplashPrecoController {
         return ResponseEntity.ok(bodySplashPrecoService.buscarPorId(id));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     @Operation(summary = "Criar preço de body splash para um produto", description = "Cadastra uma nova tabela de precos de body splash (10ml, 15ml, 20ml, 25ml, 30ml) para um produto.")
     @ApiResponses({
@@ -64,6 +67,7 @@ public class BodySplashPrecoController {
         return ResponseEntity.status(HttpStatus.CREATED).body(criado);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
     @Operation(summary = "Atualizar preço de body splash", description = "Atualiza os precos de body splash de um registro existente.")
     @ApiResponses({
@@ -79,8 +83,9 @@ public class BodySplashPrecoController {
         return ResponseEntity.ok(bodySplashPrecoService.atualizar(id, request));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
-    @Operation(summary = "Remover preço de body splash", description = "Remove um registro de preco de body splash pelo seu ID.")
+    @Operation(summary = "Inativar preco de body splash", description = "Inativa definitivamente o registro, preservando precos e vinculo com o produto. Nao permite reativacao nem reutilizacao em outro produto.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Preco de body splash removido com sucesso"),
             @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),

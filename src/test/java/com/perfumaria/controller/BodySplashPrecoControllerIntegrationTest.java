@@ -7,9 +7,11 @@ import com.perfumaria.dto.bodysplashpreco.BodySplashPrecoRequestDTO;
 import com.perfumaria.model.Categoria;
 import com.perfumaria.model.Organizacao;
 import com.perfumaria.model.Produto;
+import com.perfumaria.model.TipoProduto;
 import com.perfumaria.repository.BodySplashPrecoRepository;
 import com.perfumaria.repository.CategoriaRepository;
 import com.perfumaria.repository.ProdutoRepository;
+import com.perfumaria.repository.TipoProdutoRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -18,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -57,6 +60,9 @@ class BodySplashPrecoControllerIntegrationTest {
     private CategoriaRepository categoriaRepository;
 
     @Autowired
+    private TipoProdutoRepository tipoProdutoRepository;
+
+    @Autowired
     private BodySplashPrecoRepository bodySplashPrecoRepository;
 
     private MockMvc mockMvc;
@@ -71,6 +77,31 @@ class BodySplashPrecoControllerIntegrationTest {
                 .apply(springSecurity())
                 .build();
         tokenValido = login();
+    }
+
+    @Test
+    @WithMockUser(username = "admin@perfumaria.com", roles = "FUNCIONARIO")
+    void funcionarioPodeConsultarMasNaoPodeCriarEditarOuExcluirPrecos() throws Exception {
+        String body = objectMapper.writeValueAsString(buildRequest(1L));
+
+        mockMvc.perform(get("/body-splash")).andExpect(status().isOk());
+        mockMvc.perform(post("/body-splash").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/body-splash/1").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/body-splash/1")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void rejeitaPrecoNegativoNaFronteiraHttp() throws Exception {
+        BodySplashPrecoRequestDTO request = buildRequest(criarProdutoUnico());
+        request.setPreco10ml(new BigDecimal("-0.01"));
+
+        mockMvc.perform(post("/body-splash")
+                        .header(HttpHeaders.AUTHORIZATION, bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
     }
 
     private String login() throws Exception {
@@ -94,11 +125,15 @@ class BodySplashPrecoControllerIntegrationTest {
     }
 
     private Long criarProdutoUnico() {
-        Categoria categoria = categoriaRepository.findAll().stream().findFirst().orElseThrow();
+        return criarProdutoUnico("Body Splash " + UUID.randomUUID().toString().substring(0, 8));
+    }
+
+    private Long criarProdutoUnico(String nome) {
+        Categoria categoria = categoriaRepository.findByNomeIgnoreCase("Amadeirados").orElseThrow();
         Organizacao org = new Organizacao();
         org.setIdOrganizacao(1L);
         Produto p = new Produto();
-        p.setNome("Body Splash " + UUID.randomUUID().toString().substring(0, 8));
+        p.setNome(nome);
         p.setMarca("Marca Teste");
         p.setPrecoVenda(99.90);
         p.setPrecoPago(50.0);
@@ -108,6 +143,7 @@ class BodySplashPrecoControllerIntegrationTest {
         p.setVolume(100.0);
         p.setMedida("ml");
         p.setCategoria(categoria);
+        p.setTipoProduto(tipoProdutoRepository.findByCodigoIgnoreCase("BODY_SPLASH").orElseThrow());
         p.setOrganizacao(org);
         return produtoRepository.save(p).getIdProduto();
     }
@@ -153,6 +189,28 @@ class BodySplashPrecoControllerIntegrationTest {
                     .andExpect(jsonPath("$.number").value(0))
                     .andExpect(jsonPath("$.size").value(20));
         }
+
+                @Test
+                @DisplayName("deve filtrar página por produto.nome usando busca sem diferenciar maiúsculas e minúsculas")
+                void deveFiltrarPorNomeDoProdutoComBuscaIgnoreCase() throws Exception {
+                    String termoUnico = UUID.randomUUID().toString().substring(0, 8);
+                    Long produtoEncontradoId = criarProdutoUnico("Brisa " + termoUnico.toUpperCase());
+                    Long outroProdutoId = criarProdutoUnico("Brisa sem correspondencia");
+                    criarBodySplashRetornandoId(produtoEncontradoId);
+                    criarBodySplashRetornandoId(outroProdutoId);
+
+                    mockMvc.perform(get("/body-splash")
+                            .param("page", "0")
+                            .param("size", "10")
+                            .param("busca", termoUnico.toLowerCase())
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.number").value(0))
+                        .andExpect(jsonPath("$.size").value(10))
+                        .andExpect(jsonPath("$.totalElements").value(1))
+                        .andExpect(jsonPath("$.content[0].produtoNome")
+                            .value(org.hamcrest.Matchers.containsStringIgnoringCase(termoUnico)));
+                }
 
         @Test
         @DisplayName("CT-BODYSPLASH-002: deve retornar 401 sem token")

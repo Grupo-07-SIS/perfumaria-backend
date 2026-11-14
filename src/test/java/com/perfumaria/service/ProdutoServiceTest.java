@@ -7,15 +7,27 @@ import com.perfumaria.exception.RecursoNaoEncontradoException;
 import com.perfumaria.model.Categoria;
 import com.perfumaria.model.Organizacao;
 import com.perfumaria.model.Produto;
+import com.perfumaria.model.TipoProduto;
 import com.perfumaria.model.Usuario;
 import com.perfumaria.repository.CategoriaRepository;
+import com.perfumaria.repository.DecantsPrecoRepository;
+import com.perfumaria.repository.BodySplashPrecoRepository;
 import com.perfumaria.repository.ProdutoRepository;
+import com.perfumaria.repository.TipoProdutoRepository;
 import com.perfumaria.repository.UsuarioRepository;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -44,10 +56,30 @@ class ProdutoServiceTest {
     private CategoriaRepository categoriaRepository;
 
     @Mock
+    private TipoProdutoRepository tipoProdutoRepository;
+
+    @Mock
     private UsuarioRepository usuarioRepository;
+
+    @Mock
+    private DecantsPrecoRepository decantsPrecoRepository;
+
+    @Mock
+    private BodySplashPrecoRepository bodySplashPrecoRepository;
 
     @InjectMocks
     private ProdutoService produtoService;
+
+    @BeforeEach
+    void configurarOrganizacaoAutenticada() {
+        ReflectionTestUtils.setField(produtoService, "organizacaoAutenticadaService",
+                new OrganizacaoAutenticadaService(usuarioRepository));
+        TipoProduto perfume = new TipoProduto();
+        perfume.setIdTipoProduto(1L);
+        perfume.setCodigo("PERFUME");
+        perfume.setDescricao("Perfume");
+        lenient().when(tipoProdutoRepository.findByCodigoIgnoreCase("PERFUME")).thenReturn(Optional.of(perfume));
+    }
 
     @AfterEach
     void clearSecurityContext() {
@@ -73,7 +105,7 @@ class ProdutoServiceTest {
     private Categoria buildCategoria() {
         Categoria c = new Categoria();
         c.setIdCategoria(1L);
-        c.setNome("Perfume");
+        c.setNome("Amadeirados");
         return c;
     }
 
@@ -85,6 +117,10 @@ class ProdutoServiceTest {
         p.setDataCadastro(LocalDate.now());
         p.setStatus(1);
         p.setCategoria(buildCategoria());
+        TipoProduto tipoProduto = new TipoProduto();
+        tipoProduto.setIdTipoProduto(1L);
+        tipoProduto.setCodigo("PERFUME");
+        p.setTipoProduto(tipoProduto);
         p.setOrganizacao(buildOrganizacao());
         p.setPrecoPago(30.0);
         p.setPrecoVenda(50.0);
@@ -116,6 +152,22 @@ class ProdutoServiceTest {
     @Nested
     @DisplayName("listar()")
     class Listar {
+
+        @ParameterizedTest
+        @CsvSource({"categoriaNome,categoria.nome", "volume,volume", "precoCompra,precoPago", "margem,margem"})
+        void deveOrdenarColunasDaTabela(String campo, String propriedade) {
+            when(produtoRepository.findAll(any(Specification.class), any(Pageable.class)))
+                    .thenReturn(Page.empty());
+
+            for (Sort.Direction direcao : Sort.Direction.values()) {
+                produtoService.listar(1, 10, null, null, null, null, campo + "," + direcao.name());
+                verify(produtoRepository).findAll(any(Specification.class), argThat((Pageable pageable) ->
+                        pageable.getPageNumber() == 1 && pageable.getPageSize() == 10
+                                && pageable.getSort().getOrderFor(propriedade) != null
+                                && pageable.getSort().getOrderFor(propriedade).getDirection() == direcao
+                                && pageable.getSort().getOrderFor("idProduto") != null));
+            }
+        }
 
         @Test
         @DisplayName("deve retornar lista mapeada")
@@ -153,6 +205,21 @@ class ProdutoServiceTest {
         void deveLancarQuandoNaoEncontrado() {
             when(produtoRepository.findById(999L)).thenReturn(Optional.empty());
             assertThrows(RecursoNaoEncontradoException.class, () -> produtoService.buscarPorId(999L));
+        }
+
+        @Test
+        @DisplayName("deve ocultar produto pertencente a outra organização")
+        void deveOcultarProdutoDeOutraOrganizacao() {
+            Organizacao outraOrganizacao = new Organizacao();
+            outraOrganizacao.setIdOrganizacao(2L);
+            Produto produtoDeOutraOrganizacao = buildProduto(2L);
+            produtoDeOutraOrganizacao.setOrganizacao(outraOrganizacao);
+            setAuthentication("admin@test.com");
+            when(usuarioRepository.findByEmail("admin@test.com"))
+                    .thenReturn(Optional.of(buildUsuario(buildOrganizacao())));
+            when(produtoRepository.findById(2L)).thenReturn(Optional.of(produtoDeOutraOrganizacao));
+
+            assertThrows(RecursoNaoEncontradoException.class, () -> produtoService.buscarPorId(2L));
         }
     }
 
@@ -255,6 +322,23 @@ class ProdutoServiceTest {
             assertThrows(RecursoNaoEncontradoException.class,
                     () -> produtoService.atualizar(999L, buildRequest()));
         }
+
+        @Test
+        @DisplayName("não deve permitir atualizar produto de outra organização")
+        void naoDeveAtualizarProdutoDeOutraOrganizacao() {
+            Organizacao outraOrganizacao = new Organizacao();
+            outraOrganizacao.setIdOrganizacao(2L);
+            Produto produto = buildProduto(5L);
+            produto.setOrganizacao(outraOrganizacao);
+            setAuthentication("admin@test.com");
+            when(usuarioRepository.findByEmail("admin@test.com"))
+                    .thenReturn(Optional.of(buildUsuario(buildOrganizacao())));
+            when(produtoRepository.findById(5L)).thenReturn(Optional.of(produto));
+
+            assertThrows(RecursoNaoEncontradoException.class,
+                    () -> produtoService.atualizar(5L, buildRequest()));
+            verify(produtoRepository, never()).save(any(Produto.class));
+        }
     }
 
     // ============================================================
@@ -267,16 +351,35 @@ class ProdutoServiceTest {
         @Test
         @DisplayName("deve remover produto existente")
         void deveRemoverProdutoExistente() {
-            when(produtoRepository.existsById(1L)).thenReturn(true);
+            Produto produto = buildProduto(1L);
+            when(produtoRepository.findById(1L)).thenReturn(Optional.of(produto));
             produtoService.remover(1L);
-            verify(produtoRepository).deleteById(1L);
+            assertEquals(0, produto.getStatus());
+            verify(produtoRepository).save(produto);
+            verify(produtoRepository, never()).deleteById(any());
         }
 
         @Test
         @DisplayName("deve lançar RecursoNaoEncontradoException quando produto não existe")
         void deveLancarQuandoNaoEncontrado() {
-            when(produtoRepository.existsById(999L)).thenReturn(false);
+            when(produtoRepository.findById(999L)).thenReturn(Optional.empty());
             assertThrows(RecursoNaoEncontradoException.class, () -> produtoService.remover(999L));
+        }
+
+        @Test
+        @DisplayName("não deve remover produto de outra organização")
+        void naoDeveRemoverProdutoDeOutraOrganizacao() {
+            Organizacao outraOrganizacao = new Organizacao();
+            outraOrganizacao.setIdOrganizacao(2L);
+            Produto produto = buildProduto(5L);
+            produto.setOrganizacao(outraOrganizacao);
+            setAuthentication("admin@test.com");
+            when(usuarioRepository.findByEmail("admin@test.com"))
+                    .thenReturn(Optional.of(buildUsuario(buildOrganizacao())));
+            when(produtoRepository.findById(5L)).thenReturn(Optional.of(produto));
+
+            assertThrows(RecursoNaoEncontradoException.class, () -> produtoService.remover(5L));
+            verify(produtoRepository, never()).save(any(Produto.class));
         }
     }
 

@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Pattern;
 
 @Schema(description = "Dados para cadastro de cliente")
 public class ClienteRequestDTO {
@@ -18,7 +19,8 @@ public class ClienteRequestDTO {
     private String nome;
 
     @NotBlank(message = "telefone é obrigatório")
-    @Size(max = 20, message = "telefone deve ter no máximo 20 caracteres")
+    @Size(max = 11, message = "telefone deve ter no máximo 11 caracteres")
+    @Pattern(regexp = "\\d{10,11}", message = "telefone deve conter DDD e 10 ou 11 dígitos")
     @Schema(description = "Telefone do cliente", example = "11999998888")
     private String telefone;
 
@@ -45,7 +47,7 @@ public class ClienteRequestDTO {
     }
 
     public void setTelefone(String telefone) {
-        this.telefone = telefone;
+        this.telefone = telefone == null ? null : telefone.replaceAll("[\\s().-]", "");
     }
 
     public String getEmail() {

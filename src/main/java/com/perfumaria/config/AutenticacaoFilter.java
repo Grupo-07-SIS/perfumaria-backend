@@ -12,9 +12,11 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
+import org.springframework.util.AntPathMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.List;
 
 
 /**
@@ -47,6 +49,27 @@ public class AutenticacaoFilter extends OncePerRequestFilter {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AutenticacaoFilter.class);
     private static final String COOKIE_NOME = "authToken";
+    private static final List<String> URLS_IGNORADAS = List.of(
+            "/swagger-ui/**",
+            "/swagger-ui.html",
+            "/swagger-resources",
+            "/swagger-resources/**",
+            "/configuration/ui",
+            "/configuration/security",
+            "/api/public/**",
+            "/api/public/authenticate",
+            "/webjars/**",
+            "/v3/api-docs/**",
+            "/actuator/*",
+            "/usuarios/login/**",
+            "/usuarios/logout/**",
+            "/auth/login",
+            "/auth/logout",
+            "/h2-console/**",
+            "/h2-console/*/**",
+            "/error/**"
+    );
+    private static final AntPathMatcher PATH_MATCHER = new AntPathMatcher();
 
     private final AuthLoaderService authLoaderService;
     private final GerenciadorTokenJwt jwtTokenManager;
@@ -60,9 +83,11 @@ public class AutenticacaoFilter extends OncePerRequestFilter {
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getServletPath();
         if (path.isEmpty()) path = request.getRequestURI().substring(request.getContextPath().length());
+    String requestPath = path;
         return ("GET".equals(request.getMethod()) && path.equals("/auth/csrf"))
             || ("POST".equals(request.getMethod()) && java.util.Set.of("/auth/login", "/auth/logout",
-                "/auth/recuperacao-senha/iniciar", "/auth/recuperacao-senha/verificar", "/auth/recuperacao-senha/redefinir").contains(path));
+        "/auth/recuperacao-senha/iniciar", "/auth/recuperacao-senha/verificar", "/auth/recuperacao-senha/redefinir").contains(path))
+        || URLS_IGNORADAS.stream().anyMatch(pattern -> PATH_MATCHER.match(pattern, requestPath));
     }
 
     @Override

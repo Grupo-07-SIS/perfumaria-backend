@@ -34,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Testes de integração do {@link FuncionariosController} contra o contexto completo
  * do Spring Boot, incluindo a {@code SecurityFilterChain} JWT, o
  * {@link com.perfumaria.service.FuncionarioService} real e o banco H2 carregado
- * de {@code data.sql}.
+ * de {@code datah2.sql}.
  *
  * <p>Cobre os cenários do CSV de Funcionários (CT-FUNCIONARIOS-*) que dependem
  * da camada de segurança (401 com token ausente/inválido) e os fluxos completos
@@ -70,9 +70,13 @@ class FuncionariosControllerIntegrationTest {
 
     /** Faz login com o admin e devolve o accessToken. */
     private String login() throws Exception {
+        return login(EMAIL_ADMIN, SENHA_ADMIN);
+    }
+
+    private String login(String email, String senha) throws Exception {
         LoginRequestDTO dto = new LoginRequestDTO();
-        dto.setEmail(EMAIL_ADMIN);
-        dto.setSenha(SENHA_ADMIN);
+        dto.setEmail(email);
+        dto.setSenha(senha);
         MvcResult result = mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(dto)))
@@ -95,15 +99,37 @@ class FuncionariosControllerIntegrationTest {
         req.setNome(prefixoNome);
         req.setEmail(prefixoNome.toLowerCase().replaceAll("\\s+", "")
                 + UUID.randomUUID().toString().substring(0, 6) + "@perfumaria.com");
-        req.setSenha("senha123");
+        req.setSenha("SenhaForte12!");
         req.setFkTipoUsuario(2L);   // Vendedor
         req.setFkOrganizacao(1L);   // Perfumaria Central
         return req;
     }
 
+    @Test
+    void rejeitaSenhaFracaComErroNoCampo() throws Exception {
+        FuncionarioRequestDTO request = buildRequestUnico("Senha fraca");
+        request.setSenha("12345");
+        mockMvc.perform(post("/funcionarios").header(HttpHeaders.AUTHORIZATION, bearer())
+                        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fields.senha").exists());
+    }
+
+    @Test
+    void rejeitaEmailExistenteComMaiusculas() throws Exception {
+        FuncionarioRequestDTO request = buildRequestUnico("Duplicado");
+        request.setEmail(" ADMIN@PERFUMARIA.COM ");
+        mockMvc.perform(post("/funcionarios").header(HttpHeaders.AUTHORIZATION, bearer())
+                        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.fields.email").exists());
+    }
+
     /** Cria um funcionário via API e devolve o id retornado. */
     private UUID criarFuncionarioRetornandoId(String prefixoNome) throws Exception {
         FuncionarioRequestDTO req = buildRequestUnico(prefixoNome);
+        return criarFuncionarioRetornandoId(req);
+    }
+
+    private UUID criarFuncionarioRetornandoId(FuncionarioRequestDTO req) throws Exception {
         MvcResult result = mockMvc.perform(post("/funcionarios")
                         .header(HttpHeaders.AUTHORIZATION, bearer())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -114,8 +140,81 @@ class FuncionariosControllerIntegrationTest {
         return UUID.fromString(body.get("id").asText());
     }
 
-    // ============================================================
-    // GET /funcionarios — autenticação
+        @Test
+        @org.springframework.transaction.annotation.Transactional
+        void administradorNormalNaoPodeExcluirOuEditarDono() throws Exception {
+        FuncionarioRequestDTO request = buildRequestUnico("Admin normal");
+        request.setFkTipoUsuario(1L);
+        criarFuncionarioRetornandoId(request);
+        String tokenNormal = login(request.getEmail(), request.getSenha());
+        MvcResult dono = mockMvc.perform(get("/funcionarios").param("nome", "Administrador")
+                .header(HttpHeaders.AUTHORIZATION, bearer()))
+            .andExpect(status().isOk()).andReturn();
+        UUID donoId = UUID.fromString(objectMapper.readTree(dono.getResponse().getContentAsString()).get(0).get("id").asText());
+        mockMvc.perform(get("/funcionarios/{id}", donoId).header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenNormal))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.donoOrganizacao").value(true));
+        mockMvc.perform(delete("/funcionarios/{id}", donoId).header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenNormal))
+            .andExpect(status().isForbidden());
+        FuncionarioRequestDTO edit = buildRequestUnico("Nome alterado");
+        edit.setEmail(EMAIL_ADMIN);
+        edit.setFkTipoUsuario(1L);
+        mockMvc.perform(put("/funcionarios/{id}", donoId).header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenNormal)
+                .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(edit)))
+            .andExpect(status().isForbidden());
+        }
+
+        @Test
+        @org.springframework.transaction.annotation.Transactional
+        void donoPodeExcluirAdministradorNormal() throws Exception {
+        FuncionarioRequestDTO request = buildRequestUnico("Admin removivel");
+        request.setFkTipoUsuario(1L);
+        UUID id = criarFuncionarioRetornandoId(request);
+        mockMvc.perform(get("/funcionarios/{id}", id).header(HttpHeaders.AUTHORIZATION, bearer()))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.donoOrganizacao").value(false));
+        mockMvc.perform(delete("/funcionarios/{id}", id).header(HttpHeaders.AUTHORIZATION, bearer()))
+            .andExpect(status().isNoContent());
+        mockMvc.perform(get("/funcionarios/{id}", id).header(HttpHeaders.AUTHORIZATION, bearer()))
+            .andExpect(status().isNotFound());
+        }
+
+        @Test
+        @org.springframework.transaction.annotation.Transactional
+        void donoNaoPodeRebaixarSeuProprioCargo() throws Exception {
+        MvcResult result = mockMvc.perform(get("/funcionarios").param("nome", "Administrador")
+                .header(HttpHeaders.AUTHORIZATION, bearer()))
+            .andExpect(status().isOk()).andReturn();
+        UUID id = UUID.fromString(objectMapper.readTree(result.getResponse().getContentAsString()).get(0).get("id").asText());
+        FuncionarioRequestDTO request = buildRequestUnico("Administrador");
+        request.setEmail(EMAIL_ADMIN);
+        request.setSenha(null);
+        mockMvc.perform(put("/funcionarios/{id}", id).header(HttpHeaders.AUTHORIZATION, bearer())
+                .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isBadRequest());
+        }
+
+            @Test
+            @org.springframework.transaction.annotation.Transactional
+            void donoVeTodosEAdministradorNormalVeSomenteFuncionariosInclusiveNaBusca() throws Exception {
+            FuncionarioRequestDTO request = buildRequestUnico("Admin visibilidade");
+            request.setFkTipoUsuario(1L);
+            UUID idNormal = criarFuncionarioRetornandoId(request);
+            String tokenNormal = login(request.getEmail(), request.getSenha());
+            mockMvc.perform(get("/funcionarios").header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.donoOrganizacao == true)]").isNotEmpty())
+                .andExpect(jsonPath("$[?(@.id == '" + idNormal + "')]").isNotEmpty())
+                .andExpect(jsonPath("$[?(@.fkTipoUsuario == 2)]").isNotEmpty());
+            mockMvc.perform(get("/funcionarios").header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenNormal))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.fkTipoUsuario == 1)]").isEmpty())
+                .andExpect(jsonPath("$[?(@.fkTipoUsuario == 2)]").isNotEmpty());
+            mockMvc.perform(get("/funcionarios").param("busca", "Admin")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenNormal))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+            }
+
+            // ============================================================
+            // GET /funcionarios — autenticação
     // ============================================================
     @Nested
     @DisplayName("GET /funcionarios")
@@ -143,6 +242,50 @@ class FuncionariosControllerIntegrationTest {
                 .andExpect(jsonPath("$[*].id").value(org.hamcrest.Matchers.hasItem(id.toString())))
                 .andExpect(jsonPath("$[*].nome")
                     .value(org.hamcrest.Matchers.everyItem(org.hamcrest.Matchers.containsStringIgnoringCase("nomepar"))));
+        }
+
+        @Test
+        @DisplayName("busca encontra funcionário por nome")
+        void deveBuscarPorNomeComParametroUnificado() throws Exception {
+            FuncionarioRequestDTO request = buildRequestUnico("BuscaFunc");
+            UUID id = criarFuncionarioRetornandoId(request);
+
+            assertBuscaRetornaSomenteFuncionario("buscafunc", id);
+        }
+
+        @Test
+        @DisplayName("busca encontra funcionário por email")
+        void deveBuscarPorEmailComParametroUnificado() throws Exception {
+            FuncionarioRequestDTO request = buildRequestUnico("FuncionarioEmailNeutro");
+            String termo = UUID.randomUUID().toString().substring(0, 8);
+            request.setEmail("funcionario." + termo + "@perfumaria.com");
+            UUID id = criarFuncionarioRetornandoId(request);
+
+            assertBuscaRetornaSomenteFuncionario(termo.toUpperCase(), id);
+        }
+
+        @Test
+        @DisplayName("busca encontra funcionários por função do tipo de usuário")
+        void deveBuscarPorFuncaoDoTipoUsuario() throws Exception {
+            criarFuncionarioRetornandoId("FuncionarioPorFuncao");
+
+            mockMvc.perform(get("/funcionarios")
+                            .param("busca", "FUNCIONARIO")
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$").isNotEmpty())
+                    .andExpect(jsonPath("$[*].tipoUsuarioNome")
+                            .value(org.hamcrest.Matchers.everyItem(
+                                    org.hamcrest.Matchers.containsStringIgnoringCase("funcionario"))));
+        }
+
+        private void assertBuscaRetornaSomenteFuncionario(String busca, UUID id) throws Exception {
+            mockMvc.perform(get("/funcionarios")
+                            .param("busca", busca)
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.length()").value(1))
+                    .andExpect(jsonPath("$[0].id").value(id.toString()));
         }
 
         @Test

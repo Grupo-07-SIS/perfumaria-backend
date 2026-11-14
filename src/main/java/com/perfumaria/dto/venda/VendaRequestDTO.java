@@ -5,8 +5,10 @@ import com.perfumaria.model.TipoDesconto;
 import com.perfumaria.model.TipoVenda;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 
 import java.util.List;
 
@@ -20,14 +22,19 @@ public class VendaRequestDTO {
     @Schema(description = "Forma de pagamento", example = "PIX")
     private String forma;
 
-    @Schema(description = "Desconto aplicado", example = "10.00")
+    @Schema(description = "Desconto aplicado ao subtotal; VALOR em BRL ou PERCENTUAL de 0 a 100. Não pode exceder o subtotal.", example = "10.00")
+    @PositiveOrZero(message = "O desconto não pode ser negativo")
     private Double desconto;
 
-    @Schema(description = "Tipo do desconto", example = "VALOR")
+    @DecimalMin("0.0")
+    @Schema(description = "Frete da venda online. Omitido equivale a zero; venda presencial nao aceita frete positivo", example = "15.00")
+    private Double frete;
+
+    @Schema(description = "VALOR representa moeda BRL; PERCENTUAL representa percentual do subtotal.", example = "PERCENTUAL")
     private TipoDesconto tipoDesconto;
 
     @NotNull
-    @Schema(description = "Tipo de venda", example = "PRESENCIAL")
+    @Schema(description = "Tipo de venda", example = "ONLINE")
     private TipoVenda tipoVenda;
 
     @Schema(description = "Canal da venda online", example = "WHATSAPP")
@@ -35,7 +42,7 @@ public class VendaRequestDTO {
 
     @NotEmpty
     @Valid
-    @Schema(description = "Lista de itens da venda")
+    @Schema(description = "Lista de itens da venda", example = "[{\"produtoId\":1,\"quantidade\":1},{\"produtoId\":2,\"quantidade\":2}]")
     private List<ItemVendaRequestDTO> itens;
 
     public Long getClienteId() {
@@ -64,6 +71,14 @@ public class VendaRequestDTO {
 
     public TipoDesconto getTipoDesconto() {
         return tipoDesconto;
+    }
+
+    public Double getFrete() {
+        return frete;
+    }
+
+    public void setFrete(Double frete) {
+        this.frete = frete;
     }
 
     public void setTipoDesconto(TipoDesconto tipoDesconto) {

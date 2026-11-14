@@ -1,190 +1,190 @@
 package com.perfumaria.service;
 
-import com.perfumaria.dto.dashboard.DashboardKpisDTO;
-import com.perfumaria.dto.dashboard.EstoqueCriticoResponse;
-import com.perfumaria.dto.dashboard.ProdutoCriticoResponse;
-import com.perfumaria.dto.dashboard.CategoriaDistribuicaoResponse;
-import com.perfumaria.dto.dashboard.DistribuicaoCategoriasResponse;
-import com.perfumaria.dto.dashboard.TopProdutoResponse;
-import com.perfumaria.dto.dashboard.TopProdutosResponse;
-import com.perfumaria.dto.dashboard.VendaRecenteResponse;
-import com.perfumaria.dto.dashboard.VendasRecentesResponse;
+import com.perfumaria.dto.dashboard.*;
 import com.perfumaria.exception.DadosInvalidosException;
+import com.perfumaria.mapper.VendaMapper;
 import com.perfumaria.model.Organizacao;
-import com.perfumaria.model.Usuario;
-import com.perfumaria.repository.ClienteRepository;
-import com.perfumaria.repository.ProdutoRepository;
-import com.perfumaria.repository.UsuarioRepository;
-import com.perfumaria.repository.VendaRepository;
-import com.perfumaria.repository.VendaTotaisProjection;
-import com.perfumaria.repository.CategoriaDistribuicaoProjection;
-import com.perfumaria.repository.TopProdutoProjection;
+import com.perfumaria.repository.*;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 
-import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.math.BigDecimal;
-import java.util.List;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @Service
 public class DashboardService {
-
     private final VendaRepository vendaRepository;
     private final ProdutoRepository produtoRepository;
-    private final ClienteRepository clienteRepository;
-    private final UsuarioRepository usuarioRepository;
+    private final OrganizacaoAutenticadaService organizacaoService;
 
     public DashboardService(VendaRepository vendaRepository, ProdutoRepository produtoRepository,
-                            ClienteRepository clienteRepository, UsuarioRepository usuarioRepository) {
+                            OrganizacaoAutenticadaService organizacaoService) {
         this.vendaRepository = vendaRepository;
         this.produtoRepository = produtoRepository;
-        this.clienteRepository = clienteRepository;
-        this.usuarioRepository = usuarioRepository;
+        this.organizacaoService = organizacaoService;
     }
 
     @Transactional(readOnly = true)
-    public DashboardKpisDTO buscarKpis(LocalDate dataInicio, LocalDate dataFim) {
-        validarPeriodo(dataInicio, dataFim);
-        Organizacao organizacao = obterOrganizacaoDoUsuarioAutenticado();
-
-        VendaTotaisProjection totais = vendaRepository.buscarTotaisDashboard(dataInicio, dataFim);
-        double custo = vendaRepository.buscarCustoVendasFinalizadas(dataInicio, dataFim);
+    public DashboardKpisDTO buscarKpis(LocalDate inicio, LocalDate fim) {
+        validarPeriodo(inicio, fim);
+        Organizacao organizacao = organizacaoService.obter();
+        Long orgId = organizacao.getIdOrganizacao();
+        VendaTotaisProjection totais = vendaRepository.buscarTotaisDashboard(orgId, inicioDoPeriodo(inicio), fimExclusivo(fim));
+        double custo = obterCustoHistorico(orgId, inicio, fim);
         double margem = calcularMargemPercentual(totais.getFaturamentoTotal(), custo);
-
-        VendaTotaisProjection totaisAnteriores = null;
-        double margemAnterior = 0.0;
-        if (dataInicio != null && dataFim != null) {
-            long duracaoDias = ChronoUnit.DAYS.between(dataInicio, dataFim) + 1;
-            LocalDate fimAnterior = dataInicio.minusDays(1);
-            LocalDate inicioAnterior = fimAnterior.minusDays(duracaoDias - 1);
-            totaisAnteriores = vendaRepository.buscarTotaisDashboard(inicioAnterior, fimAnterior);
-            double custoAnterior = vendaRepository.buscarCustoVendasFinalizadas(inicioAnterior, fimAnterior);
-            margemAnterior = calcularMargemPercentual(totaisAnteriores.getFaturamentoTotal(), custoAnterior);
+        VendaTotaisProjection anteriores = null;
+        double margemAnterior = 0;
+        if (inicio != null && fim != null) {
+            long dias = ChronoUnit.DAYS.between(inicio, fim) + 1;
+            LocalDate fimAnterior = inicio.minusDays(1);
+            LocalDate inicioAnterior = fimAnterior.minusDays(dias - 1);
+            anteriores = vendaRepository.buscarTotaisDashboard(orgId, inicioDoPeriodo(inicioAnterior), fimExclusivo(fimAnterior));
+            margemAnterior = calcularMargemPercentual(anteriores.getFaturamentoTotal(),
+                    obterCustoHistorico(orgId, inicioAnterior, fimAnterior));
         }
-
-        double comparacaoVendas = totaisAnteriores == null ? 0.0
-                : calcularVariacaoPercentual(totais.getTotalVendas(), totaisAnteriores.getTotalVendas());
-        double comparacaoFaturamento = totaisAnteriores == null ? 0.0
-                : calcularVariacaoPercentual(totais.getFaturamentoTotal(), totaisAnteriores.getFaturamentoTotal());
-        double comparacaoMargem = totaisAnteriores == null ? 0.0
-                : calcularVariacaoPercentual(margem, margemAnterior);
-
-        long clientesCadastrados = dataFim == null
-                ? clienteRepository.count()
-                : clienteRepository.countByDataCadastroLessThanEqual(dataFim);
-
+        long limite = organizacao.getLimite() == null ? 0 : organizacao.getLimite();
         return new DashboardKpisDTO(
-                new DashboardKpisDTO.VendasPeriodoDTO(totais.getTotalVendas(), comparacaoVendas),
-                new DashboardKpisDTO.IndicadorComparativoDTO(totais.getFaturamentoTotal(), comparacaoFaturamento),
-                new DashboardKpisDTO.IndicadorComparativoDTO(margem, comparacaoMargem),
-                clientesCadastrados,
-                produtoRepository.countByOrganizacao_IdOrganizacaoAndEstoqueAtualLessThan(
-                    organizacao.getIdOrganizacao(), organizacao.getLimite())
-        );
+                new DashboardKpisDTO.VendasPeriodoDTO(totais.getTotalVendas(),
+                        anteriores == null ? 0 : calcularVariacaoPercentual(totais.getTotalVendas(), anteriores.getTotalVendas())),
+                new DashboardKpisDTO.IndicadorComparativoDTO(totais.getFaturamentoTotal(),
+                        anteriores == null ? 0 : calcularVariacaoPercentual(totais.getFaturamentoTotal(), anteriores.getFaturamentoTotal())),
+                new DashboardKpisDTO.IndicadorComparativoDTO(margem,
+                        anteriores == null ? 0 : calcularVariacaoPercentual(margem, margemAnterior)),
+                produtoRepository.countByOrganizacao_IdOrganizacaoAndStatusAndEstoqueAtualLessThanEqual(
+                    orgId, 1, (int) limite));
+    }
+
+    @Transactional(readOnly = true)
+    public VendasPorCanalResponse buscarVendasPorCanal(LocalDate inicio, LocalDate fim) {
+        validarPeriodo(inicio, fim);
+        Long organizacaoId = organizacaoService.obter().getIdOrganizacao();
+        return vendaRepository.buscarVendasPorCanal(organizacaoId, inicioDoPeriodo(inicio), fimExclusivo(fim));
     }
 
     @Transactional(readOnly = true)
     public EstoqueCriticoResponse buscarEstoqueCritico() {
-        Organizacao organizacao = obterOrganizacaoDoUsuarioAutenticado();
-        return new EstoqueCriticoResponse(
-                produtoRepository.buscarMaisCriticos(
-                                organizacao.getIdOrganizacao(), organizacao.getLimite(), PageRequest.of(0, 4))
-                        .stream()
-                        .map(produto -> new ProdutoCriticoResponse(
-                                produto.getIdProduto(),
-                                produto.getNome(),
-                            produto.getEstoqueAtual()))
-                        .toList());
+        Organizacao org = organizacaoService.obter();
+        int limite = org.getLimite() == null ? 0 : org.getLimite();
+        return new EstoqueCriticoResponse(produtoRepository.buscarMaisCriticos(org.getIdOrganizacao(), limite, PageRequest.of(0, 4))
+                .stream().map(p -> new ProdutoCriticoResponse(p.getIdProduto(), p.getNome(), p.getEstoqueAtual())).toList());
     }
 
-                @Transactional(readOnly = true)
-                public VendasRecentesResponse buscarVendasRecentes() {
-                List<VendaRecenteResponse> vendas = vendaRepository
-                    .findAllByOrderByDataVendaDescIdVendaDesc(PageRequest.of(0, 6))
-                    .stream()
-                    .map(venda -> new VendaRecenteResponse(
-                        venda.getIdVenda(),
-                        venda.getCliente().getNome(),
-                        BigDecimal.valueOf(venda.getValorTotal()),
-                        venda.getDataVenda().atStartOfDay(),
-                        venda.getFormaPagamento(),
-                        venda.getStatus()))
-                    .toList();
-                return new VendasRecentesResponse(vendas);
-                }
+    @Transactional(readOnly = true)
+    public VendasRecentesResponse buscarVendasRecentes() {
+        Long orgId = organizacaoService.obter().getIdOrganizacao();
+        List<VendaRecenteResponse> vendas = vendaRepository
+                .findAllByOrganizacao_IdOrganizacaoOrderByDataHoraVendaDescIdVendaDesc(orgId, PageRequest.of(0, 6))
+                .stream().map(v -> new VendaRecenteResponse(v.getIdVenda(), v.getCliente().getNome(),
+                    BigDecimal.valueOf(VendaMapper.calcularValorFinal(v)), v.getDataHoraVenda().toString(),
+                        v.getFormaPagamento(), v.getStatus())).toList();
+        return new VendasRecentesResponse(vendas);
+    }
 
-                @Transactional(readOnly = true)
-                public DistribuicaoCategoriasResponse buscarDistribuicaoCategorias(LocalDate dataInicio, LocalDate dataFim) {
-                validarPeriodo(dataInicio, dataFim);
-                List<CategoriaDistribuicaoResponse> categorias = vendaRepository
-                    .buscarDistribuicaoCategorias(dataInicio, dataFim)
-                    .stream()
-                    .map(this::toCategoriaDistribuicaoResponse)
-                    .toList();
-                BigDecimal totalPeriodo = categorias.stream()
-                    .map(CategoriaDistribuicaoResponse::valor)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-                return new DistribuicaoCategoriasResponse(categorias, totalPeriodo);
-                }
+    @Transactional(readOnly = true)
+    public DistribuicaoCategoriasResponse buscarDistribuicaoCategorias(LocalDate inicio, LocalDate fim) {
+        validarPeriodo(inicio, fim);
+        List<CategoriaDistribuicaoResponse> categorias = vendaRepository
+                .buscarDistribuicaoCategorias(organizacaoService.obter().getIdOrganizacao(), inicioDoPeriodo(inicio), fimExclusivo(fim))
+                .stream().map(c -> new CategoriaDistribuicaoResponse(c.getCategoriaId(), c.getCategoria(),
+                        BigDecimal.valueOf(c.getValor()))).toList();
+        BigDecimal total = categorias.stream().map(CategoriaDistribuicaoResponse::valor)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new DistribuicaoCategoriasResponse(categorias, total);
+    }
 
-                @Transactional(readOnly = true)
-                public TopProdutosResponse buscarTopProdutos(LocalDate dataInicio, LocalDate dataFim) {
-                validarPeriodo(dataInicio, dataFim);
-                AtomicInteger posicao = new AtomicInteger(1);
-                List<TopProdutoResponse> produtos = vendaRepository
-                    .buscarTopProdutos(dataInicio, dataFim, PageRequest.of(0, 5))
-                    .stream()
-                    .map(produto -> new TopProdutoResponse(
-                        posicao.getAndIncrement(),
-                        produto.getProdutoId(),
-                        produto.getNomeProduto(),
-                        produto.getCategoria(),
-                        produto.getQuantidadeVendas()))
-                    .toList();
-                return new TopProdutosResponse(produtos);
-                }
+    @Transactional(readOnly = true)
+    public TopProdutosResponse buscarTopProdutos(LocalDate inicio, LocalDate fim) {
+        validarPeriodo(inicio, fim);
+        AtomicInteger pos = new AtomicInteger(1);
+        List<TopProdutoResponse> produtos = vendaRepository
+                .buscarTopProdutos(organizacaoService.obter().getIdOrganizacao(), inicioDoPeriodo(inicio), fimExclusivo(fim), PageRequest.of(0, 5))
+                .stream().map(p -> new TopProdutoResponse(pos.getAndIncrement(), p.getProdutoId(), p.getNomeProduto(),
+                        p.getCategoria(), p.getQuantidadeVendas())).toList();
+        return new TopProdutosResponse(produtos);
+    }
 
-                private CategoriaDistribuicaoResponse toCategoriaDistribuicaoResponse(
-                    CategoriaDistribuicaoProjection categoria) {
-                return new CategoriaDistribuicaoResponse(
-                    categoria.getCategoriaId(),
-                    categoria.getCategoria(),
-                    BigDecimal.valueOf(categoria.getValor()));
-                }
+    @Transactional(readOnly = true)
+    public SerieTemporalResponseDTO buscarSerieTemporal(LocalDate inicio, LocalDate fim, AgrupamentoTemporal agrupamento) {
+        if (inicio == null || fim == null) throw new DadosInvalidosException("dataInicio e dataFim sao obrigatorios");
+        validarPeriodo(inicio, fim);
+        if (agrupamento == null) throw new DadosInvalidosException("agrupamento deve ser HORA, DIA ou MES");
+        Long orgId = organizacaoService.obter().getIdOrganizacao();
+        List<SerieTemporalProjection> rows = switch (agrupamento) {
+            case HORA -> vendaRepository.buscarSeriePorHora(orgId, inicioDoPeriodo(inicio), fimExclusivo(fim));
+            case DIA -> vendaRepository.buscarSeriePorDia(orgId, inicioDoPeriodo(inicio), fimExclusivo(fim));
+            case MES -> vendaRepository.buscarSeriePorMes(orgId, inicioDoPeriodo(inicio), fimExclusivo(fim));
+        };
+        Map<LocalDateTime, SerieTemporalProjection> indexed = new HashMap<>();
+        for (SerieTemporalProjection r : rows) {
+            LocalDateTime key = switch (agrupamento) {
+                case HORA -> LocalDateTime.of(r.getAno(), r.getMes(), r.getDia(), r.getHora(), 0);
+                case DIA -> LocalDate.of(r.getAno(), r.getMes(), r.getDia()).atStartOfDay();
+                case MES -> LocalDate.of(r.getAno(), r.getMes(), 1).atStartOfDay();
+            };
+            indexed.put(key, r);
+        }
+        List<SerieTemporalPontoDTO> points = new ArrayList<>();
+        LocalDateTime cursor = switch (agrupamento) {
+            case HORA, DIA -> inicio.atStartOfDay();
+            case MES -> YearMonth.from(inicio).atDay(1).atStartOfDay();
+        };
+        LocalDateTime last = switch (agrupamento) {
+            case HORA -> fim.atTime(23, 0);
+            case DIA -> fim.atStartOfDay();
+            case MES -> YearMonth.from(fim).atDay(1).atStartOfDay();
+        };
+        while (!cursor.isAfter(last)) {
+            SerieTemporalProjection r = indexed.get(cursor);
+            String label = switch (agrupamento) {
+                case HORA -> cursor.format(DateTimeFormatter.ofPattern("HH")) + "h";
+                case DIA -> cursor.format(DateTimeFormatter.ofPattern("dd/MM"));
+                case MES -> cursor.format(DateTimeFormatter.ofPattern("MM/yyyy"));
+            };
+            points.add(new SerieTemporalPontoDTO(cursor, label, r == null ? 0 : r.getVendas(),
+                    BigDecimal.valueOf(r == null || r.getFaturamento() == null ? 0.0 : r.getFaturamento())));
+            cursor = switch (agrupamento) {
+                case HORA -> cursor.plusHours(1);
+                case DIA -> cursor.plusDays(1);
+                case MES -> cursor.plusMonths(1);
+            };
+        }
+        return new SerieTemporalResponseDTO(points);
+    }
 
-    private double calcularMargemPercentual(double faturamento, double custo) {
-        return faturamento == 0.0 ? 0.0 : ((faturamento - custo) / faturamento) * 100.0;
+    private double calcularMargemPercentual(double receita, double custo) {
+        return receita == 0.0 ? 0.0 : ((receita - custo) / receita) * 100.0;
+    }
+
+    private double obterCustoHistorico(Long organizacaoId, LocalDate inicio, LocalDate fim) {
+        if (vendaRepository.contarItensSemCustoSnapshot(organizacaoId, inicioDoPeriodo(inicio), fimExclusivo(fim)) > 0) {
+            throw new DadosInvalidosException(
+                    "Existem itens historicos sem custo snapshot; execute a migracao manual de custos antes de consultar a margem");
+        }
+        return vendaRepository.buscarCustoVendasFinalizadas(organizacaoId, inicioDoPeriodo(inicio), fimExclusivo(fim));
+    }
+
+    private LocalDateTime inicioDoPeriodo(LocalDate inicio) {
+        return inicio == null ? null : inicio.atStartOfDay();
+    }
+
+    private LocalDateTime fimExclusivo(LocalDate fim) {
+        return fim == null ? null : fim.plusDays(1).atStartOfDay();
     }
 
     private double calcularVariacaoPercentual(double atual, double anterior) {
-        if (anterior == 0.0) {
-            return atual == 0.0 ? 0.0 : 100.0;
-        }
+        if (anterior == 0.0) return atual == 0.0 ? 0.0 : 100.0;
         return ((atual - anterior) / Math.abs(anterior)) * 100.0;
     }
 
-    private Organizacao obterOrganizacaoDoUsuarioAutenticado() {
-        Authentication autenticacao = SecurityContextHolder.getContext().getAuthentication();
-        if (autenticacao == null || autenticacao.getName() == null) {
-            throw new DadosInvalidosException("Usuario nao autenticado");
-        }
-        Usuario usuario = usuarioRepository.findByEmail(autenticacao.getName())
-                .orElseThrow(() -> new DadosInvalidosException("Usuario autenticado nao encontrado"));
-        Organizacao organizacao = usuario.getOrganizacao();
-        if (organizacao == null || organizacao.getLimite() == null) {
-            throw new DadosInvalidosException("Organizacao do usuario nao possui limite de estoque configurado");
-        }
-        return organizacao;
-    }
-
-    private void validarPeriodo(LocalDate dataInicio, LocalDate dataFim) {
-        if (dataInicio != null && dataFim != null && dataInicio.isAfter(dataFim)) {
+    private void validarPeriodo(LocalDate inicio, LocalDate fim) {
+        if (inicio != null && fim != null && inicio.isAfter(fim))
             throw new DadosInvalidosException("dataInicio deve ser anterior ou igual a dataFim");
-        }
     }
 }

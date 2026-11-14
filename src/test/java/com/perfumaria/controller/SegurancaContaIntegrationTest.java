@@ -26,6 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:seguranca-conta;DB_CLOSE_DELAY=-1", "cookie.secure=false", "recuperacao.iniciar-email-max=30", "recuperacao.iniciar-ip-max=100", "recuperacao.verificar-ip-max=100"})
 @AutoConfigureMockMvc
+@org.springframework.test.context.ActiveProfiles("test")
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class SegurancaContaIntegrationTest {
     private static final String URL = "/usuarios/me/perguntas-seguranca";
@@ -42,6 +43,7 @@ class SegurancaContaIntegrationTest {
     @Autowired RecuperacaoSenhaService recovery;
     @Autowired PerguntasSegurancaService seguranca;
     @Autowired MutableClock clock;
+    @Autowired AuthService auth;
     private UUID id;
     private String jwt;
 
@@ -154,6 +156,20 @@ class SegurancaContaIntegrationTest {
         assertThrows(SegurancaException.class, () -> recovery.redefinir(reset, new RedefinirSenhaRequest("nova67890", "nova67890"), "127.0.0.1"));
         assertEquals(RecuperacaoSenha.Fase.CONSUMIDA, recuperacoes.findAll().get(0).getFase());
         assertNotEquals(desafio, jdbc.queryForObject("SELECT tokenDesafioHash FROM RecuperacaoSenha", String.class));
+    }
+
+    @Test
+    void alterarSenhaAutenticadaRevogaCapabilitiesEJwtAnteriorSemPerderOrganizacao() throws Exception {
+        cadastrar(); var reset = autorizar();
+        var request = new com.perfumaria.dto.auth.AlterarSenhaRequestDTO();
+        request.setSenhaAtual("admin123"); request.setNovaSenha("NovaSenha@123");
+        var sessao = auth.alterarSenha(EMAIL, request);
+        assertEquals(1, usuarios.findById(id).orElseThrow().getVersaoAutenticacao());
+        assertNotNull(sessao.getUsuario().getIdOrganizacao());
+        assertThrows(SegurancaException.class, () -> recovery.redefinir(reset.tokenRedefinicao(),
+            new RedefinirSenhaRequest("nova12345", "nova12345"), "ip"));
+        mvc.perform(get(URL + "/status").header("Authorization", "Bearer " + jwt)).andExpect(status().isUnauthorized());
+        mvc.perform(get(URL + "/status").header("Authorization", "Bearer " + sessao.getAccessToken())).andExpect(status().isOk());
     }
 
     @Test

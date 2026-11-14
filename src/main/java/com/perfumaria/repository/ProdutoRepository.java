@@ -17,22 +17,40 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long>, JpaSpec
 
     List<Produto> findByNomeContainingIgnoreCase(String nome);
 
+    @Query("""
+            select p from Produto p
+            where p.status = 1
+              and (:organizacaoId is null or p.organizacao.idOrganizacao = :organizacaoId)
+              and lower(p.nome) like lower(concat('%', :nome, '%'))
+            """)
+    List<Produto> buscarAtivosParaVenda(@Param("organizacaoId") Long organizacaoId, @Param("nome") String nome);
+
+    List<Produto> findByCategoria_NomeIgnoreCaseOrderByNomeAsc(String nomeCategoria);
+
     int countByCategoria_IdCategoria(Long idCategoria);
+
+    @Modifying(flushAutomatically = true)
+    @Query("update Produto p set p.estoqueAtual = p.estoqueAtual - :quantidade where p.idProduto = :id and p.status = 1 and p.estoqueAtual >= :quantidade")
+    int reservarEstoque(@Param("id") Long id, @Param("quantidade") Integer quantidade);
+
+    @Modifying(flushAutomatically = true)
+    @Query("update Produto p set p.estoqueAtual = p.estoqueAtual + :quantidade where p.idProduto = :id")
+    int devolverEstoque(@Param("id") Long id, @Param("quantidade") Integer quantidade);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update Produto p set p.categoria = :destino where p.categoria.idCategoria = :origemId")
     int reassociarCategoria(@Param("origemId") Long origemId, @Param("destino") Categoria destino);
 
-    long countByOrganizacao_IdOrganizacaoAndEstoqueAtualLessThanEqual(Long idOrganizacao, Integer limite);
-
-    long countByOrganizacao_IdOrganizacaoAndEstoqueAtualLessThan(Long idOrganizacao, Integer limite);
+        long countByOrganizacao_IdOrganizacaoAndStatusAndEstoqueAtualLessThanEqual(
+            Long idOrganizacao, Integer status, Integer limite);
 
         @Query("""
                         select p
                         from Produto p
                         where p.organizacao.idOrganizacao = :organizacaoId
+                            and p.status = 1
                             and p.estoqueAtual >= 0
-                            and p.estoqueAtual < :limite
+                            and p.estoqueAtual <= :limite
                         order by case when p.estoqueAtual = 0 then 0 else 1 end,
                                          p.estoqueAtual asc,
                                          p.idProduto asc

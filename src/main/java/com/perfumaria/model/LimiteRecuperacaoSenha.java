@@ -8,12 +8,12 @@ import java.util.Objects;
 /** Persistência compartilhada; acesso atômico pelo RateLimitService via JDBC na mesma transação JPA. */
 @Entity @IdClass(LimiteRecuperacaoSenha.Chave.class)
 public class LimiteRecuperacaoSenha {
-    @Id private String chaveHash;
-    @Id private String escopo;
-    private Instant inicioJanela;
-    private Instant expiraEm;
-    private int contador;
-    private Instant bloqueadoAte;
+    @Id @Column(length = 64, columnDefinition = "CHAR(64)") private String chaveHash;
+    @Id @Column(length = 32) private String escopo;
+    @Column(nullable = false) @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.TIMESTAMP) private Instant inicioJanela;
+    @Column(nullable = false) @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.TIMESTAMP) private Instant expiraEm;
+    @Column(nullable = false) @org.hibernate.annotations.ColumnDefault("0") private int contador;
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.TIMESTAMP) private Instant bloqueadoAte;
     public Instant getInicioJanela() { return inicioJanela; }
     public Instant getExpiraEm() { return expiraEm; }
     public int getContador() { return contador; }

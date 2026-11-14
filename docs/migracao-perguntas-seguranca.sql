@@ -5,7 +5,7 @@ ALTER TABLE Usuario ADD COLUMN versaoAutenticacao INT NOT NULL DEFAULT 0;
 
 CREATE TABLE IF NOT EXISTS PerguntaSegurancaUsuario (
     idPerguntaSeguranca BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    fkUsuario CHAR(36) NOT NULL,
+    fkUsuario BINARY(16) NOT NULL,
     ordem SMALLINT NOT NULL CHECK (ordem BETWEEN 1 AND 3),
     pergunta VARCHAR(255) NOT NULL,
     respostaHash VARCHAR(255) NOT NULL,
@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS PerguntaSegurancaUsuario (
 
 CREATE TABLE IF NOT EXISTS RecuperacaoSenha (
     idRecuperacao BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    fkUsuario CHAR(36) NOT NULL,
+    fkUsuario BINARY(16) NOT NULL,
     tokenDesafioHash CHAR(64) NOT NULL UNIQUE,
     tokenRedefinicaoHash CHAR(64) UNIQUE,
     fase VARCHAR(24) NOT NULL CHECK (fase IN ('PERGUNTAS','REDEFINICAO','CONSUMIDA','REVOGADA')),
@@ -48,4 +48,4 @@ WHERE NOT EXISTS (SELECT 1 FROM LimiteRecuperacaoSenha WHERE escopo = 'MUTEX');
 -- Se interrompido após ALTER: inspecionar INFORMATION_SCHEMA.COLUMNS; retomar
 -- somente os CREATE/INSERT restantes. Não reaplicar ALTER se a coluna existe.
 -- Não adicionar perguntas ou respostas aos usuários existentes.
--- H2 de desenvolvimento usa schema.sql (UUID); esta migração é exclusivamente MySQL.
+-- H2 de desenvolvimento usa schemah2.sql (UUID); esta migração é exclusivamente MySQL.

@@ -32,6 +32,12 @@ Status: aceita; escopo backend + SQL. Data: 2026-11-14.
 
 ## Migração / rollback
 
-Backup antes da migração incremental MySQL (>=8.0.16), executar uma vez com escrituras suspensas. DDL faz commit implícito. Não remover CodigoRecuperacao/colunas legadas. Deploy schema antes do backend. Rollback da aplicação preserva tabelas/hash/versão; não executar rollback destrutivo. Versão zero preserva JWT legado só até primeiro reset. Atualizações futuras de senha devem reutilizar invalidação/versionamento; mocks frontend não foram integrados.
+Backup antes da migração incremental MySQL (>=8.0.16), executar uma vez com escrituras suspensas. DDL faz commit implícito. Não remover CodigoRecuperacao/colunas legadas. Deploy schema antes do backend. Rollback da aplicação preserva tabelas/hash/versão; não executar rollback destrutivo. Versão zero preserva JWT legado só até primeira alteração de credenciais.
+
+### Integração com origin/main
+- Preservados configuração de produção MySQL/validate, perfis dev/test separados, origem CORS por perfil, validação do segredo JWT, organização e propriedade no resumo autenticado e alterações autenticadas de email/senha.
+- UUID de Usuario e suas FKs usam BINARY(16) em MySQL e UUID em schemah2.sql; a migração incremental acompanha esse contrato remoto. Não aplicar a migração anterior CHAR(36) em banco BINARY(16).
+- Alterações autenticadas de senha/email usam READ_COMMITTED e lock pessimista do Usuario, revogam capabilities pendentes e incrementam versão JWT; a sessão retornada usa a nova versão e preserva organização. Recuperação continua sem login automático.
+- Testes de persistência abrangem também as novas entidades. Fixtures de produto seguem tipoProduto independente da categoria olfativa; nenhuma regra de segurança foi relaxada.
 
 Modelo Workbench deve ser atualizado por reverse engineering com ferramenta compatível; não editar arquivo binário manualmente. Diferenças prévias entre schemas de outras áreas não fazem parte desta migração.

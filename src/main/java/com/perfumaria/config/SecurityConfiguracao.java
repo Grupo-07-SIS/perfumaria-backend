@@ -2,6 +2,7 @@ package com.perfumaria.config;
 
 import com.perfumaria.service.AuthLoaderService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
@@ -62,8 +63,11 @@ public class SecurityConfiguracao {
         @org.springframework.beans.factory.annotation.Value("${cookie.secure:true}")
         private boolean cookieSecure;
 
-        @org.springframework.beans.factory.annotation.Value("${cors.allowed-origins:http://localhost:5173,http://localhost:3000}")
-        private String corsOrigins;
+    @Value("${spring.h2.console.enabled:false}")
+    private boolean h2ConsoleEnabled;
+
+    @Value("${app.cors.allowed-origins}")
+    private List<String> allowedOrigins;
 
     /**
      * URLs que não exigem autenticação (acesso público).
@@ -86,8 +90,8 @@ public class SecurityConfiguracao {
             "/webjars/**",
             "/v3/api-docs/**",
             "/actuator/*",
-            "/h2-console/**",
-            "/h2-console/*/**",
+            "/usuarios/login/**",
+            "/usuarios/logout/**",
             "/error/**",
     };
 
@@ -106,8 +110,11 @@ public class SecurityConfiguracao {
         http
                 // Desabilita restrição de X-Frame-Options para permitir o console H2 no browser.
                 // Em produção, remova isso — o H2 console não deve ser exposto.
-                .headers(headers -> headers
-                        .frameOptions(HeadersConfigurer.FrameOptionsConfig::disable))
+                .headers(headers -> {
+                    if (h2ConsoleEnabled) {
+                        headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::disable);
+                    }
+                })
 
                 // Habilita CORS com a configuração definida em corsConfigurationSource()
                 .cors(Customizer.withDefaults())
@@ -120,13 +127,16 @@ public class SecurityConfiguracao {
                                 && request.getRequestURI().equals(request.getContextPath() + "/usuarios/me/perguntas-seguranca")))
 
                 // Define quais URLs são públicas e quais exigem autenticação
-                .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers(HttpMethod.GET, "/auth/csrf").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/logout",
-                                "/auth/recuperacao-senha/iniciar", "/auth/recuperacao-senha/verificar", "/auth/recuperacao-senha/redefinir").permitAll()
-                        .requestMatchers(URLS_PERMITIDAS).permitAll()  // rotas públicas
-                        .anyRequest().authenticated()                  // todas as outras exigem token
-                )
+                .authorizeHttpRequests(authorize -> {
+                    authorize.requestMatchers(HttpMethod.GET, "/auth/csrf").permitAll();
+                    authorize.requestMatchers(HttpMethod.POST, "/auth/login", "/auth/logout",
+                            "/auth/recuperacao-senha/iniciar", "/auth/recuperacao-senha/verificar", "/auth/recuperacao-senha/redefinir").permitAll();
+                    if (h2ConsoleEnabled) {
+                        authorize.requestMatchers("/h2-console/**", "/h2-console/*/**").permitAll();
+                    }
+                    authorize.requestMatchers(URLS_PERMITIDAS).permitAll();
+                    authorize.anyRequest().authenticated();
+                })
 
                 // Configura o handler para erros de autenticação (token ausente/inválido → 401/403)
                 .exceptionHandling(handling -> handling
@@ -243,20 +253,17 @@ public class SecurityConfiguracao {
      * {@code Access-Control-Allow-Origin}. O valor {@code *} é rejeitado pelo browser
      * nesse contexto — isso é uma regra do padrão CORS, não do Spring.</p>
      *
-     * <p>Em desenvolvimento, o Vite roda em {@code http://localhost:5173} por padrão.
-     * Em produção, substitua pela URL real do frontend.</p>
+     * <p>As origens sao definidas por perfil em {@code app.cors.allowed-origins}
+     * e podem ser sobrescritas pela variavel {@code CORS_ALLOWED_ORIGINS}.</p>
      */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuracao = new CorsConfiguration();
 
-        // Origens permitidas — deve ser explícita quando allowCredentials=true
-        // Em produção: List.of("https://meuapp.com.br")
-        var origins = Arrays.stream(corsOrigins.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
-        if (origins.isEmpty() || origins.stream().anyMatch(s -> s.contains("*"))) {
+        if (allowedOrigins.isEmpty() || allowedOrigins.stream().anyMatch(s -> s.isBlank() || s.contains("*"))) {
             throw new IllegalArgumentException("CORS exige origens explícitas");
         }
-        configuracao.setAllowedOrigins(origins);
+        configuracao.setAllowedOrigins(allowedOrigins);
 
         // Necessário para que o browser envie/receba cookies nas requisições cross-origin
         configuracao.setAllowCredentials(true);

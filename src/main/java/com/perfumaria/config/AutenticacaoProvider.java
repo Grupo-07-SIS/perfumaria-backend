@@ -64,7 +64,10 @@ public class AutenticacaoProvider implements AuthenticationProvider {
         UserDetails userDetails = this.usuarioAutorizacaoService.loadUserByUsername(username);
 
         // Compara a senha digitada com o hash BCrypt armazenado no banco
-        if (userDetails.isEnabled() && this.passwordEncoder.matches(password, userDetails.getPassword())) {
+        if (!userDetails.isEnabled()) {
+            throw new BadCredentialsException("Usuário ou senha inválidos");
+        }
+        if (this.passwordEncoder.matches(password, userDetails.getPassword())) {
             // Credenciais válidas: retorna autenticação com authorities (perfis do usuário)
             return new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
         } else {

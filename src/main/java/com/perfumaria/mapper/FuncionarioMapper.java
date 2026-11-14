@@ -24,6 +24,9 @@ public class FuncionarioMapper {
         dto.setId(usuario.getIdUsuario());
         dto.setNome(usuario.getNome());
         dto.setEmail(usuario.getEmail());
+        Organizacao organizacao = usuario.getOrganizacao();
+        dto.setDonoOrganizacao(organizacao != null && organizacao.getDono() != null
+            && usuario.getIdUsuario().equals(organizacao.getDono().getIdUsuario()));
         dto.setFkTipoUsuario(usuario.getTipoUsuario() != null
                 ? usuario.getTipoUsuario().getIdTipoUsuario()
                 : null);

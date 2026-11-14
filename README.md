@@ -22,6 +22,29 @@ Testes novos JUnit/MockMvc exercitam a cadeia real Spring Security. Executar Mav
 
 API REST desenvolvida com **Spring Boot** para o sistema de gerenciamento de uma perfumaria.
 
+## Inativacao definitiva de produtos
+
+`DELETE /produtos/{id}` define `status=0` no produto e nos registros vinculados de
+`DecantsPreco` e `BodySplashPreco`, na mesma transacao. Nenhum registro, preco,
+estoque ou vinculo com itens de venda e apagado. Para produtos sem fracionados,
+somente o produto e inativado. Chamadas repetidas continuam retornando 204.
+
+Produtos e precos inativos nao podem ser alterados, reativados ou usados em novas
+vendas. Para comercializar novamente, cadastre um novo produto, mesmo com o mesmo
+nome, e novos precos vinculados ao novo ID. Os endpoints DELETE de precos
+fracionados tambem inativam definitivamente, sem excluir seus registros.
+
+A listagem de produtos retorna ativos por padrao; `status=0` permite consultar
+inativos. A consulta do produto por ID preserva acesso aos registros inativos.
+Listagens e buscas de precos fracionados retornam somente precos ativos vinculados
+a produtos ativos; consultas por ID de precos inativos retornam 404, sem apagar
+os registros do banco. As respostas de precos incluem `status`. Os selects por
+categoria e a busca de itens para venda excluem inativos. O historico de vendas
+continua usando os dados gravados no momento da venda.
+
+O H2 inicializado por `schemah2.sql` ja inclui as novas colunas e chaves estrangeiras
+sem exclusao em cascata.
+
 ---
 
 ## 📋 Pré-requisitos
@@ -29,9 +52,9 @@ API REST desenvolvida com **Spring Boot** para o sistema de gerenciamento de uma
 Antes de começar, certifique-se de ter instalado:
 
 - [Java 17+](https://adoptium.net/)
-- [Maven 3.8+](https://maven.apache.org/download.cgi) ou use o wrapper `./mvnw` incluso no projeto
+- [Maven 3.8+](https://maven.apache.org/download.cgi)
 - [Git](https://git-scm.com/)
-- Um banco de dados relacional (ex: MySQL, PostgreSQL) ou H2 para testes locais
+- MySQL para producao; o H2 para desenvolvimento local ja vem como dependencia
 
 ---
 
@@ -44,51 +67,102 @@ git clone https://github.com/Grupo-07-SIS/perfumaria-backend.git
 cd perfumaria-backend
 ```
 
-### 2. Configure as variáveis de ambiente
+### 2. Escolha o ambiente
 
-As credenciais do banco de dados são lidas de variáveis de ambiente para evitar que dados sensíveis sejam expostos no código. Defina as seguintes variáveis no seu ambiente:
+O `src/main/resources/application.properties` esta configurado para producao
+MySQL por padrao. Para executar localmente com H2 e dados de exemplo, sem editar
+arquivos nem configurar MySQL, use:
 
-```bash
-export DB_URL=jdbc:mysql://localhost:3306/perfumaria?serverTimezone=UTC
-export DB_USERNAME=seu_usuario
-export DB_PASSWORD=sua_senha
+```powershell
+mvn "-Dspring-boot.run.profiles=dev" spring-boot:run
 ```
 
-Ou crie um arquivo `.env` na raiz do projeto (não commitar — adicione ao `.gitignore`).
+Na IDE, selecione `dev` em Active profiles (ou defina `SPRING_PROFILES_ACTIVE=dev`
+somente na configuracao de execucao local). `application-dev.properties` prepara
+o H2 automaticamente, com console em `/h2-console` e chave JWT descartavel.
+No Railway, mantenha `SPRING_PROFILES_ACTIVE=prod`, nunca `dev`.
+Os testes usam H2 pelo arquivo exclusivo `src/test/resources/application-test.properties`.
+Em producao, configure `JWT_SECRET` com uma chave Base64 aleatoria de pelo menos
+32 bytes. O console H2 fica desabilitado em producao.
 
-O arquivo `src/main/resources/application.properties` já usa essas variáveis com valores padrão de exemplo:
+### Banco MySQL no Railway
 
-```properties
-spring.datasource.url=${DB_URL:jdbc:mysql://localhost:3306/perfumaria?serverTimezone=UTC}
-spring.datasource.username=${DB_USERNAME:seu_usuario}
-spring.datasource.password=${DB_PASSWORD:sua_senha}
-```
+O servidor usa a variavel `PORT` fornecida pelo Railway, com `8080` como padrao
+local. Se houver um Target Port configurado em Networking, ele deve corresponder
+a porta do servidor.
 
-> **Dica:** Para rodar localmente sem um banco externo, você pode usar o banco em memória H2 adicionando a dependência no `pom.xml` e configurando:
-> ```properties
-> spring.datasource.url=jdbc:h2:mem:perfumaria
-> spring.datasource.driver-class-name=org.h2.Driver
-> spring.jpa.database-platform=org.hibernate.dialect.H2Dialect
-> spring.h2.console.enabled=true
-> ```
+No perfil `prod`, o CORS permite `https://perfumaria-frontend.vercel.app`.
+Para substituir a lista, configure `CORS_ALLOWED_ORIGINS` no servico do backend
+com origens completas separadas por virgulas, sem barra final. Nao use `*`,
+pois a API permite credenciais. Os perfis locais preservam as origens localhost.
+
+No serviço da API, selecione o perfil `prod` e vincule as variáveis do serviço
+MySQL do mesmo projeto/ambiente:
+
+| Variável na API | Referência do serviço MySQL |
+| --- | --- |
+| `SPRING_PROFILES_ACTIVE` | valor `prod` |
+| `MYSQLHOST` | `MYSQLHOST` |
+| `MYSQLPORT` | `MYSQLPORT` |
+| `MYSQLDATABASE` | `MYSQLDATABASE` |
+| `MYSQLUSER` | `MYSQLUSER` |
+| `MYSQLPASSWORD` | `MYSQLPASSWORD` |
+| `JWT_SECRET` | segredo Base64 aleatório com pelo menos 32 bytes |
+
+No Railway, use referências de variáveis do serviço MySQL em vez de copiar
+credenciais para o repositório. O perfil `prod` conecta pelo host interno,
+desabilita a inicialização dos scripts SQL e usa `ddl-auto=validate` para
+conferir as tabelas sem altera-las. Prepare a estrutura antes do deploy.
+Mudancas futuras de schema exigem migracoes controladas e backup.
+
+Os dados de demonstração não são carregados em produção. Esta API ainda não tem
+fluxo de cadastro inicial de organização/administrador; após a criação das
+tabelas, é necessário provisionar o primeiro administrador por um procedimento
+controlado antes de ser possível autenticar e usar as demais seções.
+
+#### Scripts de dados H2 e MySQL
+
+`src\main\resources\datah2.sql` preserva a massa H2 e e carregado
+automaticamente no desenvolvimento e nos testes. O arquivo
+`src\main\resources\data.sql` contem a mesma massa adaptada ao MySQL 8,
+para carga manual nas tabelas criadas por `schema.sql` (UUID em `BINARY(16)`).
+O perfil `prod` continua sem executar scripts de dados automaticamente.
+
+O H2 usa explicitamente `schemah2.sql` e `datah2.sql`; `schema.sql` e exclusivo
+do MySQL em banco novo/vazio. `TipoUsuario` e `CodigoRecuperacao` geram IDs por
+IDENTITY. Os perfis da demonstracao continuam com IDs explicitos 1/2.
+Consulte [as instrucoes de persistencia](docs/persistencia.md) para preparar
+um banco novo. Somente os quatro scripts de estrutura/dados sao mantidos;
+eles nao sao migracoes para bancos existentes. `ddl-auto=update` pode nao
+corrigir AUTO_INCREMENT de uma PK existente.
+
+Para uma demonstracao, abra `data.sql` no DBeaver conectado ao banco correto e
+use **Alt+X (Executar script SQL)**. Execute apenas em tabelas vazias, uma unica
+vez. Se uma tentativa anterior inseriu registros, nao repita a carga inteira:
+confira o estado antes de prosseguir. Configure o executor para parar no primeiro
+erro e execute `ROLLBACK` se ocorrer uma falha, sem continuar ate o `COMMIT`.
+O script nao altera tabelas nem desabilita chaves estrangeiras.
+
+Esta carga inclui contas com senhas de teste conhecidas (`admin123` e `123123`):
+nao a use como provisionamento seguro de producao. Altere as senhas antes de
+expor essas contas. A massa nao inclui vendas, assim como o script H2 original.
 
 ### 3. Compile e execute
 
-**Com Maven Wrapper (recomendado):**
-```bash
-./mvnw spring-boot:run
-```
-
-**Com Maven instalado globalmente:**
-```bash
-mvn spring-boot:run
+**Desenvolvimento local (H2):**
+```powershell
+mvn "-Dspring-boot.run.profiles=dev" spring-boot:run
 ```
 
 **Gerando o JAR e executando:**
 ```bash
 mvn clean package -DskipTests
-java -jar target/perfumaria-backend-0.0.1-SNAPSHOT.jar
+java -jar target/perfumaria-backend-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev
 ```
+
+Para producao, selecione `prod` no lugar de `dev` e forneca as variaveis MySQL
+e JWT indicadas acima. Variaveis `SPRING_DATASOURCE_*` definidas externamente
+sobrescrevem os arquivos: nao use overrides de producao na execucao local.
 
 ### 4. Acesse a aplicação
 
@@ -104,21 +178,108 @@ Se o Swagger/OpenAPI estiver configurado:
 http://localhost:8080/swagger-ui.html
 ```
 
+### Segurança da conta
+
+As operações abaixo exigem JWT e confirmam a senha atual antes de alterar as credenciais:
+
+- `PATCH /auth/alterar-senha` recebe `senhaAtual` e `novaSenha` (6 a 100 caracteres).
+- `PATCH /auth/alterar-email` recebe `senhaAtual` e `novoEmail` (máximo de 45 caracteres).
+
+Ambas retornam `AuthTokenResponseDTO` e renovam o cookie `authToken`. E-mail duplicado
+retorna `409`; senha atual incorreta retorna `401`. Como os JWTs são stateless, tokens
+emitidos antes da troca de senha continuam válidos até expirarem; a validade padrão é
+configurada por `JWT_VALIDITY` (3600 segundos por padrão). A troca de e-mail invalida
+tokens antigos porque o subject deixa de corresponder ao usuário cadastrado.
+
 ### Paginação e filtros
 
 As listagens `GET /produtos`, `GET /clientes`, `GET /vendas`, `GET /decants` e `GET /body-splash` usam `page` (padrão `0`) e `size` (padrão `20`) e retornam o envelope paginado do Spring (`content`, `totalElements`, `totalPages` e demais metadados).
 
-- Produtos: `status`, `marca`, `genero`, `medida`, `nome`, `categoriaId` e `ordenacao` (`campo,direcao`).
+- Produtos: `status`, `marca`, `nome`, `categoriaId`, `estoqueMin`, `estoqueMax` e `ordenacao` (`campo,direcao`). Os limites de estoque sao inclusivos e nao negativos.
 - Clientes: `status`, `nome` e `email`.
 - Vendas: `tipoVenda`, `vendaFinalizada`, `vendaCancelada`, `canalVendaOnline` e `nomeCliente`.
 - Decants e Body Splash: `perfumeId` e `produtoId`, respectivamente.
 - Dashboard: `GET /dashboard/kpis` aceita `dataInicio` e `dataFim` opcionais no formato `yyyy-MM-dd`.
 
+### Dashboard administrativo
+
+Todas as rotas `/dashboard` exigem JWT e perfil `ADMIN`. O backend deriva a organização
+do usuário autenticado; não existe parâmetro de organização confiável enviado pelo cliente.
+Escopo inclui vendas, clientes, listas e agregações da organização atual; estoque crítico
+já usa o mesmo escopo. A API responde `401` sem autenticação, `403` para funcionário e
+`400` para período/parâmetros inválidos.
+
+- `GET /dashboard/kpis?dataInicio&dataFim`: KPIs e comparação com período anterior.
+
+A resposta de `/dashboard/kpis` inclui `vendasPeriodo`, `faturamentoPeriodo`,
+`margemLucro` e `produtosCriticos`. Os campos `ticketMedio` e `clientesCadastrados`
+foram removidos do contrato.
+A comparação percentual usa o período anterior de mesma duração e fica em zero
+se ambas as datas não forem informadas. Base anterior zero resulta em 100% quando
+o valor atual é diferente de zero, ou zero quando ambos são zero.
+
+- `GET /dashboard/vendas-recentes`: até seis vendas da organização. `dataVenda` é `YYYY-MM-DD`
+  calculado a partir de `dataHoraVenda`, mantendo o formato usado pelo front.
+- `GET /dashboard/estoque-critico`: até quatro produtos críticos.
+- `GET /dashboard/top-produtos?dataInicio&dataFim`: até cinco produtos por quantidade.
+- `GET /dashboard/distribuicao-categorias?dataInicio&dataFim`: receita líquida por categoria.
+- `GET /dashboard/series-temporais?dataInicio&dataFim&agrupamento=HORA|DIA|MES`: buckets
+  preenchidos com zero, usando intervalo de datas inclusivo.
+
+Vendas no KPI/séries incluem pendentes e finalizadas, mas excluem canceladas. Apenas vendas
+finalizadas compõem faturamento. Receita, categoria e margem usam o mesmo valor líquido por
+item: `precoTotal do item - parcela proporcional do desconto da venda`; `PERCENTUAL` é
+percentual do subtotal e `VALOR` é moeda. Desconto é limitado ao subtotal; frete não é receita
+nem reduz margem. A margem percentual é `(receita líquida dos itens - custo histórico) /
+receita líquida dos itens * 100`. Valores são BRL em decimal. Cliente cadastrado é cliente ativo na organização,
+independente das datas selecionadas. Todos os agrupamentos usam `dataHoraVenda`,
+horário local de parede `America/Sao_Paulo`, sem conversão de fuso.
+Não se usa `dataEnvio` como hora da venda.
+
+`dataHoraVenda` é obrigatório e é a única data persistida da venda. Filtros por período
+incluem o dia final inteiro, até o início do dia seguinte (exclusivo). Listagens e vendas
+recentes são ordenadas por data e hora, com desempate por ID. Para compatibilidade,
+`dataVenda` continua nas respostas como a data extraída de `dataHoraVenda`; `/vendas`
+também retorna o horário completo em `dataHora`.
+
+Cada item grava o custo total do momento da venda. Produtos inteiros usam `precoPago ×
+quantidade`; fracionados usam `precoPago × volumeMl / volume do produto × quantidade`.
+Custos/volumes ausentes ou inválidos impedem a venda em vez de serem tratados como zero.
+
+Vendas online pelo WhatsApp aceitam `codigoRastreio` opcional no `PATCH /vendas/{id}`,
+somente se o estado resultante for `FINALIZADA`, `ONLINE` e `WHATSAPP`. O front pode
+salvar o código e finalizar a venda na mesma requisição enviando `codigoRastreio` e
+`status: "FINALIZADA"`; também pode adicionar ou alterar o código de uma venda já
+finalizada. PATCH que adiciona ou mantém rastreio em estado incompatível retorna 400,
+inclusive para venda pendente com código legado.
+
+`DELETE /vendas/{id}/codigo-rastreio` remove apenas o código e retorna 204 mesmo se
+ele já estiver ausente. Exige perfil ADMIN e venda da organização autenticada;
+venda inexistente ou de outra organização retorna 404. Remova o código antes de
+mudar para um estado incompatível. Omitir `codigoRastreio` ou enviar `null` no PATCH
+não remove o código.
+
 ### Breaking changes
 
-Listagens antes documentadas como arrays agora são paginadas. Produto ganhou `genero`, `medida` e `estoqueAtual`, com `volume` opcional; Cliente passou a exigir e retornar `email`; Fornecedor passou a exigir e retornar `cnpj`; e Venda usa os enums `tipoVenda`, `canalVendaOnline`, `tipoDesconto` e `status`. Decant usa `perfumeId`/`perfumeNome`, enquanto a resposta de Body Splash retorna `produtoNome` sem `produtoId`. Rotas específicas de filtros e endpoints antigos de Dashboard/relatórios foram retirados; rotas legadas ainda mapeadas permanecem documentadas.
+Na tela de produtos, cada pagina usa `size=10`. A ordenacao aceita `nome`, `marca`, `categoriaNome`, `volume`, `estoqueAtual`, `precoVenda`, `precoCompra`, `margem` e `dataCadastro`, com direcao `asc` ou `desc` e desempate por ID. A margem segue a formula da resposta: `(precoVenda - precoCompra) / precoCompra * 100`; custo zero ou ausente resulta em margem nula. O status de estoque e ordenado por `estoqueAtual`.
 
-Para atualizar manualmente um banco MySQL existente, revise e execute [docs/migracao-refactor-api.sql](docs/migracao-refactor-api.sql). O projeto não usa Flyway.
+### Produtos para testar paginacao
+
+Com a API local iniciada, execute na raiz do backend:
+
+```powershell
+./http-client/seed-products.ps1
+```
+
+O script usa a conta de desenvolvimento do `datah2.sql`, adiciona 23 produtos com prefixo `Paginacao` e preserva os registros existentes. Execucoes repetidas nao duplicam os produtos. Busque `Paginacao` no frontend para ver paginas com 10, 10 e 3 itens; sem filtro, o total inclui os produtos anteriores.
+
+Para outra instancia local, use `-BaseUri http://localhost:8081`. Para outra conta, use `-Credential (Get-Credential)` no seu terminal. O script recusa hosts nao locais.
+
+A configuracao local usa H2 em memoria: reiniciar a API aplica as alteracoes Java, mas descarta os dados dessa instancia. Execute o script novamente depois do reinicio. Ele nao altera `datah2.sql` nem a massa dos demais testes.
+
+### Compatibilidade das listagens
+
+Listagens antes documentadas como arrays agora são paginadas. Produto ganhou `genero`, `medida` e `estoqueAtual`, com `volume` opcional; Cliente passou a exigir e retornar `email`; Fornecedor passou a exigir e retornar `cnpj`; e Venda usa os enums `tipoVenda`, `canalVendaOnline`, `tipoDesconto` e `status`. Decant usa `perfumeId`/`perfumeNome`, enquanto a resposta de Body Splash retorna `produtoNome` sem `produtoId`. Rotas específicas de filtros e endpoints antigos de Dashboard/relatórios foram retirados; rotas legadas ainda mapeadas permanecem documentadas.
 
 ---
 

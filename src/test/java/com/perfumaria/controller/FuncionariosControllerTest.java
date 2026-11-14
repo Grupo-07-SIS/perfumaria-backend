@@ -1,33 +1,27 @@
 package com.perfumaria.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.perfumaria.dto.funcionario.FuncionarioRequestDTO;
-import com.perfumaria.dto.funcionario.FuncionarioResponseDTO;
-import com.perfumaria.exception.EmailDuplicadoException;
-import com.perfumaria.exception.RecursoNaoEncontradoException;
-import com.perfumaria.service.FuncionarioService;
+import java.util.List;
+import java.util.UUID;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-
-import java.util.List;
-import java.util.UUID;
-
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -35,6 +29,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.perfumaria.dto.funcionario.FuncionarioRequestDTO;
+import com.perfumaria.dto.funcionario.FuncionarioResponseDTO;
+import com.perfumaria.exception.EmailDuplicadoException;
+import com.perfumaria.exception.RecursoNaoEncontradoException;
+import com.perfumaria.service.FuncionarioService;
 
 /**
  * Testes da camada HTTP do {@link FuncionariosController}.
@@ -88,7 +91,7 @@ class FuncionariosControllerTest {
         FuncionarioRequestDTO req = new FuncionarioRequestDTO();
         req.setNome(nome);
         req.setEmail(email);
-        req.setSenha("senha123");
+        req.setSenha("SenhaForte12!");
         req.setFkTipoUsuario(2L);
         req.setFkOrganizacao(1L);
         return req;
@@ -190,6 +193,20 @@ class FuncionariosControllerTest {
     @DisplayName("POST /funcionarios")
     class CriarFuncionario {
 
+        @ParameterizedTest
+        @ValueSource(strings = {"nome", "email", "fkTipoUsuario"})
+        void deveValidarCamposDoGrupoDefaultNaCriacao(String campo) throws Exception {
+            ObjectNode payload = objectMapper.valueToTree(buildRequest("Carlos", "carlos@perfumaria.com"));
+            payload.remove(campo);
+
+            mockMvc.perform(post("/funcionarios")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(payload)))
+                    .andExpect(status().isBadRequest());
+
+            verify(funcionarioService, never()).criar(any());
+        }
+
         @Test
         @DisplayName("CT-FUNCIONARIOS-007/015: 201 + contrato JSON do funcionário criado")
         void deveRetornar201ESerializarFuncionario() throws Exception {
@@ -209,6 +226,38 @@ class FuncionariosControllerTest {
                     .andExpect(jsonPath("$.email").value("carlos@perfumaria.com"))
                     .andExpect(jsonPath("$.fkTipoUsuario").value(2));
         }
+
+                @Test
+                @DisplayName("deve aceitar criação sem fkOrganizacao no JSON")
+                void deveAceitarCriacaoSemFkOrganizacao() throws Exception {
+                    ObjectNode payload = objectMapper.valueToTree(buildRequest("Carlos", "carlos@perfumaria.com"));
+                    payload.remove("fkOrganizacao");
+                    when(funcionarioService.criar(any(FuncionarioRequestDTO.class)))
+                        .thenReturn(buildResponse(UUID.randomUUID(), "Carlos", "carlos@perfumaria.com"));
+
+                    mockMvc.perform(post("/funcionarios")
+                            .principal(() -> "admin@perfumaria.com")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(payload)))
+                        .andExpect(status().isCreated());
+
+                    verify(funcionarioService).criar(any(FuncionarioRequestDTO.class));
+                }
+
+                @Test
+                @DisplayName("deve continuar exigindo senha na criação")
+                void deveRejeitarCriacaoSemSenha() throws Exception {
+                    FuncionarioRequestDTO req = buildRequest("Carlos", "carlos@perfumaria.com");
+                    req.setSenha(null);
+
+                    mockMvc.perform(post("/funcionarios")
+                            .principal(() -> "admin@perfumaria.com")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(req)))
+                        .andExpect(status().isBadRequest());
+
+                    verify(funcionarioService, never()).criar(any());
+                }
 
         @Test
         @DisplayName("CT-FUNCIONARIOS-009: 400 quando o corpo está vazio (HTTP message not readable)")
@@ -288,6 +337,36 @@ class FuncionariosControllerTest {
     class AtualizarFuncionario {
 
         @Test
+        void deveAceitarAtualizacaoOmitindoSenhaEOrganizacao() throws Exception {
+            UUID id = UUID.randomUUID();
+            when(funcionarioService.atualizar(eq(id), any(FuncionarioRequestDTO.class)))
+                .thenReturn(buildResponse(id, "Carlos Novo", "carlos@perfumaria.com"));
+
+            mockMvc.perform(put("/funcionarios/{id}", id)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""
+                        {"nome":"Carlos Novo","email":"carlos@perfumaria.com","fkTipoUsuario":2}
+                        """))
+                .andExpect(status().isOk());
+
+            verify(funcionarioService).atualizar(eq(id), any(FuncionarioRequestDTO.class));
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {0, 5, 101})
+        void deveRejeitarSenhaComTamanhoInvalido(int tamanho) throws Exception {
+            FuncionarioRequestDTO req = buildRequest("Carlos", "carlos@perfumaria.com");
+            req.setSenha("s".repeat(tamanho));
+
+            mockMvc.perform(put("/funcionarios/{id}", UUID.randomUUID())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isBadRequest());
+
+            verify(funcionarioService, never()).atualizar(any(), any());
+        }
+
+        @Test
         @DisplayName("CT-FUNCIONARIOS-022/030: 200 + contrato JSON do funcionário atualizado")
         void deveRetornar200ESerializarAtualizado() throws Exception {
             // Arrange
@@ -304,6 +383,42 @@ class FuncionariosControllerTest {
                     .andExpect(jsonPath("$.id").value(id.toString()))
                     .andExpect(jsonPath("$.nome").value("Carlos Novo"));
         }
+
+                @Test
+                @DisplayName("deve aceitar atualização sem fkOrganizacao no JSON")
+                void deveAceitarAtualizacaoSemFkOrganizacao() throws Exception {
+                    UUID id = UUID.randomUUID();
+                    FuncionarioRequestDTO req = buildRequest("Carlos Novo", "carlos@perfumaria.com");
+                    req.setFkOrganizacao(null);
+                    when(funcionarioService.atualizar(eq(id), any(FuncionarioRequestDTO.class)))
+                        .thenReturn(buildResponse(id, "Carlos Novo", "carlos@perfumaria.com"));
+
+                    mockMvc.perform(put("/funcionarios/{id}", id)
+                            .principal(() -> "admin@perfumaria.com")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(req)))
+                        .andExpect(status().isOk());
+
+                    verify(funcionarioService).atualizar(eq(id), any(FuncionarioRequestDTO.class));
+                }
+
+                @Test
+                @DisplayName("deve aceitar atualização sem senha no JSON")
+                void deveAceitarAtualizacaoSemSenha() throws Exception {
+                    UUID id = UUID.randomUUID();
+                    FuncionarioRequestDTO req = buildRequest("Carlos Novo", "carlos@perfumaria.com");
+                    req.setSenha(null);
+                    when(funcionarioService.atualizar(eq(id), any(FuncionarioRequestDTO.class)))
+                        .thenReturn(buildResponse(id, "Carlos Novo", "carlos@perfumaria.com"));
+
+                    mockMvc.perform(put("/funcionarios/{id}", id)
+                            .principal(() -> "admin@perfumaria.com")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(req)))
+                        .andExpect(status().isOk());
+
+                    verify(funcionarioService).atualizar(eq(id), any(FuncionarioRequestDTO.class));
+                }
 
         @Test
         @DisplayName("CT-FUNCIONARIOS-023: RecursoNaoEncontradoException → 404")

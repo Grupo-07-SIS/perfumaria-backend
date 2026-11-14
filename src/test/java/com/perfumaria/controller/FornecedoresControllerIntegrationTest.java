@@ -34,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Testes de integração do {@link FornecedoresController} contra o contexto completo
  * do Spring Boot, incluindo a {@code SecurityFilterChain} JWT, o
  * {@link com.perfumaria.service.FornecedorService} real e o banco H2 carregado
- * de {@code data.sql}.
+ * de {@code datah2.sql}.
  *
  * <p>Cobre os cenários do CSV de Fornecedores (CT-FORNECEDORES-*) que dependem
  * da camada de segurança (401 com token ausente/inválido) e os fluxos completos
@@ -94,7 +94,7 @@ class FornecedoresControllerIntegrationTest {
         FornecedorRequestDTO req = new FornecedorRequestDTO();
         req.setNome(prefixoNome);
         req.setCnpj(String.format("%014d", Math.abs(UUID.randomUUID().getMostSignificantBits()) % 100000000000000L));
-        req.setTelefone("11987654321");
+        req.setTelefone("11" + String.format("%09d", java.util.concurrent.ThreadLocalRandom.current().nextLong(1000000000L)));
         req.setEmail(prefixoNome.toLowerCase().replaceAll("\\s+", "")
                 + UUID.randomUUID().toString().substring(0, 6) + "@fornecedor.com");
         req.setFkOrganizacao(1L);   // Perfumaria Central
@@ -104,20 +104,39 @@ class FornecedoresControllerIntegrationTest {
     /** Cria um fornecedor via API e devolve o id retornado. */
     private Long criarFornecedorRetornandoId(String prefixoNome) throws Exception {
         FornecedorRequestDTO req = buildRequestUnico(prefixoNome);
+        return criarFornecedorRetornandoId(req);
+    }
+
+    private Long criarFornecedorRetornandoId(FornecedorRequestDTO req) throws Exception {
         MvcResult result = mockMvc.perform(post("/fornecedores")
                         .header(HttpHeaders.AUTHORIZATION, bearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
             .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.telefone").value("11987654321"))
+            .andExpect(jsonPath("$.telefone").value(req.getTelefone()))
             .andExpect(jsonPath("$.numero").doesNotExist())
                 .andReturn();
         JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
         return body.get("id").asLong();
     }
 
-    // ============================================================
-    // GET /fornecedores — autenticação
+        @Test
+        void rejeitaTelefoneDuplicadoMesmoComMascara() throws Exception {
+        FornecedorRequestDTO original = buildRequestUnico("Contato original");
+        Long id = criarFornecedorRetornandoId(original);
+        FornecedorRequestDTO duplicate = buildRequestUnico("Contato repetido");
+        String phone = original.getTelefone();
+        duplicate.setTelefone("(" + phone.substring(0, 2) + ") " + phone.substring(2, 7) + "-" + phone.substring(7));
+        mockMvc.perform(post("/fornecedores").header(HttpHeaders.AUTHORIZATION, bearer())
+                .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(duplicate)))
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.fields.telefone").exists());
+        mockMvc.perform(put("/fornecedores/{id}", id).header(HttpHeaders.AUTHORIZATION, bearer())
+                .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(original)))
+            .andExpect(status().isOk());
+        }
+
+        // ============================================================
+        // GET /fornecedores — autenticação
     // ============================================================
     @Nested
     @DisplayName("GET /fornecedores")
@@ -145,6 +164,45 @@ class FornecedoresControllerIntegrationTest {
                 .andExpect(jsonPath("$[*].id").value(org.hamcrest.Matchers.hasItem(id.intValue())))
                 .andExpect(jsonPath("$[*].nome")
                     .value(org.hamcrest.Matchers.everyItem(org.hamcrest.Matchers.containsStringIgnoringCase("nomefor"))));
+        }
+
+        @Test
+        @DisplayName("busca encontra fornecedor por nome")
+        void deveBuscarPorNomeComParametroUnificado() throws Exception {
+            FornecedorRequestDTO request = buildRequestUnico("BuscaUnificadaNome");
+            Long id = criarFornecedorRetornandoId(request);
+
+            assertBuscaRetornaSomenteFornecedor("unificadanome", id);
+        }
+
+        @Test
+        @DisplayName("busca encontra fornecedor por email")
+        void deveBuscarPorEmailComParametroUnificado() throws Exception {
+            FornecedorRequestDTO request = buildRequestUnico("FornecedorEmailNeutro");
+            String termo = UUID.randomUUID().toString().substring(0, 8);
+            request.setEmail("contato." + termo + "@fornecedor.com");
+            Long id = criarFornecedorRetornandoId(request);
+
+            assertBuscaRetornaSomenteFornecedor(termo.toUpperCase(), id);
+        }
+
+        @Test
+        @DisplayName("busca encontra fornecedor por CNPJ")
+        void deveBuscarPorCnpjComParametroUnificado() throws Exception {
+            FornecedorRequestDTO request = buildRequestUnico("FornecedorCnpjNeutro");
+            request.setCnpj("98765432000198");
+            Long id = criarFornecedorRetornandoId(request);
+
+            assertBuscaRetornaSomenteFornecedor("5432000198", id);
+        }
+
+        private void assertBuscaRetornaSomenteFornecedor(String busca, Long id) throws Exception {
+            mockMvc.perform(get("/fornecedores")
+                            .param("busca", busca)
+                            .header(HttpHeaders.AUTHORIZATION, bearer()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.length()").value(1))
+                    .andExpect(jsonPath("$[0].id").value(id));
         }
 
         @Test

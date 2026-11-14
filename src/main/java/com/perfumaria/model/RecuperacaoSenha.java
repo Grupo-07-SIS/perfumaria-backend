@@ -11,12 +11,13 @@ public class RecuperacaoSenha {
     private Long idRecuperacao;
     @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "fkUsuario", nullable = false)
     @JsonIgnore private Usuario usuario;
-    @JsonIgnore private String tokenDesafioHash;
-    @JsonIgnore private String tokenRedefinicaoHash;
-    @Enumerated(EnumType.STRING) private Fase fase;
-    private int tentativas;
-    private Instant criadoEm;
-    private Instant expiraEm;
+    @JsonIgnore @Column(nullable = false, unique = true, length = 64, columnDefinition = "CHAR(64)") private String tokenDesafioHash;
+    @JsonIgnore @Column(unique = true, length = 64, columnDefinition = "CHAR(64)") private String tokenRedefinicaoHash;
+    @Enumerated(EnumType.STRING) @Column(nullable = false, length = 24, columnDefinition = "VARCHAR(24)") private Fase fase;
+    @Column(nullable = false) @org.hibernate.annotations.ColumnDefault("0")
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.SMALLINT) private int tentativas;
+    @Column(nullable = false) private Instant criadoEm;
+    @Column(nullable = false) private Instant expiraEm;
     private Instant consumidoEm;
 
     protected RecuperacaoSenha() { }

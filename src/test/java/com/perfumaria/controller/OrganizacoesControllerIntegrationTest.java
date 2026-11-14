@@ -34,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *
  * <p>Sobe o contexto Spring Boot completo (SecurityFilterChain JWT,
  * {@link com.perfumaria.service.OrganizacaoService} real, repositório JPA
- * e H2 carregado por {@code data.sql}). Cobre os cenários
+ * e H2 carregado por {@code datah2.sql}). Cobre os cenários
  * CT-ORGANIZACOES-001 a CT-ORGANIZACOES-020.</p>
  */
 @SpringBootTest

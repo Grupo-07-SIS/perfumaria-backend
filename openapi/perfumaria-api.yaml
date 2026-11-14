@@ -239,18 +239,90 @@ paths:
     post:
       tags: [Autenticacao]
       summary: Logout do usuario
-      description: Invalida o token JWT do usuario autenticado, encerrando a sessao.
+      description: Limpa o cookie authToken no cliente. O JWT já emitido continua válido até expirar; esta rota não mantém lista de revogação.
+      security: []
       responses:
         '204':
           description: Logout realizado com sucesso
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /auth/alterar-senha:
+    patch:
+      tags: [Autenticacao]
+      summary: Alterar senha da conta autenticada
+      description: Exige a senha atual, grava a nova senha com BCrypt e retorna um novo JWT.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [senhaAtual, novaSenha]
+              properties:
+                senhaAtual:
+                  type: string
+                  format: password
+                novaSenha:
+                  type: string
+                  format: password
+                  minLength: 6
+                  maxLength: 100
+      responses:
+        '200':
+          description: Senha alterada e sessão renovada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/alterar-email:
+    patch:
+      tags: [Autenticacao]
+      summary: Alterar e-mail da conta autenticada
+      description: Exige a senha atual, valida disponibilidade do e-mail e retorna novo JWT usando o e-mail atualizado como subject.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [senhaAtual, novoEmail]
+              properties:
+                senhaAtual:
+                  type: string
+                  format: password
+                novoEmail:
+                  type: string
+                  format: email
+                  maxLength: 45
+      responses:
+        '200':
+          description: E-mail alterado e sessão renovada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: E-mail já cadastrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDTO'
+
   /clientes:
     get:
       tags: [Clientes]
       summary: Listar clientes com paginação e filtros
-      description: Retorna clientes paginados, incluindo endereco.
+      description: Retorna clientes paginados da organizacao autenticada, incluindo endereco. Permitido para ADMIN e FUNCIONARIO.
       parameters:
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/SizeParam'
@@ -267,12 +339,12 @@ paths:
           schema:
             type: string
           description: Texto para busca parcial e sem distincao entre maiusculas e minusculas no nome.
-        - name: email
+        - name: busca
           in: query
           required: false
           schema:
             type: string
-            format: email
+          description: Busca parcial por nome, email ou telefone. Quando informada, substitui o filtro nome.
       responses:
         '200':
           description: Página de clientes retornada com sucesso
@@ -282,10 +354,16 @@ paths:
                 $ref: '#/components/schemas/ClientePage'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Perfil sem permissao
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDTO'
     post:
       tags: [Clientes]
       summary: Criar novo cliente
-      description: Cadastra um novo cliente no sistema com dados pessoais e endereco.
+      description: Cadastra um novo cliente para a organizacao do usuario autenticado. A organizacao e definida pelo servidor, nao pelo corpo da requisicao. Permitido para ADMIN e FUNCIONARIO.
       requestBody:
         required: true
         content:
@@ -301,6 +379,14 @@ paths:
                 $ref: '#/components/schemas/ClienteResponseDTO'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Perfil sem permissao
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDTO'
         '409':
           $ref: '#/components/responses/Conflict'
 
@@ -308,6 +394,7 @@ paths:
     get:
       tags: [Clientes]
       summary: Buscar cliente por ID
+      description: Requer perfil ADMIN.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
@@ -319,12 +406,18 @@ paths:
                 $ref: '#/components/schemas/ClienteResponseDTO'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Acesso restrito a administradores
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDTO'
         '404':
           $ref: '#/components/responses/NotFound'
     put:
       tags: [Clientes]
       summary: Atualizar cliente
-      description: Atualiza os dados de um cliente existente.
+      description: Atualiza os dados de um cliente existente. Requer perfil ADMIN.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       requestBody:
@@ -342,12 +435,20 @@ paths:
                 $ref: '#/components/schemas/ClienteResponseDTO'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Acesso restrito a administradores
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDTO'
         '404':
           $ref: '#/components/responses/NotFound'
     delete:
       tags: [Clientes]
       summary: Remover cliente
-      description: Remove um cliente do sistema pelo seu ID.
+      description: Desativa o cliente definindo status 0 (soft delete), preservando seus dados para reativacao. Requer perfil ADMIN.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
@@ -355,6 +456,37 @@ paths:
           description: Cliente removido com sucesso
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Acesso restrito a administradores
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDTO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /clientes/{id}/reativar:
+    patch:
+      tags: [Clientes]
+      summary: Reativar cliente
+      description: Define status 1 para um cliente desativado por soft delete, sem alterar seus demais dados. Nao requer corpo. Chamadas repetidas ou para clientes ja ativos retornam 200. Requer perfil ADMIN.
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200':
+          description: Cliente ativo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClienteResponseDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Acesso restrito a administradores
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDTO'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -371,6 +503,12 @@ paths:
           schema:
             type: string
           example: Carlos
+        - name: busca
+          in: query
+          required: false
+          description: Busca parcial por nome, email ou funcao. Quando informada, substitui o filtro nome.
+          schema:
+            type: string
       responses:
         '200':
           description: Lista de funcionarios retornada com sucesso
@@ -385,13 +523,16 @@ paths:
     post:
       tags: [Funcionarios]
       summary: Criar novo funcionario
-      description: Cadastra um novo funcionario no sistema com dados pessoais, tipo de usuario e organizacao.
+      description: Cadastra um novo funcionario na organizacao do usuario autenticado. A senha e obrigatoria.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/FuncionarioRequestDTO'
+              allOf:
+                - $ref: '#/components/schemas/FuncionarioRequestDTO'
+                - type: object
+                  required: [senha]
       responses:
         '201':
           description: Funcionario criado com sucesso
@@ -425,6 +566,12 @@ paths:
                 $ref: '#/components/schemas/FuncionarioResponseDTO'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Acesso restrito a administradores
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDTO'
         '404':
           $ref: '#/components/responses/NotFound'
     put:
@@ -489,6 +636,12 @@ paths:
           schema:
             type: string
           example: Natura
+        - name: busca
+          in: query
+          required: false
+          description: Busca parcial por nome, email ou CNPJ. Quando informada, substitui o filtro nome.
+          schema:
+            type: string
       responses:
         '200':
           description: Lista de fornecedores retornada com sucesso
@@ -503,7 +656,7 @@ paths:
     post:
       tags: [Fornecedores]
       summary: Criar novo fornecedor
-      description: Cadastra um novo fornecedor no sistema.
+      description: Cadastra um novo fornecedor na organizacao do usuario autenticado.
       requestBody:
         required: true
         content:
@@ -583,7 +736,7 @@ paths:
     get:
       tags: [Produtos]
       summary: Listar produtos com paginação e filtros
-      description: Retorna produtos paginados, com dados de categoria e organizacao.
+      description: Retorna produtos ativos por padrao, paginados, com dados de categoria e organizacao. Use status=0 para consultar inativos definitivos.
       parameters:
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/SizeParam'
@@ -606,9 +759,21 @@ paths:
           schema:
             type: integer
             format: int64
+        - name: estoqueMin
+          in: query
+          description: Estoque minimo inclusivo, aplicado antes da paginacao.
+          schema:
+            type: integer
+            minimum: 0
+        - name: estoqueMax
+          in: query
+          description: Estoque maximo inclusivo, aplicado antes da paginacao.
+          schema:
+            type: integer
+            minimum: 0
         - name: ordenacao
           in: query
-          description: Ordenação no formato campo,direção.
+          description: "Ordenacao campo,direcao (asc ou desc). Campos: nome, marca, categoriaNome, volume, estoqueAtual, precoVenda, precoCompra, margem, dataCadastro. Desempate por ID."
           schema:
             type: string
             default: nome,asc
@@ -646,17 +811,24 @@ paths:
   /produtos/{id}:
     get:
       tags: [Produtos]
-      summary: Buscar produto por ID
-      description: Busca um produto especifico pelo seu identificador unico.
+      summary: Buscar produtos por nome de categoria (alias)
+      description: Alias legado de /produtos/categoria/{nomeCategoria}. Para buscar um produto por ID, use /produtos/id/{id}.
       parameters:
-        - $ref: '#/components/parameters/IdPathParam'
+        - name: id
+          in: path
+          required: true
+          description: Nome da categoria (a variável de rota é compartilhada com PUT/DELETE por ID).
+          schema:
+            type: string
       responses:
         '200':
-          description: Produto encontrado
+          description: Produtos ativos da categoria
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProdutoResponseDTO'
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProdutoSelectDTO'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -664,7 +836,7 @@ paths:
     put:
       tags: [Produtos]
       summary: Atualizar produto
-      description: Atualiza os dados de um produto existente.
+      description: Atualiza os dados de um produto ativo. Produtos inativados definitivamente nao podem ser alterados nem reativados.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       requestBody:
@@ -689,7 +861,7 @@ paths:
     delete:
       tags: [Produtos]
       summary: Remover produto
-      description: Remove um produto do sistema pelo seu ID.
+      description: Inativa definitivamente o produto e seus precos fracionados, preservando vinculos e historico de vendas. Nao permite reativacao; cadastre um novo produto para novos vinculos.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
@@ -722,6 +894,50 @@ paths:
                   $ref: '#/components/schemas/ProdutoResponseDTO'
         '401':
           $ref: '#/components/responses/Unauthorized'
+
+  /produtos/id/{id}:
+    get:
+      tags: [Produtos]
+      summary: Buscar produto por ID
+      description: Busca um produto pelo identificador numérico. Produtos de outra organização não são expostos.
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200':
+          description: Produto encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProdutoResponseDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /produtos/categoria/{nomeCategoria}:
+    get:
+      tags: [Produtos]
+      summary: Buscar produtos por categoria
+      description: Retorna produtos da categoria informada com id e nome para uso em selects.
+      parameters:
+        - name: nomeCategoria
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Produtos encontrados
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProdutoSelectDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /categorias:
     get:
@@ -760,6 +976,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /categorias/{id}:
     get:
@@ -803,6 +1021,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
     delete:
@@ -816,6 +1036,8 @@ paths:
           description: Categoria removida com sucesso
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -847,6 +1069,22 @@ paths:
           in: query
           schema:
             type: string
+        - name: busca
+          in: query
+          description: Busca pelo nome do cliente ou pelo ID da venda (aceita "V-123").
+          schema:
+            type: string
+        - name: formaPagamento
+          in: query
+          description: Forma de pagamento; aceita código ou rótulo (PIX, CARTAO_CREDITO, "Cartão de crédito"...).
+          schema:
+            type: string
+        - name: excluirPendentes
+          in: query
+          description: Quando true, omite vendas PENDENTES.
+          schema:
+            type: boolean
+            default: false
       responses:
         '200':
           description: Página de vendas retornada com sucesso
@@ -854,6 +1092,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/VendaPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
     post:
@@ -895,7 +1135,7 @@ paths:
     patch:
       tags: [Vendas]
       summary: Atualizar venda
-      description: Atualiza o status e/ou tipo de pagamento de uma venda existente.
+      description: Atualiza dados de uma venda existente. Codigo de rastreio so pode existir se o estado resultante for FINALIZADA, ONLINE e WHATSAPP, inclusive quando enviado junto com a finalizacao. Rejeita com 400 alteracoes que mantenham ou associem codigo a um estado incompativel. Remova o codigo pela rota dedicada antes de mudar para um estado incompativel. Omitir o campo ou enviar null preserva o codigo existente.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       requestBody:
@@ -930,6 +1170,27 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /vendas/{id}/codigo-rastreio:
+    delete:
+      tags: [Vendas]
+      summary: Remover codigo de rastreio
+      description: Remove apenas o codigo de rastreio, preservando a venda e os demais dados. Exclusivo para ADMIN da organizacao proprietaria da venda. Pode corrigir vendas legadas com rastreio em estado invalido. Operacao idempotente, retorna 204 mesmo quando o codigo ja esta ausente.
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '204':
+          description: Codigo de rastreio removido ou ja ausente
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Venda inexistente ou pertencente a outra organizacao
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDTO'
 
   /vendas/cliente:
     get:
@@ -997,11 +1258,31 @@ paths:
   /vendas/resumo:
     get:
       tags: [Vendas]
-      summary: Resumo geral de vendas (legado)
-      description: Rota preservada no runtime, ainda não implementada.
+      summary: Resumo geral de vendas
+      description: Retorna o resumo consolidado de vendas da organização autenticada (exclusivo para ADMIN).
       responses:
-        '501':
-          description: Funcionalidade ainda não implementada
+        '200':
+          description: Resumo geral de vendas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  totalVendas:
+                    type: integer
+                  vendasFinalizadas:
+                    type: integer
+                  vendasCanceladas:
+                    type: integer
+                  vendasPendentes:
+                    type: integer
+                  faturamentoTotal:
+                    type: number
+                    description: Soma do valor final (com desconto e frete) das vendas finalizadas.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /vendas/online:
     get:
@@ -1016,6 +1297,7 @@ paths:
     get:
       tags: [Decants Preço]
       summary: Listar preços de decants com paginação
+      description: Retorna somente precos ativos vinculados a perfumes ativos. Os filtros sao aplicados antes da paginacao.
       parameters:
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/SizeParam'
@@ -1024,6 +1306,11 @@ paths:
           schema:
             type: integer
             format: int64
+        - name: busca
+          in: query
+          schema:
+            type: string
+          description: Busca parcial pelo nome do perfume.
       responses:
         '200':
           description: Página de preços de decants
@@ -1061,7 +1348,7 @@ paths:
     get:
       tags: [Decants Preço]
       summary: Buscar preço de decant por ID
-      description: Busca o registro de preco de decant pelo seu identificador unico.
+      description: Busca um preco ativo vinculado a um perfume ativo. Registros inativos retornam 404.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
@@ -1103,7 +1390,7 @@ paths:
     delete:
       tags: [Decants Preço]
       summary: Remover preço de decant
-      description: Remove um registro de preco de decant pelo seu ID.
+      description: Inativa definitivamente o registro, preservando precos e vinculo com o perfume. Nao permite reativacao nem reutilizacao em outro produto.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
@@ -1118,6 +1405,7 @@ paths:
     get:
       tags: [Body Splash Preço]
       summary: Listar preços de body splash com paginação
+      description: Retorna somente precos ativos vinculados a produtos ativos. Os filtros sao aplicados antes da paginacao.
       parameters:
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/SizeParam'
@@ -1126,6 +1414,11 @@ paths:
           schema:
             type: integer
             format: int64
+        - name: busca
+          in: query
+          schema:
+            type: string
+          description: Busca parcial pelo nome do produto.
       responses:
         '200':
           description: Página de preços de body splash
@@ -1160,6 +1453,7 @@ paths:
     get:
       tags: [Body Splash Preço]
       summary: Buscar preço de body splash por ID
+      description: Busca um preco ativo vinculado a um produto ativo. Registros inativos retornam 404.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
@@ -1196,6 +1490,7 @@ paths:
     delete:
       tags: [Body Splash Preço]
       summary: Remover preço de body splash
+      description: Inativa definitivamente o registro, preservando precos e vinculo com o produto. Nao permite reativacao nem reutilizacao em outro produto.
       parameters:
         - $ref: '#/components/parameters/IdPathParam'
       responses:
@@ -1226,6 +1521,33 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /organizacoes/{id}/limite:
+    patch:
+      tags: [Organizações]
+      summary: Atualizar limite da organização
+      description: Atualiza o parâmetro ideal de estoque da organização.
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizacaoRequestDTO'
+      responses:
+        '200':
+          description: Limite atualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizacaoResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   # --------------------
   # Dashboard
   # --------------------
@@ -1233,7 +1555,12 @@ paths:
     get:
       tags: [Dashboard]
       summary: KPIs consolidados do dashboard
-      description: Retorna métricas de vendas, produtos, clientes e estoque no período informado.
+      description: >-
+        Escopo é sempre a organização do usuário autenticado (não há parâmetro de organização).
+        Intervalo inclusivo. KPI de vendas inclui pendentes e finalizadas, exclui canceladas;
+        somente finalizadas geram faturamento/margem. Receita é o valor dos itens após rateio
+        proporcional do desconto, sem frete; margem subtrai custo snapshot. Clientes são ativos
+        da organização, independentemente do período. Valores monetários estão em BRL.
       parameters:
         - name: dataInicio
           in: query
@@ -1260,12 +1587,14 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /dashboard/estoque-critico:
     get:
       tags: [Dashboard]
       summary: Produtos com estoque crítico
-      description: Retorna no máximo quatro produtos, priorizando os esgotados e depois os de menor estoque.
+      description: Retorna no máximo quatro produtos da organização autenticada, priorizando esgotados e depois menor estoque. Somente administradores.
       responses:
         '200':
           description: Produtos críticos retornados com sucesso
@@ -1275,12 +1604,14 @@ paths:
                 $ref: '#/components/schemas/EstoqueCriticoResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /dashboard/vendas-recentes:
     get:
       tags: [Dashboard]
       summary: Vendas recentes
-      description: Retorna no máximo as seis vendas mais recentes, sem filtro de período.
+      description: Retorna no máximo as seis vendas da organização autenticada, ordenadas por dataHoraVenda. Somente administradores.
       responses:
         '200':
           description: Vendas recentes retornadas com sucesso
@@ -1290,12 +1621,14 @@ paths:
                 $ref: '#/components/schemas/VendasRecentesResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /dashboard/distribuicao-categorias:
     get:
       tags: [Dashboard]
       summary: Distribuição do faturamento por categoria
-      description: Soma os itens de vendas finalizadas por categoria no período inclusivo informado.
+      description: Receita BRL dos itens de vendas finalizadas após rateio proporcional de desconto; frete excluído. Organização autenticada, datas inclusivas e acesso admin.
       parameters:
         - name: dataInicio
           in: query
@@ -1320,12 +1653,14 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /dashboard/top-produtos:
     get:
       tags: [Dashboard]
       summary: Top cinco produtos mais vendidos
-      description: Retorna os cinco produtos com maior quantidade em vendas finalizadas no período inclusivo informado.
+      description: Retorna os cinco produtos com maior quantidade em vendas finalizadas, da organização autenticada e no período inclusivo informado. Somente administradores.
       parameters:
         - name: dataInicio
           in: query
@@ -1350,6 +1685,51 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /dashboard/series-temporais:
+    get:
+      tags: [Dashboard]
+      summary: Séries temporais do dashboard
+      description: >-
+        Agregação inclusiva por HORA, DIA ou MES. Horários são hora local de parede
+        America/Sao_Paulo (sem conversão/offset). HORA, DIA e MES usam dataHoraVenda,
+        obrigatório para todas as vendas. O período inclui o dia final inteiro.
+        Canceladas são excluídas; pendentes contam em vendas, somente finalizadas geram
+        faturamento. Receita é líquida de desconto rateado por item e exclui frete.
+        Valores monetários em BRL.
+        Escopo da organização autenticada, acesso somente ADMIN. Buckets vazios retornam zero.
+      parameters:
+        - name: dataInicio
+          in: query
+          required: true
+          schema: { type: string, format: date }
+          description: Data inicial inclusiva (yyyy-MM-dd).
+        - name: dataFim
+          in: query
+          required: true
+          schema: { type: string, format: date }
+          description: Data final inclusiva (yyyy-MM-dd).
+        - name: agrupamento
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [HORA, DIA, MES]
+      responses:
+        '200':
+          description: Série preenchida com buckets sem movimento iguais a zero.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SerieTemporalResponseDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
 components:
   securitySchemes:
@@ -1554,19 +1934,38 @@ components:
           format: int64
         preco10ml:
           type: number
+          minimum: 0
+          maximum: 99999999.99
+          multipleOf: 0.01
         preco15ml:
           type: number
+          minimum: 0
+          maximum: 99999999.99
+          multipleOf: 0.01
         preco20ml:
           type: number
+          minimum: 0
+          maximum: 99999999.99
+          multipleOf: 0.01
         preco25ml:
           type: number
+          minimum: 0
+          maximum: 99999999.99
+          multipleOf: 0.01
         preco30ml:
           type: number
+          minimum: 0
+          maximum: 99999999.99
+          multipleOf: 0.01
 
     BodySplashPrecoResponseDTO:
       type: object
       description: O runtime retorna produtoNome, sem produtoId.
       properties:
+        status:
+          type: integer
+          enum: [0, 1]
+          description: 1 ativo; 0 inativo definitivamente.
         id:
           type: integer
           format: int64
@@ -1756,19 +2155,35 @@ components:
         preco2ml:
           type: number
           format: decimal
+          minimum: 0
+          maximum: 99999999.99
+          multipleOf: 0.01
         preco3ml:
           type: number
           format: decimal
+          minimum: 0
+          maximum: 99999999.99
+          multipleOf: 0.01
         preco5ml:
           type: number
           format: decimal
+          minimum: 0
+          maximum: 99999999.99
+          multipleOf: 0.01
         preco10ml:
           type: number
           format: decimal
+          minimum: 0
+          maximum: 99999999.99
+          multipleOf: 0.01
 
     DecantsPrecoResponseDTO:
       type: object
       properties:
+        status:
+          type: integer
+          enum: [0, 1]
+          description: 1 ativo; 0 inativo definitivamente.
         id:
           type: integer
           format: int64
@@ -1792,14 +2207,15 @@ components:
 
     VendaEntity:
       type: object
+      required: [dataHoraVenda]
       properties:
         idVenda:
           type: integer
         fkCliente:
           type: integer
-        dataVenda:
+        dataHoraVenda:
           type: string
-          format: date
+          format: date-time
         valorTotal:
           type: number
           format: double
@@ -1812,9 +2228,6 @@ components:
         tipo:
           type: string
           maxLength: 45
-        dataHora:
-          type: string
-          format: date-time
         valorFinal:
           type: number
           format: double
@@ -1892,6 +2305,12 @@ components:
           type: string
         tipoUsuario:
           type: string
+        idOrganizacao:
+          type: integer
+          format: int64
+          nullable: true
+          description: ID da organizacao vinculada ao usuario autenticado.
+          example: 1
 
     ClienteRequestDTO:
       type: object
@@ -1899,11 +2318,14 @@ components:
       properties:
         nome:
           type: string
+          maxLength: 45
         telefone:
           type: string
+          maxLength: 11
         email:
           type: string
           format: email
+          maxLength: 100
         endereco:
           $ref: '#/components/schemas/EnderecoRequestDTO'
 
@@ -1933,15 +2355,20 @@ components:
     FuncionarioRequestDTO:
       type: object
       required: [nome, email, fkTipoUsuario]
+      description: A senha e obrigatoria no cadastro e opcional na atualizacao. A organizacao e obtida do usuario autenticado.
       properties:
         nome:
           type: string
+          maxLength: 45
         email:
           type: string
           format: email
+          maxLength: 45
         senha:
           type: string
           format: password
+          minLength: 6
+          maxLength: 100
         fkTipoUsuario:
           type: integer
           format: int64
@@ -1964,18 +2391,22 @@ components:
 
     FornecedorRequestDTO:
       type: object
-      required: [nome, cnpj, fkOrganizacao]
+      required: [nome, cnpj]
+      description: A organizacao e obtida do usuario autenticado.
       properties:
         nome:
           type: string
+          maxLength: 45
         cnpj:
           type: string
           pattern: '^\d{14}$'
         telefone:
           type: string
+          maxLength: 45
         email:
           type: string
           format: email
+          maxLength: 45
         fkOrganizacao:
           type: integer
           format: int64
@@ -2011,6 +2442,7 @@ components:
       properties:
         nome:
           type: string
+          maxLength: 45
 
     CategoriaResponseDTO:
       type: object
@@ -2029,14 +2461,18 @@ components:
       properties:
         nome:
           type: string
+          maxLength: 45
         marca:
           type: string
+          maxLength: 45
         precoVenda:
           type: number
           format: double
+          minimum: 0
         precoCompra:
           type: number
           format: double
+          minimum: 0
         volume:
           type: number
           format: double
@@ -2100,24 +2536,40 @@ components:
           type: number
           format: double
 
+    ProdutoSelectDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        nome:
+          type: string
+
     EnderecoRequestDTO:
       type: object
       required: [logradouro, numero, cidade, uf, cep]
       properties:
         logradouro:
           type: string
+          maxLength: 45
         numero:
           type: string
+          maxLength: 45
         complemento:
           type: string
+          maxLength: 45
         cep:
           type: string
+          maxLength: 45
         bairro:
           type: string
+          maxLength: 45
         cidade:
           type: string
+          maxLength: 45
         uf:
           type: string
+          maxLength: 45
 
     EnderecoResponseDTO:
       type: object
@@ -2155,8 +2607,14 @@ components:
         desconto:
           type: number
           format: double
+          minimum: 0
+          description: Valor em BRL para tipoDesconto VALOR; percentual de 0 a 100 para PERCENTUAL. Não pode exceder o subtotal.
         tipoDesconto:
           $ref: '#/components/schemas/TipoDesconto'
+        frete:
+          type: number
+          format: double
+          minimum: 0
         tipoVenda:
           $ref: '#/components/schemas/TipoVenda'
         canalVendaOnline:
@@ -2178,18 +2636,17 @@ components:
 
     VendaResponseDTO:
       type: object
+      required: [dataHoraVenda]
       properties:
         id:
           type: integer
           format: int64
         clienteNome:
           type: string
-        dataVenda:
-          type: string
-          format: date
-        dataHora:
+        dataHoraVenda:
           type: string
           format: date-time
+          description: Data e hora da venda em ISO-8601.
         status:
           $ref: '#/components/schemas/StatusVenda'
         tipoVenda:
@@ -2212,6 +2669,10 @@ components:
           format: double
         forma:
           type: string
+        codigoRastreio:
+          type: string
+          maxLength: 100
+          description: Código opcional, permitido somente em venda FINALIZADA, ONLINE e WHATSAPP.
         valorFinal:
           type: number
           format: double
@@ -2245,8 +2706,18 @@ components:
           $ref: '#/components/schemas/CanalVendaOnline'
         tipoDesconto:
           $ref: '#/components/schemas/TipoDesconto'
+        desconto:
+          type: number
+          format: double
+          minimum: 0
+          description: Desconto informado em BRL ou percentual conforme tipoDesconto; o total é recalculado pelo servidor.
         tipoPagamento:
           type: string
+          maxLength: 45
+        codigoRastreio:
+          type: string
+          maxLength: 100
+          description: Código opcional e não vazio para venda cujo estado resultante seja FINALIZADA, ONLINE e WHATSAPP. Pode ser enviado junto com a finalização. Omitir ou enviar null preserva o código; para removê-lo, use DELETE /vendas/{id}/codigo-rastreio.
 
     # --------------------
     # Organizações DTOs
@@ -2280,7 +2751,6 @@ components:
         - vendasPeriodo
         - faturamentoPeriodo
         - margemLucro
-        - clientesCadastrados
         - produtosCriticos
       properties:
         vendasPeriodo:
@@ -2296,9 +2766,6 @@ components:
           $ref: '#/components/schemas/IndicadorComparativoDTO'
         margemLucro:
           $ref: '#/components/schemas/IndicadorComparativoDTO'
-        clientesCadastrados:
-          type: integer
-          format: int64
         produtosCriticos:
           type: integer
           format: int64
@@ -2347,6 +2814,7 @@ components:
 
     VendaRecenteResponse:
       type: object
+      required: [dataHoraVenda]
       properties:
         vendaId:
           type: integer
@@ -2355,9 +2823,10 @@ components:
           type: string
         valor:
           type: number
-        dataVenda:
+        dataHoraVenda:
           type: string
           format: date-time
+          description: Data e hora da venda em ISO-8601.
         formaPagamento:
           type: string
           nullable: true
@@ -2412,6 +2881,34 @@ components:
         quantidadeVendas:
           type: integer
           format: int64
+
+    SerieTemporalResponseDTO:
+      type: object
+      required: [periodos]
+      properties:
+        periodos:
+          type: array
+          items:
+            $ref: '#/components/schemas/SerieTemporalPontoDTO'
+
+    SerieTemporalPontoDTO:
+      type: object
+      required: [inicio, rotulo, vendas, faturamento]
+      properties:
+        inicio:
+          type: string
+          example: "2026-10-08T09:00:00"
+          description: Horário local sem offset para HORA, início do dia/mês para DIA/MES.
+        rotulo:
+          type: string
+          example: 08h
+        vendas:
+          type: integer
+          format: int64
+        faturamento:
+          type: number
+          format: double
+          description: Receita dos itens após desconto proporcional; sem frete.
 
     ErrorResponseDTO:
       type: object

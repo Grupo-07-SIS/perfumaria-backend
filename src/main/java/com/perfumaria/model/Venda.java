@@ -2,41 +2,63 @@ package com.perfumaria.model;
 
 import jakarta.persistence.*;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
+@org.hibernate.annotations.Check(constraints = "(tipoVenda = 'ONLINE' AND canalVendaOnline IS NOT NULL) OR (tipoVenda = 'PRESENCIAL' AND canalVendaOnline IS NULL)")
 public class Venda {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idVenda;
-    private LocalDate dataVenda;
+    @Column(nullable = false)
+    private LocalDateTime dataHoraVenda;
+    @Column(nullable = false)
+    @org.hibernate.annotations.ColumnDefault("0")
     private Double valorTotal;
+    @org.hibernate.annotations.ColumnDefault("0")
     private Double subtotal;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 15)
     private TipoVenda tipoVenda;
 
     @Enumerated(EnumType.STRING)
+    @Column(length = 15)
     private CanalVendaOnline canalVendaOnline;
 
+    @org.hibernate.annotations.ColumnDefault("0")
     private Double desconto;
 
     @Enumerated(EnumType.STRING)
+    @Column(length = 15)
     private TipoDesconto tipoDesconto;
 
-    @Column(name = "tipo")
+    @Column(name = "tipo", length = 45)
     private String formaPagamento;
 
     private LocalDateTime dataEnvio;
+    @org.hibernate.annotations.ColumnDefault("0")
     private Double valorFrete;
 
+    @Column(length = 100)
+    private String codigoRastreio;
+
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 15)
+    @org.hibernate.annotations.ColumnDefault("'PENDENTE'")
     private StatusVenda status;
 
+    @Column(nullable = false)
+    @org.hibernate.annotations.ColumnDefault("false")
+    private boolean estoqueReservado;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "fkOrganizacao", nullable = false)
+    private Organizacao organizacao;
+
     @ManyToOne
-    @JoinColumn(name = "fkCliente")
+    @JoinColumn(name = "fkCliente", nullable = false)
     private Cliente cliente;
 
     public Long getIdVenda() {
@@ -47,13 +69,9 @@ public class Venda {
         this.idVenda = idVenda;
     }
 
-    public LocalDate getDataVenda() {
-        return dataVenda;
-    }
+    public LocalDateTime getDataHoraVenda() { return dataHoraVenda; }
 
-    public void setDataVenda(LocalDate dataVenda) {
-        this.dataVenda = dataVenda;
-    }
+    public void setDataHoraVenda(LocalDateTime dataHoraVenda) { this.dataHoraVenda = dataHoraVenda; }
 
     public Double getValorTotal() {
         return valorTotal;
@@ -127,6 +145,14 @@ public class Venda {
         this.valorFrete = valorFrete;
     }
 
+    public String getCodigoRastreio() {
+        return codigoRastreio;
+    }
+
+    public void setCodigoRastreio(String codigoRastreio) {
+        this.codigoRastreio = codigoRastreio;
+    }
+
     public StatusVenda getStatus() {
         return status;
     }
@@ -134,6 +160,14 @@ public class Venda {
     public void setStatus(StatusVenda status) {
         this.status = status;
     }
+
+    public boolean isEstoqueReservado() { return estoqueReservado; }
+
+    public void setEstoqueReservado(boolean estoqueReservado) { this.estoqueReservado = estoqueReservado; }
+
+    public Organizacao getOrganizacao() { return organizacao; }
+
+    public void setOrganizacao(Organizacao organizacao) { this.organizacao = organizacao; }
 
     public Cliente getCliente() {
         return cliente;

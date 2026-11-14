@@ -31,6 +31,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -185,6 +186,16 @@ class CategoriasControllerIntegrationTest {
     @Nested
     @DisplayName("POST /categorias")
     class CriarCategoria {
+
+        @Test
+        @DisplayName("perfil de funcionário não pode criar categoria")
+        void funcionarioNaoPodeCriarCategoria() throws Exception {
+            mockMvc.perform(post("/categorias")
+                            .with(user("funcionario").roles("FUNCIONARIO"))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(buildRequest(nomeUnico()))))
+                    .andExpect(status().isForbidden());
+        }
 
         @Test
         @DisplayName("CT-CATEGORIAS-007: deve criar categoria com dados válidos e retornar 201")
@@ -524,7 +535,7 @@ class CategoriasControllerIntegrationTest {
                             .header(HttpHeaders.AUTHORIZATION, bearer()))
                         .andExpect(status().isNotFound());
 
-                    mockMvc.perform(get("/produtos/" + produtoId)
+                    mockMvc.perform(get("/produtos/id/" + produtoId)
                             .header(HttpHeaders.AUTHORIZATION, bearer()))
                         .andExpect(status().isOk())
                         .andExpect(jsonPath("$.fkCategoria").value(org.hamcrest.Matchers.not(categoriaId)))

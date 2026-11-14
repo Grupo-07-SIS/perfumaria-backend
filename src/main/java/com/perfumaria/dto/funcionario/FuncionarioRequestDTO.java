@@ -5,32 +5,36 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.groups.Default;
+import com.perfumaria.dto.validation.SenhaForte;
 
 @Schema(description = "Dados para cadastro ou atualização de funcionário")
 public class FuncionarioRequestDTO {
 
+    public interface Criacao extends Default {
+    }
+
     @NotBlank(message = "nome é obrigatório")
-    @Size(max = 100, message = "nome deve ter no máximo 100 caracteres")
+    @Size(max = 45, message = "nome deve ter no máximo 45 caracteres")
     @Schema(description = "Nome completo do funcionário", example = "Carlos Souza")
     private String nome;
 
     @NotBlank(message = "email é obrigatório")
     @Email(message = "email com formato inválido")
-    @Size(max = 100, message = "email deve ter no máximo 100 caracteres")
+    @Size(max = 45, message = "email deve ter no máximo 45 caracteres")
     @Schema(description = "Email do funcionário", example = "carlos@perfumaria.com")
     private String email;
 
-    @NotBlank(message = "senha é obrigatória")
-    @Size(min = 6, max = 100, message = "senha deve ter entre 6 e 100 caracteres")
-    @Schema(description = "Senha de acesso", example = "senha123")
+    @NotBlank(message = "senha é obrigatória", groups = Criacao.class)
+    @SenhaForte
+    @Schema(description = "Senha com mínimo de 6 caracteres e máximo de 72 bytes", example = "senha123")
     private String senha;
 
     @NotNull(message = "fkTipoUsuario é obrigatório")
     @Schema(description = "ID do tipo de usuário", example = "1")
     private Long fkTipoUsuario;
 
-    @NotNull(message = "fkOrganizacao é obrigatório")
-    @Schema(description = "ID da organização", example = "1")
+    @Schema(description = "ID da organização; no cadastro, usa a organização do usuário autenticado", example = "1")
     private Long fkOrganizacao;
 
     public String getNome() {
@@ -46,7 +50,7 @@ public class FuncionarioRequestDTO {
     }
 
     public void setEmail(String email) {
-        this.email = email;
+        this.email = email == null ? null : email.trim().toLowerCase(java.util.Locale.ROOT);
     }
 
     public String getSenha() {

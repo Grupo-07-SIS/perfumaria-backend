@@ -14,7 +14,10 @@ public class VendaResumoDTO {
     @Schema(description = "Quantidade de vendas canceladas", example = "12")
     private Integer vendasCanceladas;
 
-    @Schema(description = "Faturamento total acumulado", example = "125300.50")
+    @Schema(description = "Quantidade de vendas pendentes", example = "28")
+    private Integer vendasPendentes;
+
+    @Schema(description = "Faturamento total acumulado das vendas finalizadas (com desconto e frete)", example = "125300.50")
     private Double faturamentoTotal;
 
     public Integer getTotalVendas() { return totalVendas; }
@@ -25,6 +28,9 @@ public class VendaResumoDTO {
 
     public Integer getVendasCanceladas() { return vendasCanceladas; }
     public void setVendasCanceladas(Integer vendasCanceladas) { this.vendasCanceladas = vendasCanceladas; }
+
+    public Integer getVendasPendentes() { return vendasPendentes; }
+    public void setVendasPendentes(Integer vendasPendentes) { this.vendasPendentes = vendasPendentes; }
 
     public Double getFaturamentoTotal() { return faturamentoTotal; }
     public void setFaturamentoTotal(Double faturamentoTotal) { this.faturamentoTotal = faturamentoTotal; }

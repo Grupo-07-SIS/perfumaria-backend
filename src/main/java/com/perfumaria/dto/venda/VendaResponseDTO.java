@@ -17,11 +17,8 @@ public class VendaResponseDTO {
     @Schema(description = "Nome do cliente", example = "Maria Silva")
     private String clienteNome;
 
-    @Schema(description = "Data da venda", example = "2026-04-08")
-    private String dataVenda;
-
-    @Schema(description = "Data e hora da venda", example = "2026-04-08T14:30:00")
-    private String dataHora;
+    @Schema(description = "Data e hora da venda (ISO-8601)", type = "string", format = "date-time", example = "2026-04-08T14:30:00")
+    private String dataHoraVenda;
 
     @Schema(description = "Status da venda", example = "FINALIZADA")
     private StatusVenda status;
@@ -50,6 +47,9 @@ public class VendaResponseDTO {
     @Schema(description = "Forma de pagamento", example = "PIX")
     private String forma;
 
+    @Schema(description = "Código de rastreio opcional da venda FINALIZADA, ONLINE e WHATSAPP", example = "BR123456789XX")
+    private String codigoRastreio;
+
     @Schema(description = "Valor final após desconto", example = "705.00")
     private Double valorFinal;
 
@@ -72,20 +72,12 @@ public class VendaResponseDTO {
         this.clienteNome = clienteNome;
     }
 
-    public String getDataVenda() {
-        return dataVenda;
+    public String getDataHoraVenda() {
+        return dataHoraVenda;
     }
 
-    public void setDataVenda(String dataVenda) {
-        this.dataVenda = dataVenda;
-    }
-
-    public String getDataHora() {
-        return dataHora;
-    }
-
-    public void setDataHora(String dataHora) {
-        this.dataHora = dataHora;
+    public void setDataHoraVenda(String dataHoraVenda) {
+        this.dataHoraVenda = dataHoraVenda;
     }
 
     public StatusVenda getStatus() {
@@ -158,6 +150,14 @@ public class VendaResponseDTO {
 
     public void setForma(String forma) {
         this.forma = forma;
+    }
+
+    public String getCodigoRastreio() {
+        return codigoRastreio;
+    }
+
+    public void setCodigoRastreio(String codigoRastreio) {
+        this.codigoRastreio = codigoRastreio;
     }
 
     public Double getValorFinal() {

@@ -23,7 +23,7 @@ class SegurancaContratoTest {
         // Sem comandos destrutivos (comentários não contam).
         String commands = migration.replaceAll("(?m)--.*$", "");
         assertFalse(commands.toUpperCase(Locale.ROOT).contains("DROP "));
-        assertTrue(commands.contains("fkUsuario CHAR(36)"));
+        assertTrue(commands.contains("fkUsuario BINARY(16)"));
         assertTrue(commands.contains("REFERENCES Usuario(idUsuario) ON DELETE CASCADE"));
     }
     private void validarRefs(Object node, Map<String, Object> doc) {
