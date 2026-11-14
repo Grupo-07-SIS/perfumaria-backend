@@ -1,3 +1,23 @@
+# Segurança da conta — perguntas e recuperação
+
+Contrato completo: [openapi/perfumaria-api.yaml](openapi/perfumaria-api.yaml). Decisões/regras/BDD: [docs/adr/perguntas-seguranca-recuperacao.md](docs/adr/perguntas-seguranca-recuperacao.md). Migração incremental MySQL: [docs/migracao-perguntas-seguranca.sql](docs/migracao-perguntas-seguranca.sql), aplicar uma vez após backup, antes do deploy; não usar schema H2 sobre MySQL.
+
+| Método e rota | Resposta / autorização |
+|---|---|
+| GET /usuarios/me/perguntas-seguranca/status | JWT; `{quantidade,completo}` |
+| GET /usuarios/me/perguntas-seguranca | JWT; array `[{ordem,pergunta}]` |
+| PUT /usuarios/me/perguntas-seguranca | JWT+CSRF; `{senhaAtual,perguntas:[{ordem,pergunta,resposta}]}` →204 |
+| GET /auth/csrf | Público; cookie XSRF-TOKEN + `{token,headerName}` (X-CSRF-TOKEN) |
+| POST /auth/recuperacao-senha/iniciar | `{email}` →`{tokenDesafio,expiraEm,perguntas:[{ordem,pergunta}]}` |
+| POST /auth/recuperacao-senha/verificar | Header X-Recuperacao-Token desafio; `{respostas:[{ordem,resposta}]}` →`{tokenRedefinicao,expiraEm}` |
+| POST /auth/recuperacao-senha/redefinir | Mesmo header com reset; `{novaSenha,confirmacao}` →204, semJWT/login |
+
+Datas ISO UTC. Erros JSON usam ErrorResponseDTO com `message`; 429 expõe Retry-After (segundos). Fetch CSRF/PUT com credentials include; recovery com credentials omit e tokens apenas em memória. Três pares, ordens1..3, perguntas trim/distintas1..255; respostas preservadas não brancas1..1024 bytes UTF-8. Senha nova8..72 bytes UTF-8. BCrypt só senhas; respostas PBKDF2 versionado. Desafio10min/reset5min. Falhas globais5/8h desde primeira, sem janela deslizante; início5/email+20/IP por15min e verificações20/IP por15min configuráveis.
+
+Produção: banco persistente, timezone UTC, charset utf8mb4, TLS, cookie.secure=true, JWT_SECRET forte privado (o fallback legado é apenas desenvolvimento); RECUPERACAO_HMAC_SECRET opcional Base64 >=32bytes ou chave derivada separadamente da JWT. Mesmos segredos em todas instâncias/reinícios. Rotação exige coordenação das quotas. Configurar datasource MySQL, dialect apropriado e `spring.sql.init.mode=never` após aplicar script/migração; não expor H2 console em produção. Não confiar em forwarded headers arbitrários. Ver ADR para risco de enumeração, política CSRF seletiva e purge opcional.
+
+Testes novos JUnit/MockMvc exercitam a cadeia real Spring Security. Executar Maven test/verify, sem necessidade de iniciar aplicação. Nenhuma alteração frontend nesta entrega.
+
 # Perfumaria Backend
 
 API REST desenvolvida com **Spring Boot** para o sistema de gerenciamento de uma perfumaria.
