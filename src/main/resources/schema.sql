@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS Usuario (
     fkTipoUsuario       INT         NOT NULL,
     status              TINYINT     NOT NULL DEFAULT 1,
     fkOrganizacao       INT         NOT NULL,
+    versaoAutenticacao  INT         NOT NULL DEFAULT 0,
     PRIMARY KEY (idUsuario),
     CONSTRAINT uq_usuario_email UNIQUE (email),
     CONSTRAINT fk_usuario_tipo_usuario
@@ -53,6 +54,49 @@ CREATE TABLE IF NOT EXISTS Usuario (
         FOREIGN KEY (fkOrganizacao)
         REFERENCES Organizacao (idOrganizacao)
 );
+
+CREATE TABLE IF NOT EXISTS PerguntaSegurancaUsuario (
+    idPerguntaSeguranca BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    fkUsuario UUID NOT NULL,
+    ordem SMALLINT NOT NULL CHECK (ordem BETWEEN 1 AND 3),
+    pergunta VARCHAR(255) NOT NULL,
+    respostaHash VARCHAR(255) NOT NULL,
+    criadoEm TIMESTAMP NOT NULL,
+    atualizadoEm TIMESTAMP NOT NULL,
+    CONSTRAINT uq_pergunta_usuario_ordem UNIQUE (fkUsuario, ordem),
+    CONSTRAINT fk_pergunta_usuario FOREIGN KEY (fkUsuario) REFERENCES Usuario(idUsuario) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS ix_pergunta_usuario ON PerguntaSegurancaUsuario(fkUsuario);
+
+CREATE TABLE IF NOT EXISTS RecuperacaoSenha (
+    idRecuperacao BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    fkUsuario UUID NOT NULL,
+    tokenDesafioHash CHAR(64) NOT NULL UNIQUE,
+    tokenRedefinicaoHash CHAR(64) UNIQUE,
+    fase VARCHAR(24) NOT NULL CHECK (fase IN ('PERGUNTAS','REDEFINICAO','CONSUMIDA','REVOGADA')),
+    tentativas SMALLINT NOT NULL DEFAULT 0,
+    criadoEm TIMESTAMP NOT NULL,
+    expiraEm TIMESTAMP NOT NULL,
+    consumidoEm TIMESTAMP,
+    CONSTRAINT fk_recuperacao_usuario FOREIGN KEY (fkUsuario) REFERENCES Usuario(idUsuario) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS ix_recuperacao_usuario_fase ON RecuperacaoSenha(fkUsuario, fase);
+CREATE INDEX IF NOT EXISTS ix_recuperacao_expira ON RecuperacaoSenha(expiraEm);
+
+CREATE TABLE IF NOT EXISTS LimiteRecuperacaoSenha (
+    chaveHash CHAR(64) NOT NULL,
+    escopo VARCHAR(32) NOT NULL,
+    inicioJanela TIMESTAMP NOT NULL,
+    expiraEm TIMESTAMP NOT NULL,
+    contador INT NOT NULL DEFAULT 0 CHECK (contador >= 0),
+    bloqueadoAte TIMESTAMP,
+    PRIMARY KEY (chaveHash, escopo)
+);
+CREATE INDEX IF NOT EXISTS ix_limite_expira ON LimiteRecuperacaoSenha(expiraEm);
+-- Mutex compartilhado entre instâncias; não contém segredo ou dado pessoal.
+INSERT INTO LimiteRecuperacaoSenha (chaveHash, escopo, inicioJanela, expiraEm, contador)
+SELECT REPEAT('0', 64), 'MUTEX', TIMESTAMP '2000-01-01 00:00:00', TIMESTAMP '9999-01-01 00:00:00', 0
+WHERE NOT EXISTS (SELECT 1 FROM LimiteRecuperacaoSenha WHERE escopo = 'MUTEX');
 
 CREATE TABLE IF NOT EXISTS CodigoRecuperacao (
     idCodigoAtivacao INT      NOT NULL AUTO_INCREMENT,
