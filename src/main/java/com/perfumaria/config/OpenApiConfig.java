@@ -20,6 +20,9 @@ public class OpenApiConfig {
         final String securitySchemeName = "bearerAuth";
 
         return new OpenAPI()
+                .schemaRequirement("recoveryToken", new SecurityScheme().type(SecurityScheme.Type.APIKEY)
+                        .in(SecurityScheme.In.HEADER).name("X-Recuperacao-Token")
+                        .description("Capability opaca limitada à fase de recuperação; nunca JWT/SecurityContext"))
                 .info(new Info()
                         .title("Perfumaria API")
                         .description("Documentacao da API REST da Perfumaria")

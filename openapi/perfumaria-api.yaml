@@ -39,6 +39,176 @@ security:
   - bearerAuth: []
 
 paths:
+  /usuarios/me/perguntas-seguranca/status:
+    get:
+      tags: [Autenticacao]
+      summary: Completude das perguntas da própria conta
+      responses:
+        '200':
+          description: Sem hashes; completo somente com ordens 1, 2 e 3. Cache-Control no-store.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [quantidade, completo]
+                properties:
+                  quantidade: {type: integer}
+                  completo: {type: boolean}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /usuarios/me/perguntas-seguranca:
+    get:
+      tags: [Autenticacao]
+      summary: Perguntas da própria conta, nunca respostas ou hashes
+      responses:
+        '200':
+          description: Array ordenado; Cache-Control no-store
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/PerguntaSegurancaPublica'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    put:
+      tags: [Autenticacao]
+      summary: Substituir atomicamente os três pares, reautenticando com senha atual
+      description: Perguntas recebem trim antes de validar/persistir. Respostas nunca são normalizadas. Revoga todas as recuperações da conta.
+      parameters:
+        - in: header
+          name: X-CSRF-TOKEN
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [senhaAtual, perguntas]
+              properties:
+                senhaAtual: {type: string, writeOnly: true}
+                perguntas:
+                  type: array
+                  minItems: 3
+                  maxItems: 3
+                  items:
+                    type: object
+                    required: [ordem, pergunta, resposta]
+                    properties:
+                      ordem: {type: integer, minimum: 1, maximum: 3}
+                      pergunta: {type: string, description: 'trim; 1..255 caracteres; três distintas'}
+                      resposta: {type: string, writeOnly: true, description: 'Não branca; 1..1024 bytes UTF-8; sequência exata, sem trim/normalização'}
+      responses:
+        '204': {description: Conjunto salvo, sem corpo}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {description: CSRF inválido; ErrorResponseDTO}
+  /auth/csrf:
+    get:
+      tags: [Autenticacao]
+      security: []
+      summary: Materializar cookie CSRF e retornar token para SPA
+      responses:
+        '200':
+          description: Set-Cookie XSRF-TOKEN; Cache-Control no-store; não autentica
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, headerName]
+                properties:
+                  token: {type: string}
+                  headerName: {type: string, example: X-CSRF-TOKEN}
+  /auth/recuperacao-senha/iniciar:
+    post:
+      tags: [Autenticacao]
+      security: []
+      summary: Iniciar recuperação sem JWT e sem comprovação de email
+      description: Email apenas identifica conta. Risco residual de enumeração/perguntas públicas. Cookies/JWT antigos são ignorados. Cliente deve usar credentials omit. Limite de iniciação separado, persistente.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: {type: string, format: email, maxLength: 254}
+      responses:
+        '200':
+          description: Desafio opaco de 10 minutos; Cache-Control no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tokenDesafio, expiraEm, perguntas]
+                properties:
+                  tokenDesafio: {type: string}
+                  expiraEm: {type: string, format: date-time, description: ISO UTC}
+                  perguntas:
+                    type: array
+                    items: {$ref: '#/components/schemas/PerguntaSegurancaPublica'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {description: RECUPERACAO_INDISPONIVEL. Conta ausente/inativa/incompleta; procurar administrador. ErrorResponseDTO}
+        '429': {$ref: '#/components/responses/RecoveryRateLimit'}
+  /auth/recuperacao-senha/verificar:
+    post:
+      tags: [Autenticacao]
+      security: [{recoveryToken: []}]
+      summary: Trocar desafio de uso único por autorização limitada para redefinir
+      description: Exatamente ordens 1..3; erro indistinto. Até 5 falhas por conta em janela fixa de 8h desde primeira falha, independente de novos desafios; volta a zero ao expirar. Não concede JWT/SecurityContext.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [respostas]
+              properties:
+                respostas:
+                  type: array
+                  minItems: 3
+                  maxItems: 3
+                  items:
+                    type: object
+                    required: [ordem, resposta]
+                    properties:
+                      ordem: {type: integer, minimum: 1, maximum: 3}
+                      resposta: {type: string, writeOnly: true, description: '1..1024 bytes UTF-8; não branca; nunca normalizada'}
+      responses:
+        '200':
+          description: Autorização opaca de 5 minutos; Cache-Control no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tokenRedefinicao, expiraEm]
+                properties:
+                  tokenRedefinicao: {type: string}
+                  expiraEm: {type: string, format: date-time, description: ISO UTC}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '429': {$ref: '#/components/responses/RecoveryRateLimit'}
+  /auth/recuperacao-senha/redefinir:
+    post:
+      tags: [Autenticacao]
+      security: [{recoveryToken: []}]
+      summary: Consumir autorização e trocar senha BCrypt atomicamente
+      description: Header exige tokenRedefinicao, nunca tokenDesafio ou JWT. Revoga todos os desafios e JWTs anteriores; sem login automático, JWT ou cookie de autenticação.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [novaSenha, confirmacao]
+              properties:
+                novaSenha: {type: string, writeOnly: true, description: '8..72 bytes UTF-8; não branca; sem trim'}
+                confirmacao: {type: string, writeOnly: true, description: Idêntica à novaSenha}
+      responses:
+        '204': {description: Senha redefinida; novo login obrigatório}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '429': {$ref: '#/components/responses/RecoveryRateLimit'}
   /auth/login:
     post:
       tags: [Autenticacao]
@@ -1183,6 +1353,11 @@ paths:
 
 components:
   securitySchemes:
+    recoveryToken:
+      type: apiKey
+      in: header
+      name: X-Recuperacao-Token
+      description: Capability opaca limitada à fase da recuperação, não JWT; nunca em URL/storage/logs.
     bearerAuth:
       type: http
       scheme: bearer
@@ -1216,6 +1391,15 @@ components:
         default: 20
 
   responses:
+    RecoveryRateLimit:
+      description: Limite persistente atingido; ErrorResponseDTO sem detalhes sensíveis
+      headers:
+        Retry-After:
+          schema: {type: integer, minimum: 1}
+          description: Segundos até fim da janela fixa
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponseDTO'}
     BadRequest:
       description: Requisicao invalida
       content:
@@ -1254,6 +1438,12 @@ components:
             $ref: '#/components/schemas/ErrorResponseDTO'
 
   schemas:
+    PerguntaSegurancaPublica:
+      type: object
+      required: [ordem, pergunta]
+      properties:
+        ordem: {type: integer, minimum: 1, maximum: 3}
+        pergunta: {type: string}
     Genero:
       type: string
       enum: [MASCULINO, FEMININO, UNISSEX]
