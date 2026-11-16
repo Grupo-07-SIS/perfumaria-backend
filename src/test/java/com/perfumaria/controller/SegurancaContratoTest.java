@@ -19,7 +19,14 @@ class SegurancaContratoTest {
         assertTrue(paths.containsKey("/auth/csrf"));
         for (String etapa : List.of("iniciar", "verificar", "redefinir"))
             assertTrue(((Map<?, ?>) paths.get("/auth/recuperacao-senha/" + etapa)).containsKey("post"));
-        String migration = Files.readString(Path.of("docs/migracao-perguntas-seguranca.sql"));
+        String documentation = Files.readString(Path.of("docs/adr/perguntas-seguranca-recuperacao.md"));
+        int heading = documentation.indexOf("### Script incremental MySQL");
+        assertTrue(heading >= 0, "Migração de segurança ausente da documentação");
+        int start = documentation.indexOf("```sql", heading);
+        assertTrue(start >= 0, "Bloco SQL da migração não encontrado");
+        int end = documentation.indexOf("```", start + "```sql".length());
+        assertTrue(end > start, "Bloco SQL da migração não foi fechado");
+        String migration = documentation.substring(start + "```sql".length(), end);
         // Sem comandos destrutivos (comentários não contam).
         String commands = migration.replaceAll("(?m)--.*$", "");
         assertFalse(commands.toUpperCase(Locale.ROOT).contains("DROP "));

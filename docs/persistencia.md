@@ -6,7 +6,8 @@ Os quatro arquivos estao em `src\main\resources`:
 
 | Ambiente | Estrutura | Dados base | Execucao |
 | --- | --- | --- | --- |
-| H2 local/testes | `schemah2.sql` | `datah2.sql` | Automatica com perfil dev ou test |
+| H2 local | `schemah2.sql` | `datah2.sql` | Automatica com perfil dev |
+| H2 testes | `schemah2.sql` | `datah2.sql` | Automatica com perfil test |
 | MySQL | `schema.sql` | `data.sql` | Manual em banco vazio, estrutura antes dos dados |
 
 Os scripts de criacao e carga inicial nao atualizam bancos existentes. A migracao
@@ -28,7 +29,13 @@ Na IDE, basta definir o perfil ativo como `dev`. Para producao, mantenha
 padrao continua sendo MySQL de producao. Os testes com perfil `test` usam
 `src\test\resources\application-test.properties`, sem depender do Railway.
 O Hibernate nao altera o schema H2 (`ddl-auto=none`). O banco em memoria perde
-os dados quando a aplicacao termina.
+os dados quando a aplicacao termina. Apenas o perfil `dev` configura a variavel
+de sessao H2 que ativa as 42 vendas sinteticas de `datah2.sql`, distribuidas nos
+ultimos 42 dias, com itens, custos e estoque consistentes, para demonstrar a
+dashboard. No perfil `test`, ou sem essa variavel, o script mantem apenas os
+dados base e nao altera o estoque para vendas. Para uma carga manual com as
+vendas, execute `SET @perfumaria_vendas_dev = TRUE;` na mesma conexao H2 antes
+de `datah2.sql`.
 
 ## MySQL / Railway
 
@@ -54,8 +61,8 @@ mudancas em bancos existentes exigem migracoes controladas.
 ### Migracao do tipo de produto
 
 Antes de publicar a versao que filtra produtos por tipo, faca backup e execute
-uma unica vez `docs/migrations/2026-10-28-tipo-produto-estatico.sql` no banco
-MySQL. A migracao cria o catalogo estatico `TipoProduto` (PERFUME,
+uma unica vez o bloco abaixo no banco MySQL existente, com escritas suspensas.
+A migracao cria o catalogo estatico `TipoProduto` (PERFUME,
 BODY_SPLASH e OUTRO) e associa cada registro existente sem apagar produtos ou
 categorias. Body Splash e identificado pelos precos existentes, pela categoria
 legada ou pelo valor legado do campo de tipo; esse campo antigo e removido
@@ -63,6 +70,80 @@ somente depois da conversao. As quatro familias olfativas sao recriadas apenas
 se estiverem ausentes; categorias antigas permanecem intactas. Os schemas para
 novos bancos definem a tabela `TipoProduto` e a FK `fkTipoProduto`, tanto no
 MySQL quanto no H2 local/testes.
+
+DDL MySQL faz commit implicito: se a execucao for interrompida, inspecione o
+estado antes de retomar. Nao aplique esta migracao em bancos novos que ja usam
+o schema atual.
+
+```sql
+-- Run once on an existing MySQL database after creating a backup.
+-- Adds a lookup table and a separate product-type FK. Existing categories and
+-- product rows are retained; olfactory categories are never used as product types.
+-- The legacy tipoProduto string is copied before it is removed.
+CREATE TABLE TipoProduto (
+    idTipoProduto BIGINT NOT NULL AUTO_INCREMENT,
+    codigo VARCHAR(30) NOT NULL,
+    descricao VARCHAR(45) NOT NULL,
+    PRIMARY KEY (idTipoProduto),
+    CONSTRAINT uq_tipo_produto_codigo UNIQUE (codigo)
+);
+
+INSERT INTO TipoProduto (codigo, descricao) VALUES
+    ('PERFUME', 'Perfume'),
+    ('BODY_SPLASH', 'Body Splash'),
+    ('OUTRO', 'Outro');
+
+ALTER TABLE Produto
+    ADD COLUMN fkTipoProduto BIGINT NULL;
+
+UPDATE Produto p
+JOIN TipoProduto t
+  ON t.codigo = UPPER(REPLACE(TRIM(p.tipoProduto), ' ', '_'))
+SET p.fkTipoProduto = t.idTipoProduto
+WHERE p.tipoProduto IS NOT NULL;
+
+UPDATE Produto p
+JOIN TipoProduto t ON t.codigo = 'BODY_SPLASH'
+LEFT JOIN Categoria c ON c.idCategoria = p.fkCategoria
+LEFT JOIN BodySplashPreco b ON b.Produto_idProduto = p.idProduto
+SET p.fkTipoProduto = t.idTipoProduto
+WHERE p.fkTipoProduto IS NULL
+  AND (b.Produto_idProduto IS NOT NULL
+       OR LOWER(c.nome) = LOWER('Body Splash'));
+
+UPDATE Produto p
+JOIN TipoProduto t ON t.codigo = 'OUTRO'
+LEFT JOIN Categoria c ON c.idCategoria = p.fkCategoria
+SET p.fkTipoProduto = t.idTipoProduto
+WHERE p.fkTipoProduto IS NULL
+  AND LOWER(c.nome) = LOWER('Creme');
+
+UPDATE Produto p
+JOIN TipoProduto t ON t.codigo = 'PERFUME'
+SET p.fkTipoProduto = t.idTipoProduto
+WHERE p.fkTipoProduto IS NULL;
+
+ALTER TABLE Produto
+    MODIFY COLUMN fkTipoProduto BIGINT NOT NULL,
+    ADD CONSTRAINT fk_produto_tipo
+        FOREIGN KEY (fkTipoProduto) REFERENCES TipoProduto (idTipoProduto);
+
+ALTER TABLE Produto
+    DROP COLUMN tipoProduto;
+
+-- Restore the four olfactory families without deleting legacy category rows.
+INSERT INTO Categoria (nome)
+SELECT 'Amadeirados' WHERE NOT EXISTS (SELECT 1 FROM Categoria WHERE nome = 'Amadeirados');
+INSERT INTO Categoria (nome)
+SELECT 'Ambarados' WHERE NOT EXISTS (SELECT 1 FROM Categoria WHERE nome = 'Ambarados');
+INSERT INTO Categoria (nome)
+SELECT 'Cítricos' WHERE NOT EXISTS (SELECT 1 FROM Categoria WHERE nome = 'Cítricos');
+INSERT INTO Categoria (nome)
+SELECT 'Florais' WHERE NOT EXISTS (SELECT 1 FROM Categoria WHERE nome = 'Florais');
+```
+
+Para a seguranca da conta, use a
+[migracao incremental de perguntas de seguranca](adr/perguntas-seguranca-recuperacao.md#script-incremental-mysql).
 
 ## IDs e dados base
 
@@ -80,7 +161,8 @@ informam o status dos precos fracionados explicitamente.
 
 Ambas as cargas incluem 2 perfis, 1 organizacao, 4 usuarios, 4 categorias,
 3 clientes, 1 fornecedor, 4 enderecos, 14 produtos, 3 precos de decant,
-3 precos de body splash e nenhuma venda.
+3 precos de body splash e nenhuma venda. A carga adicional exclusiva de `dev`
+acrescenta 42 vendas ao H2 e ajusta o estoque dos produtos relacionados.
 
 As contas usam senhas de demonstracao conhecidas (`admin123` e `123123`).
 Troque-as antes de uso publico; o seed nao e provisionamento seguro de producao.

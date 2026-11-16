@@ -22,6 +22,7 @@ import java.util.List;
 import static org.hamcrest.Matchers.closeTo;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.lessThanOrEqualTo;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -41,6 +42,16 @@ class DashboardControllerIntegrationTest {
     private JdbcTemplate jdbcTemplate;
 
     private MockMvc mockMvc;
+
+    @Test
+    void perfilTestNaoCarregaVendasSinteticasNemAlteraEstoqueInicial() {
+        assertEquals(0L, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM Venda", Long.class));
+        assertEquals(84L, jdbcTemplate.queryForObject("""
+                SELECT SUM(estoqueAtual) FROM Produto
+                WHERE nome IN ('Sauvage', 'Bleu de Chanel', 'Le Male',
+                               'Lavanda & Ylang', 'Rosa & Baunilha', 'Flor de Laranjeira')
+                """, Long.class));
+    }
 
     @BeforeEach
     void setUp() {

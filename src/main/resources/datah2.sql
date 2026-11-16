@@ -221,3 +221,58 @@ SELECT p.idProduto, 1, 49.90, 69.90, 89.90, 109.90, 139.90
 FROM Produto p
 JOIN TipoProduto t ON t.idTipoProduto = p.fkTipoProduto
 WHERE p.nome = 'Flor de Laranjeira' AND t.codigo = 'BODY_SPLASH';
+
+-- Apenas em dev: a variavel de sessao e definida em application-dev.properties.
+-- Uma venda por dia nas ultimas seis semanas, incluindo o dia atual.
+CREATE LOCAL TEMPORARY TABLE VendasDemo AS
+SELECT c.idCliente, c.fkOrganizacao, p.idProduto, p.nome, p.precoVenda, p.precoPago,
+       DATEADD('HOUR', 9 + MOD(d.x, 10), CAST(DATEADD('DAY', -d.x, CURRENT_DATE) AS TIMESTAMP)) AS dataHora,
+       CASE WHEN MOD(d.x, 7) = 5 THEN 'PENDENTE'
+            WHEN MOD(d.x, 7) = 6 THEN 'CANCELADA'
+            ELSE 'FINALIZADA' END AS status,
+       CASE WHEN MOD(d.x, 3) = 0 THEN 'PRESENCIAL' ELSE 'ONLINE' END AS tipoVenda,
+       CASE MOD(d.x, 3) WHEN 1 THEN 'WHATSAPP' WHEN 2 THEN 'SITE' ELSE NULL END AS canal,
+       CASE WHEN MOD(d.x, 5) = 0 THEN 10.0 ELSE 0.0 END AS desconto,
+       CASE MOD(d.x, 3) WHEN 0 THEN 'PIX' WHEN 1 THEN 'DINHEIRO' ELSE 'CARTAO_CREDITO' END AS pagamento
+FROM SYSTEM_RANGE(0, 41) d
+JOIN (
+    SELECT idCliente, fkOrganizacao, ROW_NUMBER() OVER (ORDER BY idCliente) AS rn
+    FROM Cliente
+    WHERE email IN ('maria@email.com', 'joao@email.com', 'ana@email.com')
+) c ON c.rn = 1 + MOD(d.x, 3)
+JOIN (
+    SELECT p.idProduto, p.nome, p.precoVenda, p.precoPago,
+           ROW_NUMBER() OVER (ORDER BY p.idProduto) AS rn
+    FROM Produto p
+    JOIN Organizacao o ON o.idOrganizacao = p.Organizacao_idOrganizacao
+    WHERE p.nome IN ('Sauvage', 'Bleu de Chanel', 'Le Male',
+                     'Lavanda & Ylang', 'Rosa & Baunilha', 'Flor de Laranjeira')
+      AND o.nome = 'Perfumaria Central'
+) p ON p.rn = 1 + MOD(d.x, 6)
+WHERE @perfumaria_vendas_dev = TRUE;
+
+INSERT INTO Venda (fkCliente, dataHoraVenda, valorTotal, subtotal, tipoVenda, canalVendaOnline,
+                   desconto, tipoDesconto, tipo, valorFrete, status, estoqueReservado, fkOrganizacao)
+SELECT idCliente, dataHora, precoVenda, precoVenda, tipoVenda, canal,
+       desconto, 'PERCENTUAL', pagamento, CASE WHEN tipoVenda = 'ONLINE' THEN 15.0 ELSE 0.0 END,
+       status, status <> 'CANCELADA', fkOrganizacao
+FROM VendasDemo
+ORDER BY dataHora;
+
+INSERT INTO ItensVenda (fkProduto, fkCliente, fkVenda, quantidade, precoTotal,
+                       custoTotalSnapshot, tipoItem, volumeMl, valorUnitario, nomeItem)
+SELECT d.idProduto, d.idCliente, v.idVenda, 1, d.precoVenda,
+       d.precoPago, 'PRODUTO', NULL, d.precoVenda, d.nome
+FROM VendasDemo d
+JOIN Venda v ON v.fkCliente = d.idCliente
+            AND v.fkOrganizacao = d.fkOrganizacao
+            AND v.dataHoraVenda = d.dataHora;
+
+UPDATE Produto p
+SET estoqueAtual = estoqueAtual - (
+    SELECT COUNT(*) FROM VendasDemo d
+    WHERE d.idProduto = p.idProduto AND d.status <> 'CANCELADA'
+)
+WHERE p.idProduto IN (SELECT idProduto FROM VendasDemo);
+
+DROP TABLE VendasDemo;

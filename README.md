@@ -1,6 +1,6 @@
 # Segurança da conta — perguntas e recuperação
 
-Contrato completo: [openapi/perfumaria-api.yaml](openapi/perfumaria-api.yaml). Decisões/regras/BDD: [docs/adr/perguntas-seguranca-recuperacao.md](docs/adr/perguntas-seguranca-recuperacao.md). Migração incremental MySQL: [docs/migracao-perguntas-seguranca.sql](docs/migracao-perguntas-seguranca.sql), aplicar uma vez após backup, antes do deploy; não usar schema H2 sobre MySQL.
+Contrato completo: [openapi/perfumaria-api.yaml](openapi/perfumaria-api.yaml). Decisões/regras/BDD: [docs/adr/perguntas-seguranca-recuperacao.md](docs/adr/perguntas-seguranca-recuperacao.md). [Migração incremental MySQL](docs/adr/perguntas-seguranca-recuperacao.md#script-incremental-mysql): aplicar uma vez após backup, antes do deploy; não usar schema H2 sobre MySQL.
 
 | Método e rota | Resposta / autorização |
 |---|---|
@@ -124,16 +124,22 @@ controlado antes de ser possível autenticar e usar as demais seções.
 
 `src\main\resources\datah2.sql` preserva a massa H2 e e carregado
 automaticamente no desenvolvimento e nos testes. O arquivo
-`src\main\resources\data.sql` contem a mesma massa adaptada ao MySQL 8,
+`src\main\resources\data.sql` contem a mesma massa base adaptada ao MySQL 8,
 para carga manual nas tabelas criadas por `schema.sql` (UUID em `BINARY(16)`).
 O perfil `prod` continua sem executar scripts de dados automaticamente.
+
+No perfil `dev`, `datah2.sql` tambem carrega 42 vendas sinteticas nas ultimas
+seis semanas, para popular a dashboard. A variavel de sessao H2 configurada em
+`application-dev.properties` ativa essa parte do script apenas em desenvolvimento;
+o perfil `test` e o MySQL nao a executam. Reiniciar o H2 em memoria apaga as
+alteracoes locais e recria os dados de exemplo.
 
 O H2 usa explicitamente `schemah2.sql` e `datah2.sql`; `schema.sql` e exclusivo
 do MySQL em banco novo/vazio. `TipoUsuario` e `CodigoRecuperacao` geram IDs por
 IDENTITY. Os perfis da demonstracao continuam com IDs explicitos 1/2.
 Consulte [as instrucoes de persistencia](docs/persistencia.md) para preparar
-um banco novo. Somente os quatro scripts de estrutura/dados sao mantidos;
-eles nao sao migracoes para bancos existentes. `ddl-auto=update` pode nao
+um banco novo. Os scripts de estrutura/dados nao sao migracoes para bancos
+existentes. `ddl-auto=update` pode nao
 corrigir AUTO_INCREMENT de uma PK existente.
 
 Para uma demonstracao, abra `data.sql` no DBeaver conectado ao banco correto e
@@ -145,7 +151,7 @@ O script nao altera tabelas nem desabilita chaves estrangeiras.
 
 Esta carga inclui contas com senhas de teste conhecidas (`admin123` e `123123`):
 nao a use como provisionamento seguro de producao. Altere as senhas antes de
-expor essas contas. A massa nao inclui vendas, assim como o script H2 original.
+expor essas contas. A massa MySQL nao inclui vendas.
 
 ### 3. Compile e execute
 
