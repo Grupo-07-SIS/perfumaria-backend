@@ -808,6 +808,33 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /produtos/filtros/categorias:
+    get:
+      tags: [Produtos]
+      summary: Listar categorias com produtos ativos por tipo
+      description: Retorna IDs de categorias com produtos ativos do tipo informado na organizacao autenticada, sem paginacao.
+      parameters:
+        - name: tipoProduto
+          in: query
+          required: true
+          schema:
+            type: string
+            example: PERFUME
+      responses:
+        '200':
+          description: IDs de categorias com produtos ativos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: integer
+                  format: int64
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
   /produtos/{id}:
     get:
       tags: [Produtos]
@@ -2314,11 +2341,15 @@ components:
 
     ClienteRequestDTO:
       type: object
-      required: [nome, telefone, email]
+      required: [nome, cpf, telefone, email]
       properties:
         nome:
           type: string
           maxLength: 45
+        cpf:
+          type: string
+          description: CPF válido; aceito com ou sem pontuação e armazenado com 11 dígitos.
+          example: '52998224725'
         telefone:
           type: string
           maxLength: 11
@@ -2337,6 +2368,10 @@ components:
           format: int64
         nome:
           type: string
+        cpf:
+          type: string
+          nullable: true
+          description: CPF com 11 dígitos; nulo para clientes anteriores sem CPF.
         totalPedidos:
           type: integer
         telefone:
@@ -2515,6 +2550,18 @@ components:
           $ref: '#/components/schemas/Genero'
         medida:
           $ref: '#/components/schemas/Medida'
+        tipoProduto:
+          type: string
+          nullable: true
+        produtoBaseId:
+          type: integer
+          format: int64
+          nullable: true
+          description: ID do produto base para opções fracionadas na busca de vendas.
+        volumeMl:
+          type: integer
+          nullable: true
+          description: Volume da opção fracionada na busca de vendas.
         estoqueAtual:
           type: integer
         status:
@@ -2631,6 +2678,11 @@ components:
         produtoId:
           type: integer
           format: int64
+          description: ID do produto base quando volumeMl for informado.
+        volumeMl:
+          type: integer
+          minimum: 1
+          description: Volume fracionado em ml; ausente para frasco completo.
         quantidade:
           type: integer
 

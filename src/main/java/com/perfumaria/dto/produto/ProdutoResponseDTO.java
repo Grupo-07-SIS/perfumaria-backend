@@ -34,6 +34,12 @@ public class ProdutoResponseDTO {
     @Schema(description = "Tipo comercial do produto", example = "PERFUME")
     private String tipoProduto;
 
+    @Schema(description = "ID do produto base de uma opção fracionada")
+    private Long produtoBaseId;
+
+    @Schema(description = "Volume em ml de uma opção fracionada")
+    private Integer volumeMl;
+
     @Schema(description = "Quantidade atual em estoque", example = "10")
     private Integer estoqueAtual;
 
@@ -128,6 +134,22 @@ public class ProdutoResponseDTO {
 
     public void setTipoProduto(String tipoProduto) {
         this.tipoProduto = tipoProduto;
+    }
+
+    public Long getProdutoBaseId() {
+        return produtoBaseId;
+    }
+
+    public void setProdutoBaseId(Long produtoBaseId) {
+        this.produtoBaseId = produtoBaseId;
+    }
+
+    public Integer getVolumeMl() {
+        return volumeMl;
+    }
+
+    public void setVolumeMl(Integer volumeMl) {
+        this.volumeMl = volumeMl;
     }
 
     public Integer getEstoqueAtual() {

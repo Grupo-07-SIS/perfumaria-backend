@@ -105,6 +105,7 @@ class ClientesControllerTest {
     private ClienteRequestDTO buildClienteRequest(String nome, String telefone) {
         ClienteRequestDTO request = new ClienteRequestDTO();
         request.setNome(nome);
+        request.setCpf("52998224725");
         request.setTelefone(telefone);
         request.setEmail("cliente@example.com");
 

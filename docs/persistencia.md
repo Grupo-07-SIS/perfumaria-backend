@@ -58,12 +58,38 @@ O padrao `ddl-auto=validate` nao cria nem modifica tabelas: uma incompatibilidad
 impede a inicializacao. Prepare o schema manualmente antes do primeiro deploy;
 mudancas em bancos existentes exigem migracoes controladas.
 
-### Migracao do tipo de produto
+### CPF de clientes
+
+Para um banco MySQL existente, faca backup e, com escritas suspensas, execute
+uma unica vez antes de publicar o backend atualizado:
+
+```sql
+ALTER TABLE Cliente ADD COLUMN cpf VARCHAR(11) NULL;
+```
+
+O DDL faz commit implicito. A coluna permanece nula para clientes antigos;
+novos cadastros e edicoes exigem CPF valido. Nao execute em bancos novos que
+ja usam o schema atualizado. A migracao nao foi executada no banco real.
+
+### Tipos de produto suportados
+
+O catalogo atual aceita apenas `PERFUME` e `BODY_SPLASH`. Decants sao
+apresentacoes fracionadas de perfumes, nao um terceiro tipo de cadastro.
+Os seeds nao incluem `OUTRO` nem o antigo creme de exemplo. Criacao e edicao
+rejeitam outros tipos mesmo quando um banco antigo ainda possui essa entrada.
+
+Em bancos existentes, a mudanca dos seeds nao remove registros. Revise os
+produtos legados antes de publica-la; use a inativacao do produto para retira-lo
+do catalogo sem apagar o historico. Nao converta cremes em perfumes e nao exclua
+vendas para ajustar a distribuicao. Uma venda legada de tipo nao suportado gera
+erro explicito nesse indicador, em vez de ocultar receita ou soma-la a Decants.
+
+### Migracao legada do tipo de produto
 
 Antes de publicar a versao que filtra produtos por tipo, faca backup e execute
 uma unica vez o bloco abaixo no banco MySQL existente, com escritas suspensas.
-A migracao cria o catalogo estatico `TipoProduto` (PERFUME,
-BODY_SPLASH e OUTRO) e associa cada registro existente sem apagar produtos ou
+A migracao abaixo preserva o catalogo legado `TipoProduto` (PERFUME,
+BODY_SPLASH e OUTRO) para associar registros historicos sem apagar produtos ou
 categorias. Body Splash e identificado pelos precos existentes, pela categoria
 legada ou pelo valor legado do campo de tipo; esse campo antigo e removido
 somente depois da conversao. As quatro familias olfativas sao recriadas apenas
@@ -170,7 +196,7 @@ A organizacao e criada sem dono; o usuario e inserido em seguida e entao
 informam o status dos precos fracionados explicitamente.
 
 Ambas as cargas incluem 2 perfis, 1 organizacao, 4 usuarios, 4 categorias,
-3 clientes, 1 fornecedor, 4 enderecos, 14 produtos, 3 precos de decant,
+3 clientes, 1 fornecedor, 4 enderecos, 13 produtos (8 perfumes e 5 body splash), 3 precos de decant,
 3 precos de body splash e nenhuma venda. A carga adicional exclusiva de `dev`
 acrescenta 42 vendas ao H2 e ajusta o estoque dos produtos relacionados.
 

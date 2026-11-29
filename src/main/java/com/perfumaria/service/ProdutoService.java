@@ -136,6 +136,15 @@ public class ProdutoService {
     }
 
     @Transactional(readOnly = true)
+    public List<Long> listarCategoriasAtivasPorTipo(String tipoProduto) {
+        if (tipoProduto == null || tipoProduto.isBlank()) {
+            throw new DadosInvalidosException("Parametro tipoProduto e obrigatorio");
+        }
+        Long organizacaoId = organizacaoAutenticadaService.obter().getIdOrganizacao();
+        return produtoRepository.buscarCategoriasAtivasPorTipo(organizacaoId, tipoProduto.trim());
+    }
+
+    @Transactional(readOnly = true)
     public ProdutoResponseDTO buscarPorId(Long id) {
         Produto produto = produtoRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Produto nao encontrado"));
@@ -187,6 +196,9 @@ public class ProdutoService {
 
     private TipoProduto resolverTipoProduto(String codigo) {
         String codigoResolvido = codigo == null || codigo.isBlank() ? "PERFUME" : codigo.trim();
+        if (!"PERFUME".equalsIgnoreCase(codigoResolvido) && !"BODY_SPLASH".equalsIgnoreCase(codigoResolvido)) {
+            throw new DadosInvalidosException("Tipo de produto invalido: " + codigoResolvido);
+        }
         return tipoProdutoRepository.findByCodigoIgnoreCase(codigoResolvido)
                 .orElseThrow(() -> new DadosInvalidosException("Tipo de produto invalido: " + codigoResolvido));
     }

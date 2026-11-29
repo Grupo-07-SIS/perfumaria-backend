@@ -60,7 +60,6 @@ INSERT INTO Categoria (nome) VALUES ('Florais');
 
 INSERT INTO TipoProduto (idTipoProduto, codigo, descricao) VALUES (1, 'PERFUME', 'Perfume');
 INSERT INTO TipoProduto (idTipoProduto, codigo, descricao) VALUES (2, 'BODY_SPLASH', 'Body Splash');
-INSERT INTO TipoProduto (idTipoProduto, codigo, descricao) VALUES (3, 'OUTRO', 'Outro');
 
 -- A organizacao deve ser informada ja no INSERT por ser NOT NULL no MySQL.
 INSERT INTO Cliente (nome, dataCadastro, telefone, email, status, fkOrganizacao)
@@ -175,12 +174,6 @@ SELECT 'Brisa de Alecrim', 'Verde Horizonte', 90, 279.90, '2026-09-21', c.idCate
 FROM Categoria c
 JOIN Organizacao o ON o.nome = 'Perfumaria Central'
 WHERE c.nome = 'Cítricos';
-
-INSERT INTO Produto (nome, marca, precoPago, precoVenda, dataCadastro, fkCategoria, fkTipoProduto, status, volume, medida, genero, estoqueAtual, Organizacao_idOrganizacao)
-SELECT 'Creme de Cacau Branco', 'Doce Botica', 18, 79.90, '2026-09-22', c.idCategoria, 3, 1, 200, 'G', 'UNISSEX', 25, o.idOrganizacao
-FROM Categoria c
-JOIN Organizacao o ON o.nome = 'Perfumaria Central'
-WHERE c.nome = 'Ambarados';
 
 INSERT INTO DecantsPreco (Produto_idProduto, status, preco2ml, preco3ml, preco5ml, preco10ml)
 SELECT p.idProduto, 1, 49.90, 69.90, 89.90, 119.90

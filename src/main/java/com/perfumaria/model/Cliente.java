@@ -22,6 +22,8 @@ public class Cliente {
     private Long idCliente;
     @Column(nullable = false, length = 45)
     private String nome;
+    @Column(length = 11)
+    private String cpf;
     @Column(nullable = false)
     private LocalDate dataCadastro;
     @Column(unique = true, length = 11)
@@ -55,6 +57,14 @@ public class Cliente {
 
     public void setNome(String nome) {
         this.nome = nome;
+    }
+
+    public String getCpf() {
+        return cpf;
+    }
+
+    public void setCpf(String cpf) {
+        this.cpf = cpf;
     }
 
     public LocalDate getDataCadastro() {

@@ -130,13 +130,12 @@ public class DashboardService {
     }
 
     // Decant e body splash fracionado sao definidos pelo item vendido; vendas inteiras usam o tipo do produto.
-    // O dashboard exibe apenas tres tipos: o que nao for perfume nem body splash entra em Decants.
     private static String classificarTipoVendido(TipoItemVenda tipoItem, String tipoProduto) {
         if (tipoItem == TipoItemVenda.DECANT) return "DECANT";
         if (tipoItem == TipoItemVenda.BODY_SPLASH_FRACIONADO) return "BODY_SPLASH";
         if ("BODY_SPLASH".equalsIgnoreCase(tipoProduto)) return "BODY_SPLASH";
         if ("PERFUME".equalsIgnoreCase(tipoProduto)) return "PERFUME";
-        return "DECANT";
+        throw new DadosInvalidosException("Tipo de produto nao suportado na distribuicao: " + tipoProduto);
     }
 
     @Transactional(readOnly = true)

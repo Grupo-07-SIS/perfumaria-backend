@@ -458,6 +458,9 @@ public class VendaService {
         dto.setId(gerarIdComVolume(perfume.getIdProduto(), volumeMl));
         dto.setNome("Decant " + perfume.getNome() + " " + volume);
         dto.setPrecoVenda(preco.doubleValue());
+        dto.setProdutoBaseId(perfume.getIdProduto());
+        dto.setVolumeMl(volumeMl);
+        dto.setTipoProduto("PERFUME");
         return dto;
     }
 
@@ -469,6 +472,9 @@ public class VendaService {
         dto.setId(gerarIdComVolume(produto.getIdProduto(), volumeMl));
         dto.setNome("Body Splash " + produto.getNome() + " " + volume);
         dto.setPrecoVenda(preco.doubleValue());
+        dto.setProdutoBaseId(produto.getIdProduto());
+        dto.setVolumeMl(volumeMl);
+        dto.setTipoProduto("BODY_SPLASH");
         return dto;
     }
 
@@ -488,7 +494,7 @@ public class VendaService {
         }
 
         Produto produtoBase = produtoRepository.findById(itemReq.getProdutoId()).orElse(null);
-        if (produtoBase != null) {
+        if (itemReq.getVolumeMl() == null && produtoBase != null) {
             validarOrganizacaoProduto(produtoBase, organizacao);
             validarProdutoAtivo(produtoBase);
             validarEstoqueProduto(produtoBase, itemReq.getQuantidade());
@@ -497,8 +503,8 @@ public class VendaService {
                     calcularCustoTotal(produtoBase, null, itemReq.getQuantidade()), produtoBase.getNome(), itemReq.getQuantidade());
         }
 
-        long produtoBaseId = itemReq.getProdutoId() / 1000L;
-        int volumeMl = (int) (itemReq.getProdutoId() % 1000L);
+        long produtoBaseId = itemReq.getVolumeMl() != null ? itemReq.getProdutoId() : itemReq.getProdutoId() / 1000L;
+        int volumeMl = itemReq.getVolumeMl() != null ? itemReq.getVolumeMl() : (int) (itemReq.getProdutoId() % 1000L);
 
         if (produtoBaseId <= 0 || volumeMl <= 0) {
             throw new RecursoNaoEncontradoException("Produto nao encontrado");

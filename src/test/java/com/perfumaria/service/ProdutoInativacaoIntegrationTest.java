@@ -96,7 +96,7 @@ class ProdutoInativacaoIntegrationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"Perfume", "Body Splash", "Creme"})
+    @ValueSource(strings = {"Perfume", "Body Splash"})
     void deveInativarDefinitivamentePreservandoVinculosEHistorico(String categoria) {
         ProdutoRequestDTO cadastro = produtoRequest(categoria);
         Long produtoId = produtoService.criar(cadastro).getId();
@@ -244,7 +244,10 @@ class ProdutoInativacaoIntegrationTest {
     void deveInativarVinculoMesmoAposAlteracaoDaCategoria() {
         Long produtoId = produtoService.criar(produtoRequest("Perfume")).getId();
         Long precoId = criarPrecos("Perfume", produtoId);
-        produtoService.atualizar(produtoId, produtoRequest("Creme"));
+        ProdutoRequestDTO alteracao = produtoRequest("Perfume");
+        alteracao.setFkCategoria(categoriaRepository.findByNomeIgnoreCase("Ambarados")
+                .orElseThrow().getIdCategoria());
+        produtoService.atualizar(produtoId, alteracao);
         produtoService.remover(produtoId);
         entityManager.flush();
         entityManager.clear();
@@ -287,7 +290,7 @@ class ProdutoInativacaoIntegrationTest {
         request.setVolume(100.0);
         request.setMedida(Medida.ML);
         request.setEstoqueAtual(10);
-        request.setTipoProduto("Perfume".equals(categoria) ? "PERFUME" : "Body Splash".equals(categoria) ? "BODY_SPLASH" : "OUTRO");
+        request.setTipoProduto("Body Splash".equals(categoria) ? "BODY_SPLASH" : "PERFUME");
         request.setFkCategoria(categoriaRepository.findByNomeIgnoreCase("Amadeirados")
                 .orElseThrow().getIdCategoria());
         return request;

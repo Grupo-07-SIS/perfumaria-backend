@@ -182,14 +182,14 @@ class PersistenceContractTest {
         assertEquals(4, scalar(connection, "SELECT COUNT(*) FROM Usuario WHERE status=1"));
         assertEquals(4, scalar(connection, "SELECT COUNT(*) FROM Categoria"));
         assertEquals(4, scalar(connection, "SELECT COUNT(*) FROM Categoria WHERE nome IN ('Amadeirados','Ambarados','Cítricos','Florais')"));
-        assertEquals(3, scalar(connection, "SELECT COUNT(*) FROM TipoProduto"));
-        assertEquals(3, scalar(connection, "SELECT COUNT(*) FROM TipoProduto WHERE codigo IN ('PERFUME','BODY_SPLASH','OUTRO')"));
+        assertEquals(2, scalar(connection, "SELECT COUNT(*) FROM TipoProduto"));
+        assertEquals(2, scalar(connection, "SELECT COUNT(*) FROM TipoProduto WHERE codigo IN ('PERFUME','BODY_SPLASH')"));
         assertEquals(1, scalar(connection, "SELECT COUNT(*) FROM Fornecedor"));
         assertEquals(4, scalar(connection, "SELECT COUNT(*) FROM Endereco"));
         assertEquals(0, scalar(connection, "SELECT COUNT(*) FROM CodigoRecuperacao"));
         assertEquals(1, scalar(connection, "SELECT COUNT(*) FROM Organizacao o JOIN Usuario u ON o.fkDono=u.idUsuario AND u.fkOrganizacao=o.idOrganizacao"));
         assertEquals(3, scalar(connection, "SELECT COUNT(*) FROM Cliente WHERE fkOrganizacao IS NOT NULL"));
-        assertEquals(14, scalar(connection, "SELECT COUNT(*) FROM Produto WHERE status=1"));
+        assertEquals(13, scalar(connection, "SELECT COUNT(*) FROM Produto WHERE status=1"));
         assertEquals(8, scalar(connection, "SELECT COUNT(*) FROM Produto p JOIN TipoProduto t ON t.idTipoProduto=p.fkTipoProduto WHERE t.codigo='PERFUME'"));
         assertEquals(5, scalar(connection, "SELECT COUNT(*) FROM Produto p JOIN TipoProduto t ON t.idTipoProduto=p.fkTipoProduto WHERE t.codigo='BODY_SPLASH'"));
         assertEquals(3, scalar(connection, "SELECT COUNT(*) FROM DecantsPreco WHERE status=1"));

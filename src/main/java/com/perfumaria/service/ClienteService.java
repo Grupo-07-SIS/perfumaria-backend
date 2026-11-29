@@ -116,6 +116,7 @@ public class ClienteService {
         }
 
         cliente.setNome(request.getNome());
+        cliente.setCpf(request.getCpf());
         cliente.setTelefone(request.getTelefone());
         cliente.setEmail(email);
 

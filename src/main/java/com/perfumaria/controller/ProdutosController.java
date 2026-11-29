@@ -51,6 +51,18 @@ public class ProdutosController {
                                 ordenacao, estoqueMin, estoqueMax, tipoProduto));
     }
 
+    @GetMapping("/filtros/categorias")
+    @Operation(summary = "Listar categorias com produtos ativos por tipo",
+            description = "Retorna os IDs das categorias com produtos ativos do tipo informado na organizacao autenticada, sem paginacao.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "IDs de categorias retornados com sucesso"),
+            @ApiResponse(responseCode = "400", description = "Tipo de produto nao informado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "401", description = "Nao autorizado", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    public ResponseEntity<List<Long>> listarCategoriasAtivasPorTipo(@RequestParam String tipoProduto) {
+        return ResponseEntity.ok(produtoService.listarCategoriasAtivasPorTipo(tipoProduto));
+    }
+
     @GetMapping("/id/{id}")
     @Operation(summary = "Buscar produto por ID", description = "Busca um produto especifico pelo seu identificador unico.")
     @ApiResponses({

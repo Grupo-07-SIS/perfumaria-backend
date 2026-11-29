@@ -83,6 +83,7 @@ class ClientesControllerIntegrationTest {
     private ClienteRequestDTO buildClienteRequest(String nome, String telefone) {
         ClienteRequestDTO request = new ClienteRequestDTO();
         request.setNome(nome);
+        request.setCpf("529.982.247-25");
         request.setTelefone(telefone);
         request.setEmail("cliente." + UUID.randomUUID() + "@example.com");
 
@@ -180,7 +181,7 @@ class ClientesControllerIntegrationTest {
             mockMvc.perform(post("/clientes")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
-                                    {"nome":"Telefone duplicado","telefone":"11999998888",
+                                    {"nome":"Telefone duplicado","telefone":"11999998888","cpf":"52998224725",
                                      "email":"%s"}
                                     """.formatted(UUID.randomUUID() + "@example.com")))
                     .andExpect(status().isConflict());
@@ -338,11 +339,53 @@ class ClientesControllerIntegrationTest {
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.id").exists())
                     .andExpect(jsonPath("$.nome").value("Carlos Souza"))
+                    .andExpect(jsonPath("$.cpf").value("52998224725"))
                     .andExpect(jsonPath("$.telefone").value("11955554444"))
                     .andExpect(jsonPath("$.dataCadastro").exists())
                     .andExpect(jsonPath("$.status").value(1))
                     .andExpect(jsonPath("$.endereco").exists())
                     .andExpect(jsonPath("$.endereco.cep").value("01310-100"));
+        }
+
+        @Test
+        @Transactional
+        @DisplayName("CPF obrigatório e persistido ao atualizar cliente legado")
+        void exigeCpfEAtualizaClienteLegado() throws Exception {
+            long id = jdbcTemplate.queryForObject("select idCliente from Cliente where email = ?",
+                    Long.class, "maria@email.com");
+            ClienteRequestDTO request = buildClienteRequest("Maria Silva", "11999998888");
+            request.setEmail("maria@email.com");
+            request.setCpf(null);
+            mockMvc.perform(put("/clientes/{id}", id).contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(request)))
+                    .andExpect(status().isBadRequest());
+            request.setCpf("11111111111");
+            mockMvc.perform(put("/clientes/{id}", id).contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(request)))
+                    .andExpect(status().isBadRequest());
+            request.setCpf("529.982.247-25");
+            mockMvc.perform(put("/clientes/{id}", id).contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(request)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.cpf").value("52998224725"));
+            entityManager.flush();
+            entityManager.clear();
+            mockMvc.perform(get("/clientes/{id}", id))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.cpf").value("52998224725"));
+        }
+
+        @Test
+        @Transactional
+        @DisplayName("Cadastro rejeita CPF ausente ou inválido")
+        void cadastroExigeCpfValido() throws Exception {
+            ClienteRequestDTO request = buildClienteRequest("Cliente CPF", "11911112222");
+            for (String cpf : new String[] { null, "123", "52998224726", "00000000000" }) {
+                request.setCpf(cpf);
+                mockMvc.perform(post("/clientes").contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                        .andExpect(status().isBadRequest());
+            }
         }
 
         @Test

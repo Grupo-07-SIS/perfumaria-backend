@@ -29,6 +29,15 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long>, JpaSpec
 
     int countByCategoria_IdCategoria(Long idCategoria);
 
+    @Query("""
+            select distinct p.categoria.idCategoria from Produto p
+            where p.status = 1
+              and p.organizacao.idOrganizacao = :organizacaoId
+              and lower(p.tipoProduto.codigo) = lower(:tipoProduto)
+            """)
+    List<Long> buscarCategoriasAtivasPorTipo(@Param("organizacaoId") Long organizacaoId,
+                                             @Param("tipoProduto") String tipoProduto);
+
     @Modifying(flushAutomatically = true)
     @Query("update Produto p set p.estoqueAtual = p.estoqueAtual - :quantidade where p.idProduto = :id and p.status = 1 and p.estoqueAtual >= :quantidade")
     int reservarEstoque(@Param("id") Long id, @Param("quantidade") Integer quantidade);

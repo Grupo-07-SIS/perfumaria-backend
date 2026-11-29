@@ -89,8 +89,7 @@ class DashboardServiceTest {
                 tipoVendido(TipoItemVenda.BODY_SPLASH_FRACIONADO, "BODY_SPLASH", 15.0),
                 tipoVendido(TipoItemVenda.PRODUTO, "BODY_SPLASH", 85.0),
                 tipoVendido(TipoItemVenda.PRODUTO, "PERFUME", 300.0),
-                tipoVendido(null, "PERFUME", 100.0),
-                tipoVendido(TipoItemVenda.PRODUTO, "OUTRO", 10.0)));
+                tipoVendido(null, "PERFUME", 100.0)));
 
         DistribuicaoTiposProdutoResponse resposta = dashboardService.buscarDistribuicaoTiposProduto(
                 LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30));
@@ -102,9 +101,20 @@ class DashboardServiceTest {
                         resposta.tipos().stream().map(TipoProdutoDistribuicaoResponse::rotulo).toList()),
                 () -> assertEquals(0, new BigDecimal("400.0").compareTo(resposta.tipos().get(0).valor())),
                 () -> assertEquals(0, new BigDecimal("100.0").compareTo(resposta.tipos().get(1).valor())),
-                () -> assertEquals(0, new BigDecimal("50.0").compareTo(resposta.tipos().get(2).valor())),
-                () -> assertEquals(0, new BigDecimal("550.0").compareTo(resposta.totalPeriodo()))
+                () -> assertEquals(0, new BigDecimal("40.0").compareTo(resposta.tipos().get(2).valor())),
+                () -> assertEquals(0, new BigDecimal("540.0").compareTo(resposta.totalPeriodo()))
         );
+    }
+
+    @Test
+    void deveSinalizarTipoLegadoInvalidoSemOmitirReceitaOuClassificarComoDecant() {
+        when(vendaRepository.buscarDistribuicaoTiposProduto(eq(7L), any(), any())).thenReturn(List.of(
+                tipoVendido(TipoItemVenda.PRODUTO, "OUTRO", 10.0)));
+
+        DadosInvalidosException erro = assertThrows(DadosInvalidosException.class,
+                () -> dashboardService.buscarDistribuicaoTiposProduto(
+                        LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30)));
+        assertEquals("Tipo de produto nao suportado na distribuicao: OUTRO", erro.getMessage());
     }
 
     private static TipoProdutoDistribuicaoProjection tipoVendido(TipoItemVenda tipoItem, String tipoProduto, Double valor) {

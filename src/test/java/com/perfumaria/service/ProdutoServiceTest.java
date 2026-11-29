@@ -231,6 +231,22 @@ class ProdutoServiceTest {
     class Criar {
 
         @Test
+        void deveRejeitarTipoLegadoMesmoSeAindaExistirNoBanco() {
+            setAuthentication("admin@test.com");
+            when(categoriaRepository.findById(1L)).thenReturn(Optional.of(buildCategoria()));
+            when(usuarioRepository.findByEmail("admin@test.com"))
+                    .thenReturn(Optional.of(buildUsuario(buildOrganizacao())));
+            TipoProduto legado = new TipoProduto();
+            legado.setCodigo("OUTRO");
+            lenient().when(tipoProdutoRepository.findByCodigoIgnoreCase("OUTRO")).thenReturn(Optional.of(legado));
+            ProdutoRequestDTO request = buildRequest();
+            request.setTipoProduto("OUTRO");
+
+            assertThrows(DadosInvalidosException.class, () -> produtoService.criar(request));
+            verify(produtoRepository, never()).save(any(Produto.class));
+        }
+
+        @Test
         @DisplayName("deve criar produto com usuário autenticado e categoria válida")
         void deveCriarProdutoValido() {
             setAuthentication("admin@test.com");
@@ -304,6 +320,17 @@ class ProdutoServiceTest {
     @Nested
     @DisplayName("atualizar()")
     class Atualizar {
+
+        @Test
+        void deveRejeitarAlteracaoParaTipoNaoSuportado() {
+            when(produtoRepository.findById(5L)).thenReturn(Optional.of(buildProduto(5L)));
+            when(categoriaRepository.findById(1L)).thenReturn(Optional.of(buildCategoria()));
+            ProdutoRequestDTO request = buildRequest();
+            request.setTipoProduto("OUTRO");
+
+            assertThrows(DadosInvalidosException.class, () -> produtoService.atualizar(5L, request));
+            verify(produtoRepository, never()).save(any(Produto.class));
+        }
 
         @Test
         @DisplayName("deve atualizar produto com dados válidos")

@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Pattern;
+import org.hibernate.validator.constraints.br.CPF;
 
 @Schema(description = "Dados para cadastro de cliente")
 public class ClienteRequestDTO {
@@ -17,6 +18,12 @@ public class ClienteRequestDTO {
     @Size(max = 45, message = "nome deve ter no máximo 45 caracteres")
     @Schema(description = "Nome completo do cliente", example = "Maria Silva")
     private String nome;
+
+    @NotBlank(message = "cpf é obrigatório")
+    @Pattern(regexp = "(?!([0-9])\\1{10})[0-9]{11}", message = "cpf deve conter 11 dígitos válidos")
+    @CPF(message = "cpf inválido")
+    @Schema(description = "CPF do cliente", example = "52998224725")
+    private String cpf;
 
     @NotBlank(message = "telefone é obrigatório")
     @Size(max = 11, message = "telefone deve ter no máximo 11 caracteres")
@@ -40,6 +47,14 @@ public class ClienteRequestDTO {
 
     public void setNome(String nome) {
         this.nome = nome;
+    }
+
+    public String getCpf() {
+        return cpf;
+    }
+
+    public void setCpf(String cpf) {
+        this.cpf = cpf == null ? null : cpf.replaceAll("[\\s.-]", "");
     }
 
     public String getTelefone() {

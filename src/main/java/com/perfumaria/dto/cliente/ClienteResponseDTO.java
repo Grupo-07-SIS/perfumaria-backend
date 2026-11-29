@@ -14,6 +14,9 @@ public class ClienteResponseDTO {
     @Schema(description = "Nome completo do cliente", example = "Maria Silva")
     private String nome;
 
+    @Schema(description = "CPF do cliente; nulo para cadastros anteriores")
+    private String cpf;
+
     @Schema(description = "Total de pedidos do cliente", example = "15")
     private Integer totalPedidos;
 
@@ -46,6 +49,14 @@ public class ClienteResponseDTO {
 
     public void setNome(String nome) {
         this.nome = nome;
+    }
+
+    public String getCpf() {
+        return cpf;
+    }
+
+    public void setCpf(String cpf) {
+        this.cpf = cpf;
     }
 
     public Integer getTotalPedidos() {

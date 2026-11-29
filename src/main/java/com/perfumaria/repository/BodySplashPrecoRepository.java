@@ -16,6 +16,7 @@ public interface BodySplashPrecoRepository extends JpaRepository<BodySplashPreco
             where b.status = 1 and b.produto.status = 1
               and (:produtoId is null or b.produto.idProduto = :produtoId)
               and (:busca is null or lower(b.produto.nome) like lower(concat('%', :busca, '%')))
+            order by b.id
             """)
     Page<BodySplashPreco> buscarAtivos(@Param("produtoId") Long produtoId,
                                       @Param("busca") String busca, Pageable pageable);
@@ -26,6 +27,7 @@ public interface BodySplashPrecoRepository extends JpaRepository<BodySplashPreco
               and b.produto.organizacao.idOrganizacao = :organizacaoId
               and (:produtoId is null or b.produto.idProduto = :produtoId)
               and (:busca is null or lower(b.produto.nome) like lower(concat('%', :busca, '%')))
+            order by b.id
             """)
     Page<BodySplashPreco> buscarAtivosPorOrganizacao(@Param("organizacaoId") Long organizacaoId,
                                                     @Param("produtoId") Long produtoId,

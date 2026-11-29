@@ -69,6 +69,7 @@ public class VendaMapper {
         dto.setNome(produto.getNome());
         dto.setMarca(produto.getMarca());
         dto.setPrecoVenda(produto.getPrecoVenda());
+        dto.setTipoProduto(produto.getTipoProduto() != null ? produto.getTipoProduto().getCodigo() : null);
         return dto;
     }
 

@@ -5,6 +5,7 @@
 -- Para banco existente, consultar docs/persistencia.md e docs/sql/railway-reconcile.sql.
 -- =============================================
 
+
 CREATE TABLE IF NOT EXISTS TipoUsuario (
     idTipoUsuario BIGINT       NOT NULL AUTO_INCREMENT,
     funcao        VARCHAR(45)  NOT NULL,
@@ -38,6 +39,7 @@ CREATE TABLE IF NOT EXISTS TipoProduto (
 CREATE TABLE IF NOT EXISTS Cliente (
     idCliente    BIGINT      NOT NULL AUTO_INCREMENT,
     nome         VARCHAR(45) NOT NULL,
+    cpf          VARCHAR(11) NULL,
     dataCadastro DATE        NOT NULL,
     telefone     VARCHAR(11) NULL,
     email        VARCHAR(100) NOT NULL,

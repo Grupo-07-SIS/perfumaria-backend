@@ -292,6 +292,28 @@ class VendasControllerIntegrationTest {
         assertEquals(Boolean.FALSE, jdbcTemplate.queryForObject("select estoqueReservado from Venda where idVenda = ?", Boolean.class, vendaId));
     }
 
+    @Test
+    @Transactional
+    void deveBuscarERegistrarFracionadoPorProdutoBaseEVolume() throws Exception {
+        String nome = jdbcTemplate.queryForObject("select nome from Produto where idProduto = 1", String.class);
+        mockMvc.perform(get("/vendas/itens-busca").param("nome", nome))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.produtoBaseId == 1 && @.volumeMl == 2 && @.tipoProduto == 'PERFUME')]").isNotEmpty());
+        int estoque = jdbcTemplate.queryForObject("select estoqueAtual from Produto where idProduto = 1", Integer.class);
+        mockMvc.perform(post("/vendas").contentType(MediaType.APPLICATION_JSON).content("""
+                {"clienteId":1,"forma":"Pix","tipoVenda":"PRESENCIAL",
+                 "itens":[{"produtoId":1,"volumeMl":2,"quantidade":1}]}
+                """))
+                .andExpect(status().isCreated());
+        entityManager.flush();
+        assertEquals(estoque, jdbcTemplate.queryForObject("select estoqueAtual from Produto where idProduto = 1", Integer.class));
+        Long vendaId = jdbcTemplate.queryForObject("select max(idVenda) from Venda", Long.class);
+        mockMvc.perform(get("/vendas/{id}", vendaId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.itens[0].tipoItem").value("DECANT"))
+                .andExpect(jsonPath("$.itens[0].volumeMl").value(2));
+    }
+
         @Test
         void deveImpedirDuasVendasSimultaneasDaUltimaUnidade() throws Exception {
                 int estoqueAntes = jdbcTemplate.queryForObject("select estoqueAtual from Produto where idProduto = 1", Integer.class);

@@ -7,6 +7,11 @@ import com.perfumaria.dto.auth.LoginRequestDTO;
 import com.perfumaria.dto.produto.ProdutoRequestDTO;
 import com.perfumaria.model.Genero;
 import com.perfumaria.model.Medida;
+import com.perfumaria.model.Categoria;
+import com.perfumaria.model.Organizacao;
+import com.perfumaria.repository.CategoriaRepository;
+import com.perfumaria.repository.OrganizacaoRepository;
+import com.perfumaria.repository.ProdutoRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -29,6 +34,8 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -50,6 +57,13 @@ class ProdutosControllerIntegrationTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private CategoriaRepository categoriaRepository;
+    @Autowired
+    private OrganizacaoRepository organizacaoRepository;
+    @Autowired
+    private ProdutoRepository produtoRepository;
 
     private MockMvc mockMvc;
     private String tokenValido;
@@ -121,9 +135,73 @@ class ProdutosControllerIntegrationTest {
         return body;
     }
 
+    private Categoria novaCategoria(String nome) {
+        Categoria categoria = new Categoria();
+        categoria.setNome(nome + "-" + UUID.randomUUID().toString().substring(0, 6));
+        return categoria;
+    }
+
+    private long criarProdutoTipo(Long categoriaId, String tipo) throws Exception {
+        ProdutoRequestDTO request = buildRequestUnico("Filtro", categoriaId);
+        request.setTipoProduto(tipo);
+        request.setEstoqueAtual(0);
+        MvcResult resultado = mockMvc.perform(post("/produtos").header(HttpHeaders.AUTHORIZATION, bearer())
+                        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated()).andReturn();
+        return objectMapper.readTree(resultado.getResponse().getContentAsString()).get("id").asLong();
+    }
+
     @Nested
     @DisplayName("GET /produtos")
     class ListarProdutos {
+
+                @Test
+                @Transactional
+                void deveListarCategoriasPorTipoOrganizacaoEStatusSemPaginacao() throws Exception {
+                        Categoria perfume = categoriaRepository.save(novaCategoria("Perfume filtro"));
+                        Categoria splash = categoriaRepository.save(novaCategoria("Splash filtro"));
+                        Categoria inativa = categoriaRepository.save(novaCategoria("Inativa filtro"));
+                        Categoria outraOrg = categoriaRepository.save(novaCategoria("Outra org filtro"));
+                        Categoria vazia = categoriaRepository.save(novaCategoria("Vazia filtro"));
+                        criarProdutoTipo(perfume.getIdCategoria(), "PERFUME");
+                        criarProdutoTipo(perfume.getIdCategoria(), "PERFUME");
+                        criarProdutoTipo(splash.getIdCategoria(), "BODY_SPLASH");
+                        long produtoInativo = criarProdutoTipo(inativa.getIdCategoria(), "PERFUME");
+                        mockMvc.perform(delete("/produtos/" + produtoInativo).header(HttpHeaders.AUTHORIZATION, bearer()))
+                                .andExpect(status().isNoContent());
+                        long produtoOutraOrg = criarProdutoTipo(outraOrg.getIdCategoria(), "PERFUME");
+                        Organizacao org = new Organizacao();
+                        org.setNome("Outra org " + UUID.randomUUID().toString().substring(0, 8));
+                        org = organizacaoRepository.save(org);
+                        var produto = produtoRepository.findById(produtoOutraOrg).orElseThrow();
+                        produto.setOrganizacao(org);
+                        produtoRepository.saveAndFlush(produto);
+
+                        MvcResult resposta = mockMvc.perform(get("/produtos/filtros/categorias")
+                                        .header(HttpHeaders.AUTHORIZATION, bearer()).param("tipoProduto", "PERFUME"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$", hasItem(perfume.getIdCategoria().intValue())))
+                                .andExpect(jsonPath("$", not(hasItem(splash.getIdCategoria().intValue()))))
+                                .andExpect(jsonPath("$", not(hasItem(inativa.getIdCategoria().intValue()))))
+                                .andExpect(jsonPath("$", not(hasItem(outraOrg.getIdCategoria().intValue()))))
+                                .andExpect(jsonPath("$", not(hasItem(vazia.getIdCategoria().intValue()))))
+                                .andReturn();
+                        JsonNode ids = objectMapper.readTree(resposta.getResponse().getContentAsString());
+                        int encontrados = 0;
+                        for (JsonNode id : ids) if (id.asLong() == perfume.getIdCategoria()) encontrados++;
+                        assertEquals(1, encontrados);
+
+                        mockMvc.perform(get("/produtos/filtros/categorias")
+                                        .header(HttpHeaders.AUTHORIZATION, bearer()).param("tipoProduto", "BODY_SPLASH"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$", hasItem(splash.getIdCategoria().intValue())))
+                                .andExpect(jsonPath("$", not(hasItem(perfume.getIdCategoria().intValue()))));
+                        mockMvc.perform(get("/produtos/filtros/categorias")
+                                        .header(HttpHeaders.AUTHORIZATION, bearer()).param("tipoProduto", " "))
+                                .andExpect(status().isBadRequest());
+                        mockMvc.perform(get("/produtos/filtros/categorias").param("tipoProduto", "PERFUME"))
+                                .andExpect(status().isUnauthorized());
+                }
 
                 @Test
                 @Transactional

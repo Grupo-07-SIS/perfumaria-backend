@@ -786,6 +786,31 @@ class VendaServiceTest {
     }
 
     @Test
+    @DisplayName("volume explicito identifica fracionado mesmo quando o ID virtual pertence a outro produto")
+    void deveRegistrarFracionadoComIdBaseEVolumeExplicitos() {
+        Cliente cliente = buildCliente(1L, "Maria Silva");
+        Produto perfume = buildProdutoComCategoria(1L, "Sauvage", 599.90, "Perfume");
+        Produto outroProduto = buildProduto(1002L, "Outro", 100.0);
+        DecantsPreco decant = new DecantsPreco();
+        decant.setPerfume(perfume);
+        decant.setPreco2ml(BigDecimal.valueOf(49.90));
+        ItemVendaRequestDTO item = buildItemRequest(1L, 1);
+        item.setVolumeMl(2);
+        when(clienteRepository.findById(1L)).thenReturn(Optional.of(cliente));
+        when(produtoRepository.findById(1L)).thenReturn(Optional.of(perfume));
+        when(decantsPrecoRepository.findByPerfume_IdProduto(eq(1L), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(decant)));
+        when(vendaRepository.save(any(Venda.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        vendaService.criar(buildVendaRequest(1L, List.of(item)));
+
+        verify(produtoRepository, never()).findById(outroProduto.getIdProduto());
+        verify(itensVendaRepository).save(argThat(saved ->
+                saved.getProduto().getIdProduto().equals(1L)
+                        && saved.getTipoItem() == TipoItemVenda.DECANT
+                        && saved.getVolumeMl() == 2 && saved.getValorUnitario() == 49.90));
+    }
+
+    @Test
     @DisplayName("deve registrar body splash virtual com o preco da volumetria correta")
     void deveRegistrarBodySplashVirtual() {
         Cliente cliente = buildCliente(1L, "Maria Silva");
@@ -858,6 +883,31 @@ class VendaServiceTest {
                     () -> assertEquals(1, resultado.size()),
                     () -> assertEquals("Sauvage", resultado.get(0).getNome())
             );
+        }
+
+        @Test
+        void deveInformarProdutoBaseTipoEVolumeParaFracionados() {
+            Produto perfume = buildProdutoComCategoria(1L, "Sauvage", 599.90, "Perfume");
+            perfume.getCategoria().setNome("Amadeirados");
+            Produto body = buildProdutoComCategoria(2L, "Sauvage", 299.90, "Body Splash");
+            DecantsPreco decant = new DecantsPreco();
+            decant.setPerfume(perfume);
+            decant.setPreco2ml(BigDecimal.valueOf(49.90));
+            BodySplashPreco preco = new BodySplashPreco();
+            preco.setProduto(body);
+            preco.setPreco10ml(BigDecimal.valueOf(29.90));
+            when(produtoRepository.buscarAtivosParaVenda(null, "Sauvage")).thenReturn(List.of(perfume, body));
+            when(decantsPrecoRepository.buscarAtivosParaVenda(null, "Sauvage")).thenReturn(List.of(decant));
+            when(bodySplashPrecoRepository.buscarAtivosParaVenda(null, "Sauvage")).thenReturn(List.of(preco));
+
+            List<ProdutoResponseDTO> items = vendaService.buscarItensParaVenda("Sauvage");
+            ProdutoResponseDTO fracaoPerfume = items.stream().filter(item -> Integer.valueOf(2).equals(item.getVolumeMl())).findFirst().orElseThrow();
+            ProdutoResponseDTO fracaoBody = items.stream().filter(item -> Integer.valueOf(10).equals(item.getVolumeMl())).findFirst().orElseThrow();
+            assertEquals(1L, fracaoPerfume.getProdutoBaseId());
+            assertEquals("PERFUME", fracaoPerfume.getTipoProduto());
+            assertEquals(2L, fracaoBody.getProdutoBaseId());
+            assertEquals("BODY_SPLASH", fracaoBody.getTipoProduto());
+            assertTrue(items.stream().anyMatch(item -> Long.valueOf(1).equals(item.getId()) && "PERFUME".equals(item.getTipoProduto())));
         }
 
         @Test
