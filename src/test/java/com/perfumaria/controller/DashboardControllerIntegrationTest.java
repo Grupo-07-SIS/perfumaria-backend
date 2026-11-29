@@ -259,6 +259,69 @@ class DashboardControllerIntegrationTest {
 
             @Test
             @Transactional
+            void deveRatearDescontoEntreCategoriasSemFreteNemVendasNaoFinalizadas() throws Exception {
+            Long orgId = jdbcTemplate.queryForObject(
+                    "SELECT fkOrganizacao FROM Usuario WHERE email = 'admin@perfumaria.com'", Long.class);
+            Long clienteId = jdbcTemplate.queryForObject(
+                    "SELECT idCliente FROM Cliente WHERE email = 'maria@email.com'", Long.class);
+            // Venda 1: 300 (Amadeirados) + 100 (Florais), 10% de desconto e R$ 25 de frete -> 270 + 90.
+            Long vendaComDescontoPercentual = inserirVenda(clienteId, orgId, "2043-05-10T10:00:00", 400, 10, "PERCENTUAL", 25, "FINALIZADA");
+            inserirItem(vendaComDescontoPercentual, clienteId, "Sauvage", 300);
+            inserirItem(vendaComDescontoPercentual, clienteId, "Lavanda & Ylang", 100);
+            // Venda 2: 200 (Cítricos) com R$ 50 de desconto -> 150.
+            Long vendaComDescontoValor = inserirVenda(clienteId, orgId, "2043-05-11T10:00:00", 200, 50, "VALOR", 0, "FINALIZADA");
+            inserirItem(vendaComDescontoValor, clienteId, "Maré Cítrica", 200);
+            // Pendentes e canceladas nao entram no faturamento.
+            inserirItem(inserirVenda(clienteId, orgId, "2043-05-12T10:00:00", 500, 0, "VALOR", 0, "PENDENTE"), clienteId, "Sauvage", 500);
+            inserirItem(inserirVenda(clienteId, orgId, "2043-05-12T11:00:00", 700, 0, "VALOR", 0, "CANCELADA"), clienteId, "Sauvage", 700);
+
+            mockMvc.perform(get("/dashboard/distribuicao-categorias")
+                    .param("dataInicio", "2043-05-01")
+                    .param("dataFim", "2043-05-31"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.categorias.length()").value(3))
+                .andExpect(jsonPath("$.categorias[0].categoria").value("Amadeirados"))
+                .andExpect(jsonPath("$.categorias[0].valor").value(270.0))
+                .andExpect(jsonPath("$.categorias[1].categoria").value("Cítricos"))
+                .andExpect(jsonPath("$.categorias[1].valor").value(150.0))
+                .andExpect(jsonPath("$.categorias[2].categoria").value("Florais"))
+                .andExpect(jsonPath("$.categorias[2].valor").value(90.0))
+                .andExpect(jsonPath("$.totalPeriodo").value(510.0));
+            mockMvc.perform(get("/dashboard/kpis")
+                    .param("dataInicio", "2043-05-01")
+                    .param("dataFim", "2043-05-31"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.faturamentoPeriodo.valor").value(510.0));
+            mockMvc.perform(get("/dashboard/distribuicao-tipos-produto")
+                    .param("dataInicio", "2043-05-01")
+                    .param("dataFim", "2043-05-31"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalPeriodo").value(510.0));
+            }
+
+            private Long inserirVenda(Long clienteId, Long orgId, String dataHora, double subtotal, double desconto,
+                                      String tipoDesconto, double frete, String status) {
+            jdbcTemplate.update("""
+                    INSERT INTO Venda (fkCliente, dataHoraVenda, valorTotal, subtotal, tipoVenda,
+                        desconto, tipoDesconto, valorFrete, status, fkOrganizacao)
+                    VALUES (?, ?, ?, ?, 'PRESENCIAL', ?, ?, ?, ?, ?)
+                    """, clienteId, Timestamp.valueOf(LocalDateTime.parse(dataHora)), subtotal, subtotal,
+                    desconto, tipoDesconto, frete, status, orgId);
+            return jdbcTemplate.queryForObject("SELECT MAX(idVenda) FROM Venda", Long.class);
+            }
+
+            private void inserirItem(Long vendaId, Long clienteId, String nomeProduto, double precoTotal) {
+            Long produtoId = jdbcTemplate.queryForObject(
+                    "SELECT MIN(idProduto) FROM Produto WHERE nome = ?", Long.class, nomeProduto);
+            jdbcTemplate.update("""
+                    INSERT INTO ItensVenda (fkProduto, fkCliente, fkVenda, quantidade, precoTotal,
+                        custoTotalSnapshot, tipoItem, valorUnitario, nomeItem)
+                    VALUES (?, ?, ?, 1, ?, 10, 'PRODUTO', ?, ?)
+                    """, produtoId, clienteId, vendaId, precoTotal, precoTotal, nomeProduto);
+            }
+
+            @Test
+            @Transactional
             void deveRetornarTopCincoProdutosNoPeriodo() throws Exception {
             inserirVendaComItem("maria@email.com", "Sauvage", "2026-03-01T10:15:00", 599.90, 350.0, "FINALIZADA", "PRESENCIAL");
 

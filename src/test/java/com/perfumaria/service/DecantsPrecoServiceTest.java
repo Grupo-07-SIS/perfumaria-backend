@@ -75,7 +75,7 @@ class DecantsPrecoServiceTest {
         Produto perfume = produto(7L, "Sauvage");
         DecantsPrecoRequestDTO request = request(7L);
         when(produtoRepository.findById(7L)).thenReturn(Optional.of(perfume));
-        when(decantsPrecoRepository.existsByPerfume_IdProduto(7L)).thenReturn(false);
+        when(decantsPrecoRepository.findByPerfume_IdProduto(7L)).thenReturn(Optional.empty());
         when(decantsPrecoRepository.save(any(DecantsPreco.class))).thenAnswer(invocation -> {
             DecantsPreco entity = invocation.getArgument(0);
             entity.setId(1L);
@@ -91,14 +91,35 @@ class DecantsPrecoServiceTest {
 
     @Test
     void deveRejeitarPerfumeDuplicado() {
-        when(produtoRepository.findById(7L)).thenReturn(Optional.of(produto(7L, "Sauvage")));
-        when(decantsPrecoRepository.existsByPerfume_IdProduto(7L)).thenReturn(true);
+        Produto perfume = produto(7L, "Sauvage");
+        DecantsPreco ativo = new DecantsPreco();
+        ativo.setPerfume(perfume);
+        when(produtoRepository.findById(7L)).thenReturn(Optional.of(perfume));
+        when(decantsPrecoRepository.findByPerfume_IdProduto(7L)).thenReturn(Optional.of(ativo));
 
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
                 () -> service.criar(request(7L)));
 
         assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
         verify(decantsPrecoRepository, never()).save(any());
+    }
+
+    @Test
+    void deveReativarDecantRemovidoEmVezDeRetornarConflito() {
+        Produto perfume = produto(7L, "Sauvage");
+        DecantsPreco removido = new DecantsPreco();
+        removido.setId(3L);
+        removido.setPerfume(perfume);
+        removido.setStatus(0);
+        when(produtoRepository.findById(7L)).thenReturn(Optional.of(perfume));
+        when(decantsPrecoRepository.findByPerfume_IdProduto(7L)).thenReturn(Optional.of(removido));
+        when(decantsPrecoRepository.save(removido)).thenReturn(removido);
+
+        DecantsPrecoResponseDTO resultado = service.criar(request(7L));
+
+        assertEquals(3L, resultado.getId());
+        assertEquals(1, resultado.getStatus());
+        assertEquals(new BigDecimal("25.00"), resultado.getPreco2ml());
     }
 
     @Test

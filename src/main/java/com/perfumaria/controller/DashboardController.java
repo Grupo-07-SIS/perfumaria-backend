@@ -3,6 +3,7 @@ package com.perfumaria.controller;
 import com.perfumaria.dto.dashboard.DashboardKpisDTO;
 import com.perfumaria.dto.dashboard.EstoqueCriticoResponse;
 import com.perfumaria.dto.dashboard.DistribuicaoCategoriasResponse;
+import com.perfumaria.dto.dashboard.DistribuicaoTiposProdutoResponse;
 import com.perfumaria.dto.dashboard.TopProdutosResponse;
 import com.perfumaria.dto.dashboard.VendasRecentesResponse;
 import com.perfumaria.dto.dashboard.VendasPorCanalResponse;
@@ -82,6 +83,15 @@ public class DashboardController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim) {
         return ResponseEntity.ok(dashboardService.buscarDistribuicaoCategorias(dataInicio, dataFim));
+    }
+
+    @GetMapping("/distribuicao-tipos-produto")
+    @Operation(summary = "Distribuição por tipo de produto",
+            description = "Retorna o faturamento de vendas finalizadas agrupado em Perfumes, Body Splash e Decants no período.")
+    public ResponseEntity<DistribuicaoTiposProdutoResponse> buscarDistribuicaoTiposProduto(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim) {
+        return ResponseEntity.ok(dashboardService.buscarDistribuicaoTiposProduto(dataInicio, dataFim));
     }
 
     @GetMapping("/top-produtos")

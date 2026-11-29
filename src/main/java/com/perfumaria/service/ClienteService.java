@@ -1,6 +1,7 @@
 package com.perfumaria.service;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -91,7 +92,7 @@ public class ClienteService {
 
         Cliente cliente = ClienteMapper.toEntity(request);
         cliente.setOrganizacao(organizacaoAtual());
-        cliente.setDataCadastro(LocalDate.now());
+        cliente.setDataCadastro(LocalDate.now(ZoneId.of("America/Sao_Paulo")));
         cliente.setStatus(1);
 
         Cliente salvo = clienteRepository.save(cliente);

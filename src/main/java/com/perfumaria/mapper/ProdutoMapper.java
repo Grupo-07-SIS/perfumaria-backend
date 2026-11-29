@@ -1,6 +1,7 @@
 package com.perfumaria.mapper;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 
 import com.perfumaria.dto.produto.ProdutoRequestDTO;
 import com.perfumaria.dto.produto.ProdutoResponseDTO;
@@ -24,7 +25,7 @@ public class ProdutoMapper {
         produto.setMedida(dto.getMedida());
         produto.setEstoqueAtual(dto.getEstoqueAtual() == null ? 0 : dto.getEstoqueAtual());
         produto.setCategoria(categoria);
-        produto.setDataCadastro(LocalDate.now());
+        produto.setDataCadastro(LocalDate.now(ZoneId.of("America/Sao_Paulo")));
         produto.setOrganizacao(organizacao);
         produto.setStatus(1);
         return produto;

@@ -145,6 +145,16 @@ SELECT 'Florais' WHERE NOT EXISTS (SELECT 1 FROM Categoria WHERE nome = 'Florais
 Para a seguranca da conta, use a
 [migracao incremental de perguntas de seguranca](adr/perguntas-seguranca-recuperacao.md#script-incremental-mysql).
 
+## Fuso horario
+
+`dataHoraVenda` e as datas de cadastro guardam o horario de Brasilia
+(`America/Sao_Paulo`) como `LocalDateTime`/`LocalDate`, sem fuso. Como o Hibernate
+usa `hibernate.jdbc.time_zone=UTC`, a JVM precisa rodar em UTC para que o valor
+gravado seja igual ao lido pela aplicacao e ao usado pelas funcoes SQL do dashboard
+(`hour`, `day`). Por isso `PerfumariaApplication` define o fuso padrao da JVM como
+UTC na inicializacao, tanto localmente quanto no Railway. Nao remova essa linha:
+com a JVM em Brasilia, o historico de vendas exibiria 3 horas a menos que o grafico.
+
 ## IDs e dados base
 
 Todos os 12 IDs numericos usam AUTO_INCREMENT no MySQL. `Usuario.idUsuario`

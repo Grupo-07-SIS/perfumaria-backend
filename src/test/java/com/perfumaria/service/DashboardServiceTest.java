@@ -1,14 +1,18 @@
 package com.perfumaria.service;
 
 import com.perfumaria.dto.dashboard.DashboardKpisDTO;
+import com.perfumaria.dto.dashboard.DistribuicaoTiposProdutoResponse;
+import com.perfumaria.dto.dashboard.TipoProdutoDistribuicaoResponse;
 import com.perfumaria.exception.DadosInvalidosException;
 import com.perfumaria.model.Cliente;
 import com.perfumaria.model.Organizacao;
 import com.perfumaria.model.TipoDesconto;
+import com.perfumaria.model.TipoItemVenda;
 import com.perfumaria.model.Usuario;
 import com.perfumaria.model.Venda;
 import com.perfumaria.repository.ClienteRepository;
 import com.perfumaria.repository.ProdutoRepository;
+import com.perfumaria.repository.TipoProdutoDistribuicaoProjection;
 import com.perfumaria.repository.UsuarioRepository;
 import com.perfumaria.repository.VendaRepository;
 import com.perfumaria.repository.VendaTotaisProjection;
@@ -22,6 +26,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.List;
@@ -75,6 +80,39 @@ class DashboardServiceTest {
     @AfterEach
     void limparAutenticacao() {
         SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void deveAgruparFaturamentoPorTipoVendidoNaOrdemPerfumesBodySplashDecants() {
+        when(vendaRepository.buscarDistribuicaoTiposProduto(eq(7L), any(), any())).thenReturn(List.of(
+                tipoVendido(TipoItemVenda.DECANT, "PERFUME", 40.0),
+                tipoVendido(TipoItemVenda.BODY_SPLASH_FRACIONADO, "BODY_SPLASH", 15.0),
+                tipoVendido(TipoItemVenda.PRODUTO, "BODY_SPLASH", 85.0),
+                tipoVendido(TipoItemVenda.PRODUTO, "PERFUME", 300.0),
+                tipoVendido(null, "PERFUME", 100.0),
+                tipoVendido(TipoItemVenda.PRODUTO, "OUTRO", 10.0)));
+
+        DistribuicaoTiposProdutoResponse resposta = dashboardService.buscarDistribuicaoTiposProduto(
+                LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30));
+
+        assertAll(
+                () -> assertEquals(List.of("PERFUME", "BODY_SPLASH", "DECANT"),
+                        resposta.tipos().stream().map(TipoProdutoDistribuicaoResponse::tipo).toList()),
+                () -> assertEquals(List.of("Perfumes", "Body Splash", "Decants"),
+                        resposta.tipos().stream().map(TipoProdutoDistribuicaoResponse::rotulo).toList()),
+                () -> assertEquals(0, new BigDecimal("400.0").compareTo(resposta.tipos().get(0).valor())),
+                () -> assertEquals(0, new BigDecimal("100.0").compareTo(resposta.tipos().get(1).valor())),
+                () -> assertEquals(0, new BigDecimal("50.0").compareTo(resposta.tipos().get(2).valor())),
+                () -> assertEquals(0, new BigDecimal("550.0").compareTo(resposta.totalPeriodo()))
+        );
+    }
+
+    private static TipoProdutoDistribuicaoProjection tipoVendido(TipoItemVenda tipoItem, String tipoProduto, Double valor) {
+        return new TipoProdutoDistribuicaoProjection() {
+            public TipoItemVenda getTipoItem() { return tipoItem; }
+            public String getTipoProduto() { return tipoProduto; }
+            public Double getValor() { return valor; }
+        };
     }
 
     @Test

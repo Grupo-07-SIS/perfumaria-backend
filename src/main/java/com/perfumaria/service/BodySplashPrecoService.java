@@ -68,11 +68,15 @@ public class BodySplashPrecoService {
 
         validarOrganizacao(produto, organizacaoAtual().orElse(null));
         validarProdutoParaBodySplash(produto);
-        if (bodySplashPrecoRepository.existsByProduto_IdProduto(request.getProdutoId())) {
+        Optional<BodySplashPreco> existente = bodySplashPrecoRepository.findByProduto_IdProduto(request.getProdutoId());
+        if (existente.filter(precos -> Integer.valueOf(1).equals(precos.getStatus())).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Produto ja possui preco de body splash");
         }
 
-        BodySplashPreco entity = BodySplashPrecoMapper.toEntity(request, produto);
+        // Precos removidos ficam inativos e o produto so pode ter um registro: reaproveita o inativo.
+        BodySplashPreco entity = existente.orElseGet(() -> BodySplashPrecoMapper.toEntity(request, produto));
+        BodySplashPrecoMapper.atualizarEntity(entity, request, produto);
+        entity.setStatus(1);
         BodySplashPreco salvo = bodySplashPrecoRepository.save(entity);
         return BodySplashPrecoMapper.toResponse(salvo);
     }

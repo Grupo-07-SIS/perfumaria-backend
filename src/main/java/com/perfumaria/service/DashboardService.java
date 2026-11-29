@@ -4,6 +4,7 @@ import com.perfumaria.dto.dashboard.*;
 import com.perfumaria.exception.DadosInvalidosException;
 import com.perfumaria.mapper.VendaMapper;
 import com.perfumaria.model.Organizacao;
+import com.perfumaria.model.TipoItemVenda;
 import com.perfumaria.repository.*;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -97,6 +98,45 @@ public class DashboardService {
         BigDecimal total = categorias.stream().map(CategoriaDistribuicaoResponse::valor)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         return new DistribuicaoCategoriasResponse(categorias, total);
+    }
+
+    @Transactional(readOnly = true)
+    public DistribuicaoTiposProdutoResponse buscarDistribuicaoTiposProduto(LocalDate inicio, LocalDate fim) {
+        validarPeriodo(inicio, fim);
+        Map<String, Double> valores = new LinkedHashMap<>();
+        TIPOS_DISTRIBUICAO.keySet().forEach(tipo -> valores.put(tipo, 0.0));
+        vendaRepository.buscarDistribuicaoTiposProduto(organizacaoService.obter().getIdOrganizacao(),
+                        inicioDoPeriodo(inicio), fimExclusivo(fim))
+                .forEach(linha -> valores.merge(classificarTipoVendido(linha.getTipoItem(), linha.getTipoProduto()),
+                        linha.getValor() == null ? 0.0 : linha.getValor(), Double::sum));
+        List<TipoProdutoDistribuicaoResponse> tipos = valores.entrySet().stream()
+                .filter(valor -> valor.getValue() > 0)
+                .map(valor -> new TipoProdutoDistribuicaoResponse(valor.getKey(), TIPOS_DISTRIBUICAO.get(valor.getKey()),
+                        BigDecimal.valueOf(valor.getValue())))
+                .toList();
+        BigDecimal total = tipos.stream().map(TipoProdutoDistribuicaoResponse::valor)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new DistribuicaoTiposProdutoResponse(tipos, total);
+    }
+
+    private static final Map<String, String> TIPOS_DISTRIBUICAO;
+
+    static {
+        Map<String, String> tipos = new LinkedHashMap<>();
+        tipos.put("PERFUME", "Perfumes");
+        tipos.put("BODY_SPLASH", "Body Splash");
+        tipos.put("DECANT", "Decants");
+        TIPOS_DISTRIBUICAO = Collections.unmodifiableMap(tipos);
+    }
+
+    // Decant e body splash fracionado sao definidos pelo item vendido; vendas inteiras usam o tipo do produto.
+    // O dashboard exibe apenas tres tipos: o que nao for perfume nem body splash entra em Decants.
+    private static String classificarTipoVendido(TipoItemVenda tipoItem, String tipoProduto) {
+        if (tipoItem == TipoItemVenda.DECANT) return "DECANT";
+        if (tipoItem == TipoItemVenda.BODY_SPLASH_FRACIONADO) return "BODY_SPLASH";
+        if ("BODY_SPLASH".equalsIgnoreCase(tipoProduto)) return "BODY_SPLASH";
+        if ("PERFUME".equalsIgnoreCase(tipoProduto)) return "PERFUME";
+        return "DECANT";
     }
 
     @Transactional(readOnly = true)

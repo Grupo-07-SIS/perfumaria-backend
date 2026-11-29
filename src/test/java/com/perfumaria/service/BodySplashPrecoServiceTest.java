@@ -230,7 +230,7 @@ class BodySplashPrecoServiceTest {
             BodySplashPrecoRequestDTO request = buildRequest(1L);
 
             when(produtoRepository.findById(1L)).thenReturn(Optional.of(p));
-            when(bodySplashPrecoRepository.existsByProduto_IdProduto(1L)).thenReturn(false);
+            when(bodySplashPrecoRepository.findByProduto_IdProduto(1L)).thenReturn(Optional.empty());
             when(bodySplashPrecoRepository.save(any(BodySplashPreco.class))).thenAnswer(inv -> {
                 BodySplashPreco e = inv.getArgument(0);
                 e.setId(1L);
@@ -265,12 +265,34 @@ class BodySplashPrecoServiceTest {
             BodySplashPrecoRequestDTO request = buildRequest(1L);
 
             when(produtoRepository.findById(1L)).thenReturn(Optional.of(p));
-            when(bodySplashPrecoRepository.existsByProduto_IdProduto(1L)).thenReturn(true);
+            when(bodySplashPrecoRepository.findByProduto_IdProduto(1L)).thenReturn(Optional.of(buildEntity(5L, p)));
 
             ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                     () -> bodySplashPrecoService.criar(request));
             assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
             verify(bodySplashPrecoRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("deve reativar preço removido em vez de retornar 409")
+        void deveReativarPrecoRemovido() {
+            Produto p = buildProduto(1L, "Body Splash Sauvage");
+            BodySplashPreco removido = buildEntity(5L, p);
+            removido.setStatus(0);
+            BodySplashPrecoRequestDTO request = buildRequest(1L);
+            request.setPreco10ml(new BigDecimal("11.00"));
+
+            when(produtoRepository.findById(1L)).thenReturn(Optional.of(p));
+            when(bodySplashPrecoRepository.findByProduto_IdProduto(1L)).thenReturn(Optional.of(removido));
+            when(bodySplashPrecoRepository.save(removido)).thenReturn(removido);
+
+            BodySplashPrecoResponseDTO resultado = bodySplashPrecoService.criar(request);
+
+            assertAll(
+                    () -> assertEquals(5L, resultado.getId()),
+                    () -> assertEquals(1, resultado.getStatus()),
+                    () -> assertEquals(new BigDecimal("11.00"), resultado.getPreco10ml())
+            );
         }
     }
 

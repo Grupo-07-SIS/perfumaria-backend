@@ -1,5 +1,6 @@
 package com.perfumaria.service;
 
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -92,6 +93,14 @@ class DashboardDevDataIntegrationTest {
         mockMvc.perform(get("/dashboard/distribuicao-categorias").param("dataInicio", inicio).param("dataFim", fim))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.categorias", hasSize(greaterThan(1))));
+        String categorias = mockMvc.perform(get("/dashboard/distribuicao-categorias").param("dataInicio", inicio).param("dataFim", fim))
+                .andReturn().getResponse().getContentAsString();
+        double totalCategorias = ((Number) JsonPath.read(categorias, "$.totalPeriodo")).doubleValue();
+        mockMvc.perform(get("/dashboard/distribuicao-tipos-produto").param("dataInicio", inicio).param("dataFim", fim))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tipos", hasSize(greaterThan(0))))
+                .andExpect(jsonPath("$.tipos[0].rotulo").isString())
+                .andExpect(jsonPath("$.totalPeriodo", closeTo(totalCategorias, 0.01)));
         mockMvc.perform(get("/dashboard/vendas-recentes"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.vendas", hasSize(6)));

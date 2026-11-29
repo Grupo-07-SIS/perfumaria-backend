@@ -134,6 +134,28 @@ public interface VendaRepository extends JpaRepository<Venda, Long>, JpaSpecific
                                                                         @Param("fimExclusivo") LocalDateTime fimExclusivo);
 
     @Query("""
+        select i.tipoItem as tipoItem,
+               t.codigo as tipoProduto,
+               sum(case when i.venda.subtotal > 0
+                   then i.precoTotal * greatest(0.0, (i.venda.subtotal - least(i.venda.subtotal,
+                       case when i.venda.tipoDesconto = com.perfumaria.model.TipoDesconto.PERCENTUAL
+                           then i.venda.subtotal * coalesce(i.venda.desconto, 0.0) / 100.0
+                           else coalesce(i.venda.desconto, 0.0) end))) / i.venda.subtotal
+                   else i.precoTotal end) as valor
+        from ItensVenda i
+        left join i.produto p
+        left join p.tipoProduto t
+        where i.venda.status = com.perfumaria.model.StatusVenda.FINALIZADA
+          and i.venda.organizacao.idOrganizacao = :organizacaoId
+          and (:dataInicio is null or i.venda.dataHoraVenda >= :dataInicio)
+          and (:fimExclusivo is null or i.venda.dataHoraVenda < :fimExclusivo)
+        group by i.tipoItem, t.codigo
+        """)
+    List<TipoProdutoDistribuicaoProjection> buscarDistribuicaoTiposProduto(@Param("organizacaoId") Long organizacaoId,
+                                                                            @Param("dataInicio") LocalDateTime dataInicio,
+                                                                            @Param("fimExclusivo") LocalDateTime fimExclusivo);
+
+    @Query("""
         select i.produto.idProduto as produtoId, i.produto.nome as nomeProduto,
                i.produto.categoria.nome as categoria, sum(i.quantidade) as quantidadeVendas
         from ItensVenda i

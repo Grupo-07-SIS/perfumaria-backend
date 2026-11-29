@@ -66,11 +66,15 @@ public class DecantsPrecoService {
         Produto perfume = buscarPerfume(request.getPerfumeId());
         validarOrganizacao(perfume, organizacaoAtual().orElse(null));
         validarProdutoParaDecant(perfume);
-        if (decantsPrecoRepository.existsByPerfume_IdProduto(request.getPerfumeId())) {
+        Optional<DecantsPreco> existente = decantsPrecoRepository.findByPerfume_IdProduto(request.getPerfumeId());
+        if (existente.filter(precos -> Integer.valueOf(1).equals(precos.getStatus())).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Perfume ja possui preco de decant");
         }
-        return DecantsPrecoMapper.toResponse(decantsPrecoRepository.save(
-                DecantsPrecoMapper.toEntity(request, perfume)));
+        // Precos removidos ficam inativos e o perfume so pode ter um registro: reaproveita o inativo.
+        DecantsPreco entity = existente.orElseGet(() -> DecantsPrecoMapper.toEntity(request, perfume));
+        DecantsPrecoMapper.atualizarEntity(entity, request, perfume);
+        entity.setStatus(1);
+        return DecantsPrecoMapper.toResponse(decantsPrecoRepository.save(entity));
     }
 
     @Transactional

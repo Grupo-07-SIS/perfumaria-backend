@@ -29,7 +29,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -202,7 +201,7 @@ class ProdutoInativacaoIntegrationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"Perfume", "Body Splash"})
-    void deveInativarPrecoSemApagarNemPermitirReutilizacao(String categoria) {
+    void deveInativarPrecoSemApagarEReativarAoCadastrarNovamente(String categoria) {
         Long produtoId = produtoService.criar(produtoRequest(categoria)).getId();
         Long precoId = criarPrecos(categoria, produtoId);
         Long novoProdutoId = produtoService.criar(produtoRequest(categoria)).getId();
@@ -215,8 +214,6 @@ class ProdutoInativacaoIntegrationTest {
             assertThrows(RecursoNaoEncontradoException.class, () -> decantsService.buscarPorId(precoId));
             assertThrows(DadosInvalidosException.class,
                     () -> decantsService.atualizar(precoId, decantRequest(novoProdutoId)));
-            assertThrows(ResponseStatusException.class,
-                    () -> decantsService.criar(decantRequest(produtoId)));
         } else {
             bodySplashService.remover(precoId);
             bodySplashService.remover(precoId);
@@ -224,14 +221,23 @@ class ProdutoInativacaoIntegrationTest {
             assertThrows(RecursoNaoEncontradoException.class, () -> bodySplashService.buscarPorId(precoId));
             assertThrows(DadosInvalidosException.class,
                     () -> bodySplashService.atualizar(precoId, bodySplashRequest(novoProdutoId)));
-            assertThrows(ResponseStatusException.class,
-                    () -> bodySplashService.criar(bodySplashRequest(produtoId)));
         }
         assertEquals(1, produtoService.buscarPorId(produtoId).getStatus());
         assertThrows(DadosInvalidosException.class,
                 () -> vendaService.criar(vendaRequest(produtoId * 1000 + volume)));
         assertTrue(vendaService.buscarItensParaVenda(null).stream()
                 .noneMatch(p -> p.getId().equals(produtoId * 1000 + volume)));
+
+        // Cadastrar precos de novo reativa o mesmo registro em vez de retornar 409.
+        Long reativadoId = "Perfume".equals(categoria)
+                ? decantsService.criar(decantRequest(produtoId)).getId()
+                : bodySplashService.criar(bodySplashRequest(produtoId)).getId();
+        assertEquals(precoId, reativadoId);
+        assertEquals(1, "Perfume".equals(categoria)
+                ? decantsRepository.findById(precoId).orElseThrow().getStatus()
+                : bodySplashRepository.findById(precoId).orElseThrow().getStatus());
+        assertTrue(vendaService.buscarItensParaVenda(null).stream()
+                .anyMatch(p -> p.getId().equals(produtoId * 1000 + volume)));
     }
 
     @Test
